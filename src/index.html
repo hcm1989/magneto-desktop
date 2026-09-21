@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Magneto — v0.15 hello</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+        background: #0f1419;
+        color: #e7ecf1;
+        min-height: 100vh;
+      }
+      main { max-width: 420px; margin: 0 auto; padding: 2.5rem 1.25rem; }
+      h1 { font-size: 1.35rem; font-weight: 600; margin: 0 0 0.35rem; }
+      .sub { opacity: 0.65; margin: 0 0 1.75rem; font-size: 0.9rem; }
+      section {
+        border: 1px solid #2a3540;
+        border-radius: 12px;
+        padding: 1.1rem 1.25rem;
+        margin-bottom: 0.85rem;
+        background: #161d24;
+      }
+      h2 { font-size: 0.8rem; opacity: 0.65; margin: 0 0 0.45rem; font-weight: 500; }
+      .ok { color: #6ee7a8; font-size: 1.25rem; margin: 0; }
+      .err { color: #f0a8a8; margin: 0; font-size: 0.95rem; }
+      .watts { font-size: 1.25rem; margin: 0; font-variant-numeric: tabular-nums; }
+      .unit { opacity: 0.65; font-size: 0.95rem; margin-left: 0.35rem; }
+      button {
+        margin-top: 0.5rem;
+        background: #243039;
+        color: #e7ecf1;
+        border: 1px solid #3a4652;
+        border-radius: 8px;
+        padding: 0.45rem 0.85rem;
+        cursor: pointer;
+      }
+      button:hover { background: #2c3944; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Magneto — v0.15 hello</h1>
+      <p class="sub">Tauri → FastAPI only (cite asteroid-m@ceabf2b · magneto-api@1358c73)</p>
+
+      <section>
+        <h2>FastAPI /health</h2>
+        <p id="health" class="err">loading…</p>
+      </section>
+
+      <section>
+        <h2>Mystique power</h2>
+        <p id="power" class="err">loading…</p>
+      </section>
+
+      <button id="refresh" type="button">Refresh</button>
+    </main>
+    <script src="main.js"></script>
+  </body>
+</html>
