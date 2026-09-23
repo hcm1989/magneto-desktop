@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.15 hello</title>
+    <title>Magneto — v0.18 (status + DHT)</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -27,7 +27,9 @@
       .ok { color: #6ee7a8; font-size: 1.25rem; margin: 0; }
       .err { color: #f0a8a8; margin: 0; font-size: 0.95rem; }
       .watts { font-size: 1.25rem; margin: 0; font-variant-numeric: tabular-nums; }
+      .dht { font-size: 1.25rem; margin: 0; font-variant-numeric: tabular-nums; }
       .unit { opacity: 0.65; font-size: 0.95rem; margin-left: 0.35rem; }
+      .sep { opacity: 0.45; margin: 0 0.5rem; }
       button {
         margin-top: 0.5rem;
         background: #243039;
@@ -42,8 +44,8 @@
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.15 hello</h1>
-      <p class="sub">Tauri → FastAPI only (cite asteroid-m@ceabf2b · magneto-api@1358c73)</p>
+      <h1>Magneto — v0.18 (status + DHT)</h1>
+      <p class="sub">Tauri → FastAPI only (cite asteroid-m@ceabf2b · api v0.16 · web v0.17)</p>
 
       <section>
         <h2>FastAPI /health</h2>
@@ -53,6 +55,16 @@
       <section>
         <h2>Mystique power</h2>
         <p id="power" class="err">loading…</p>
+      </section>
+
+      <section>
+        <h2>Sabretooth status</h2>
+        <p id="status" class="err">loading…</p>
+      </section>
+
+      <section>
+        <h2>Sabretooth DHT</h2>
+        <p id="dht" class="err">loading…</p>
       </section>
 
       <button id="refresh" type="button">Refresh</button>
