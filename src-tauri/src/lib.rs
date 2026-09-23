@@ -11,6 +11,17 @@ pub struct PowerOk {
     pub power_w: f64,
 }
 
+#[derive(Serialize)]
+pub struct StatusOk {
+    pub status: String,
+}
+
+#[derive(Serialize)]
+pub struct DhtOk {
+    pub temperature_c: f64,
+    pub humidity_pct: f64,
+}
+
 fn load_env() {
     let _ = dotenvy::dotenv();
 }
@@ -93,11 +104,90 @@ async fn fetch_mystique_power() -> Result<PowerOk, String> {
     Ok(PowerOk { power_w })
 }
 
+#[tauri::command]
+async fn fetch_sabretooth_status() -> Result<StatusOk, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/sabretooth/status", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("status fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no status yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("status HTTP {status}"));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("status JSON: {e}"))?;
+    let st = body
+        .get("status")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "invalid status payload".to_string())?
+        .to_string();
+    Ok(StatusOk { status: st })
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_dht() -> Result<DhtOk, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/sabretooth/dht", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("dht fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no dht yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("dht HTTP {status}"));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("dht JSON: {e}"))?;
+    let temperature_c = body
+        .get("temperature_c")
+        .and_then(|v| v.as_f64())
+        .ok_or_else(|| "invalid dht payload".to_string())?;
+    let humidity_pct = body
+        .get("humidity_pct")
+        .and_then(|v| v.as_f64())
+        .ok_or_else(|| "invalid dht payload".to_string())?;
+    Ok(DhtOk {
+        temperature_c,
+        humidity_pct,
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![fetch_health, fetch_mystique_power])
+        .invoke_handler(tauri::generate_handler![
+            fetch_health,
+            fetch_mystique_power,
+            fetch_sabretooth_status,
+            fetch_sabretooth_dht
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
 }
