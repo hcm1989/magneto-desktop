@@ -5,6 +5,10 @@ async function load() {
   const powerEl = document.getElementById("power");
   const statusEl = document.getElementById("status");
   const dhtEl = document.getElementById("dht");
+  const doorEl = document.getElementById("door");
+  const manualEl = document.getElementById("manual");
+  const autoEl = document.getElementById("auto");
+  const cmd230vEl = document.getElementById("cmd230v");
 
   try {
     const health = await invoke("fetch_health");
@@ -44,6 +48,42 @@ async function load() {
   } catch (e) {
     dhtEl.className = "err";
     dhtEl.textContent = String(e);
+  }
+
+  try {
+    const door = await invoke("fetch_sabretooth_sentinel_door");
+    doorEl.className = "ok";
+    doorEl.textContent = door.door;
+  } catch (e) {
+    doorEl.className = "err";
+    doorEl.textContent = String(e);
+  }
+
+  try {
+    const manual = await invoke("fetch_sabretooth_sentinel_manual");
+    manualEl.className = "ok";
+    manualEl.textContent = manual.manual;
+  } catch (e) {
+    manualEl.className = "err";
+    manualEl.textContent = String(e);
+  }
+
+  try {
+    const auto = await invoke("fetch_sabretooth_sentinel_auto");
+    autoEl.className = "ok";
+    autoEl.textContent = auto.auto;
+  } catch (e) {
+    autoEl.className = "err";
+    autoEl.textContent = String(e);
+  }
+
+  try {
+    const cmd = await invoke("fetch_sabretooth_sentinel_cmd_230v");
+    cmd230vEl.className = "ok";
+    cmd230vEl.textContent = cmd.cmd_230v;
+  } catch (e) {
+    cmd230vEl.className = "err";
+    cmd230vEl.textContent = String(e);
   }
 }
 
