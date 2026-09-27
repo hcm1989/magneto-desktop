@@ -334,6 +334,41 @@ async fn fetch_sabretooth_sentinel_cmd_230v() -> Result<Cmd230vOk, String> {
     Ok(Cmd230vOk { cmd_230v })
 }
 
+#[tauri::command]
+async fn fetch_apocalypse_status() -> Result<StatusOk, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/apocalypse/status", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("apocalypse status fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no apocalypse status yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("apocalypse status HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("apocalypse status JSON: {e}"))?;
+    let st = body
+        .get("status")
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "online" || *s == "offline")
+        .ok_or_else(|| "invalid apocalypse status payload".to_string())?
+        .to_string();
+    Ok(StatusOk { status: st })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -346,7 +381,8 @@ pub fn run() {
             fetch_sabretooth_sentinel_door,
             fetch_sabretooth_sentinel_manual,
             fetch_sabretooth_sentinel_auto,
-            fetch_sabretooth_sentinel_cmd_230v
+            fetch_sabretooth_sentinel_cmd_230v,
+            fetch_apocalypse_status
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
