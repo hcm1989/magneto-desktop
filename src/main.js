@@ -9,6 +9,7 @@ async function load() {
   const manualEl = document.getElementById("manual");
   const autoEl = document.getElementById("auto");
   const cmd230vEl = document.getElementById("cmd230v");
+  const apocalypseEl = document.getElementById("apocalypse");
 
   try {
     const health = await invoke("fetch_health");
@@ -84,6 +85,15 @@ async function load() {
   } catch (e) {
     cmd230vEl.className = "err";
     cmd230vEl.textContent = String(e);
+  }
+
+  try {
+    const ap = await invoke("fetch_apocalypse_status");
+    apocalypseEl.className = ap.status === "online" ? "ok" : "off";
+    apocalypseEl.textContent = ap.status;
+  } catch (e) {
+    apocalypseEl.className = "err";
+    apocalypseEl.textContent = String(e);
   }
 }
 
