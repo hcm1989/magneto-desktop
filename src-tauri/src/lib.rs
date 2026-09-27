@@ -42,6 +42,27 @@ pub struct Cmd230vOk {
     pub cmd_230v: String,
 }
 
+#[derive(Serialize)]
+pub struct VoltageOk {
+    pub voltage_v: f64,
+}
+
+#[derive(Serialize)]
+pub struct CurrentOk {
+    pub current_a: f64,
+}
+
+#[derive(Serialize)]
+pub struct FrequencyOk {
+    pub frequency_hz: f64,
+}
+
+#[derive(Serialize)]
+pub struct EnergyOk {
+    pub energy_kwh: f64,
+    pub energy_wh: f64,
+}
+
 fn load_env() {
     let _ = dotenvy::dotenv();
 }
@@ -369,6 +390,150 @@ async fn fetch_apocalypse_status() -> Result<StatusOk, String> {
     Ok(StatusOk { status: st })
 }
 
+#[tauri::command]
+async fn fetch_mystique_voltage() -> Result<VoltageOk, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/mystique/voltage", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("mystique voltage fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no voltage_v yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("mystique voltage HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("mystique voltage JSON: {e}"))?;
+    let voltage_v = body
+        .get("voltage_v")
+        .and_then(|v| v.as_f64())
+        .filter(|x| x.is_finite())
+        .ok_or_else(|| "invalid mystique voltage payload".to_string())?;
+    Ok(VoltageOk { voltage_v })
+}
+
+#[tauri::command]
+async fn fetch_mystique_current() -> Result<CurrentOk, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/mystique/current", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("mystique current fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no current_a yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("mystique current HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("mystique current JSON: {e}"))?;
+    let current_a = body
+        .get("current_a")
+        .and_then(|v| v.as_f64())
+        .filter(|x| x.is_finite())
+        .ok_or_else(|| "invalid mystique current payload".to_string())?;
+    Ok(CurrentOk { current_a })
+}
+
+#[tauri::command]
+async fn fetch_mystique_frequency() -> Result<FrequencyOk, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/mystique/frequency", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("mystique frequency fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no frequency_hz yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("mystique frequency HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("mystique frequency JSON: {e}"))?;
+    let frequency_hz = body
+        .get("frequency_hz")
+        .and_then(|v| v.as_f64())
+        .filter(|x| x.is_finite())
+        .ok_or_else(|| "invalid mystique frequency payload".to_string())?;
+    Ok(FrequencyOk { frequency_hz })
+}
+
+#[tauri::command]
+async fn fetch_mystique_energy() -> Result<EnergyOk, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/mystique/energy", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("mystique energy fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no energy_wh yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("mystique energy HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("mystique energy JSON: {e}"))?;
+    let energy_kwh = body
+        .get("energy_kwh")
+        .and_then(|v| v.as_f64())
+        .filter(|x| x.is_finite())
+        .ok_or_else(|| "invalid mystique energy payload".to_string())?;
+    let energy_wh = body
+        .get("energy_wh")
+        .and_then(|v| v.as_f64())
+        .filter(|x| x.is_finite())
+        .ok_or_else(|| "invalid mystique energy payload".to_string())?;
+    Ok(EnergyOk {
+        energy_kwh,
+        energy_wh,
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -382,7 +547,11 @@ pub fn run() {
             fetch_sabretooth_sentinel_manual,
             fetch_sabretooth_sentinel_auto,
             fetch_sabretooth_sentinel_cmd_230v,
-            fetch_apocalypse_status
+            fetch_apocalypse_status,
+            fetch_mystique_voltage,
+            fetch_mystique_current,
+            fetch_mystique_frequency,
+            fetch_mystique_energy
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
