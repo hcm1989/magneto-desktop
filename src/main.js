@@ -10,6 +10,10 @@ async function load() {
   const autoEl = document.getElementById("auto");
   const cmd230vEl = document.getElementById("cmd230v");
   const apocalypseEl = document.getElementById("apocalypse");
+  const voltageEl = document.getElementById("voltage");
+  const currentEl = document.getElementById("current");
+  const frequencyEl = document.getElementById("frequency");
+  const energyEl = document.getElementById("energy");
 
   try {
     const health = await invoke("fetch_health");
@@ -94,6 +98,46 @@ async function load() {
   } catch (e) {
     apocalypseEl.className = "err";
     apocalypseEl.textContent = String(e);
+  }
+
+  try {
+    const v = await invoke("fetch_mystique_voltage");
+    voltageEl.className = "watts";
+    voltageEl.innerHTML =
+      `<span>${v.voltage_v.toFixed(2)}</span><span class="unit">V</span>`;
+  } catch (e) {
+    voltageEl.className = "err";
+    voltageEl.textContent = String(e);
+  }
+
+  try {
+    const v = await invoke("fetch_mystique_current");
+    currentEl.className = "watts";
+    currentEl.innerHTML =
+      `<span>${v.current_a.toFixed(3)}</span><span class="unit">A</span>`;
+  } catch (e) {
+    currentEl.className = "err";
+    currentEl.textContent = String(e);
+  }
+
+  try {
+    const v = await invoke("fetch_mystique_frequency");
+    frequencyEl.className = "watts";
+    frequencyEl.innerHTML =
+      `<span>${v.frequency_hz.toFixed(2)}</span><span class="unit">Hz</span>`;
+  } catch (e) {
+    frequencyEl.className = "err";
+    frequencyEl.textContent = String(e);
+  }
+
+  try {
+    const v = await invoke("fetch_mystique_energy");
+    energyEl.className = "watts";
+    energyEl.innerHTML =
+      `<span>${v.energy_kwh.toFixed(3)}</span><span class="unit">kWh</span>`;
+  } catch (e) {
+    energyEl.className = "err";
+    energyEl.textContent = String(e);
   }
 }
 
