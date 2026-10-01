@@ -1,5 +1,7 @@
 use serde::Serialize;
 use std::env;
+use std::sync::OnceLock;
+use std::time::Duration;
 
 #[derive(Serialize)]
 pub struct HealthOk {
@@ -187,23 +189,57 @@ fn token() -> Result<String, String> {
         })
 }
 
+// v0.47: one shared client with bounded timeouts (LAN-only API).
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
+const TOTAL_TIMEOUT: Duration = Duration::from_secs(5);
+// Below uvicorn's default 5 s keep-alive, so a pooled connection is never reused after the server closed it.
+const POOL_IDLE_TIMEOUT: Duration = Duration::from_secs(4);
+
+static CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
+
+fn http() -> Result<&'static reqwest::Client, String> {
+    CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .connect_timeout(CONNECT_TIMEOUT)
+                .timeout(TOTAL_TIMEOUT)
+                .pool_idle_timeout(POOL_IDLE_TIMEOUT)
+                .build()
+                .map_err(|e| format!("http client init failed: {e}"))
+        })
+        .as_ref()
+        .map_err(Clone::clone)
+}
+
+fn net_err(label: &str, stage: &str, e: reqwest::Error) -> String {
+    if e.is_timeout() {
+        if e.is_connect() {
+            format!("{label} connect timeout")
+        } else {
+            format!("{label} timeout")
+        }
+    } else {
+        format!("{label} {stage}: {e}")
+    }
+}
+
 #[tauri::command]
 async fn fetch_health() -> Result<HealthOk, String> {
     load_env();
     let url = format!("{}/health", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .send()
         .await
-        .map_err(|e| format!("health fetch failed: {e}"))?;
+        .map_err(|e| net_err("health", "fetch failed", e))?;
     if !res.status().is_success() {
         return Err(format!("health HTTP {}", res.status()));
     }
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("health JSON: {e}"))?;
+        .map_err(|e| net_err("health", "JSON", e))?;
     let status = body
         .get("status")
         .and_then(|v| v.as_str())
@@ -217,13 +253,13 @@ async fn fetch_mystique_power() -> Result<PowerOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/mystique/power", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("power fetch failed: {e}"))?;
+        .map_err(|e| net_err("power", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no power_w yet (FastAPI 503)".to_string());
@@ -237,7 +273,7 @@ async fn fetch_mystique_power() -> Result<PowerOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("power JSON: {e}"))?;
+        .map_err(|e| net_err("power", "JSON", e))?;
     let power_w = body
         .get("power_w")
         .and_then(|v| v.as_f64())
@@ -250,13 +286,13 @@ async fn fetch_sabretooth_status() -> Result<StatusOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/status", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("status fetch failed: {e}"))?;
+        .map_err(|e| net_err("status", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no status yet (FastAPI 503)".to_string());
@@ -270,7 +306,7 @@ async fn fetch_sabretooth_status() -> Result<StatusOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("status JSON: {e}"))?;
+        .map_err(|e| net_err("status", "JSON", e))?;
     let st = body
         .get("status")
         .and_then(|v| v.as_str())
@@ -284,13 +320,13 @@ async fn fetch_sabretooth_dht() -> Result<DhtOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/dht", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("dht fetch failed: {e}"))?;
+        .map_err(|e| net_err("dht", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no dht yet (FastAPI 503)".to_string());
@@ -304,7 +340,7 @@ async fn fetch_sabretooth_dht() -> Result<DhtOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("dht JSON: {e}"))?;
+        .map_err(|e| net_err("dht", "JSON", e))?;
     let temperature_c = body
         .get("temperature_c")
         .and_then(|v| v.as_f64())
@@ -324,13 +360,13 @@ async fn fetch_sabretooth_sentinel_door() -> Result<DoorOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/door", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("door fetch failed: {e}"))?;
+        .map_err(|e| net_err("door", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel door yet (FastAPI 503)".to_string());
@@ -344,7 +380,7 @@ async fn fetch_sabretooth_sentinel_door() -> Result<DoorOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("door JSON: {e}"))?;
+        .map_err(|e| net_err("door", "JSON", e))?;
     let door = body
         .get("door")
         .and_then(|v| v.as_str())
@@ -359,13 +395,13 @@ async fn fetch_sabretooth_sentinel_manual() -> Result<ManualOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/manual", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("manual fetch failed: {e}"))?;
+        .map_err(|e| net_err("manual", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel manual yet (FastAPI 503)".to_string());
@@ -379,7 +415,7 @@ async fn fetch_sabretooth_sentinel_manual() -> Result<ManualOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("manual JSON: {e}"))?;
+        .map_err(|e| net_err("manual", "JSON", e))?;
     let manual = body
         .get("manual")
         .and_then(|v| v.as_str())
@@ -394,13 +430,13 @@ async fn fetch_sabretooth_sentinel_auto() -> Result<AutoOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/auto", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("auto fetch failed: {e}"))?;
+        .map_err(|e| net_err("auto", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel auto yet (FastAPI 503)".to_string());
@@ -414,7 +450,7 @@ async fn fetch_sabretooth_sentinel_auto() -> Result<AutoOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("auto JSON: {e}"))?;
+        .map_err(|e| net_err("auto", "JSON", e))?;
     let auto = body
         .get("auto")
         .and_then(|v| v.as_str())
@@ -429,13 +465,13 @@ async fn fetch_sabretooth_sentinel_cmd_230v() -> Result<Cmd230vOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/cmd-230v", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("cmd-230v fetch failed: {e}"))?;
+        .map_err(|e| net_err("cmd-230v", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel cmd-230v yet (FastAPI 503)".to_string());
@@ -449,7 +485,7 @@ async fn fetch_sabretooth_sentinel_cmd_230v() -> Result<Cmd230vOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("cmd-230v JSON: {e}"))?;
+        .map_err(|e| net_err("cmd-230v", "JSON", e))?;
     let cmd_230v = body
         .get("cmd_230v")
         .and_then(|v| v.as_str())
@@ -464,13 +500,13 @@ async fn fetch_apocalypse_status() -> Result<StatusOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/apocalypse/status", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("apocalypse status fetch failed: {e}"))?;
+        .map_err(|e| net_err("apocalypse status", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no apocalypse status yet (FastAPI 503)".to_string());
@@ -484,7 +520,7 @@ async fn fetch_apocalypse_status() -> Result<StatusOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("apocalypse status JSON: {e}"))?;
+        .map_err(|e| net_err("apocalypse status", "JSON", e))?;
     let st = body
         .get("status")
         .and_then(|v| v.as_str())
@@ -499,13 +535,13 @@ async fn fetch_mystique_voltage() -> Result<VoltageOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/mystique/voltage", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("mystique voltage fetch failed: {e}"))?;
+        .map_err(|e| net_err("mystique voltage", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no voltage_v yet (FastAPI 503)".to_string());
@@ -519,7 +555,7 @@ async fn fetch_mystique_voltage() -> Result<VoltageOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("mystique voltage JSON: {e}"))?;
+        .map_err(|e| net_err("mystique voltage", "JSON", e))?;
     let voltage_v = body
         .get("voltage_v")
         .and_then(|v| v.as_f64())
@@ -533,13 +569,13 @@ async fn fetch_mystique_current() -> Result<CurrentOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/mystique/current", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("mystique current fetch failed: {e}"))?;
+        .map_err(|e| net_err("mystique current", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no current_a yet (FastAPI 503)".to_string());
@@ -553,7 +589,7 @@ async fn fetch_mystique_current() -> Result<CurrentOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("mystique current JSON: {e}"))?;
+        .map_err(|e| net_err("mystique current", "JSON", e))?;
     let current_a = body
         .get("current_a")
         .and_then(|v| v.as_f64())
@@ -567,13 +603,13 @@ async fn fetch_mystique_frequency() -> Result<FrequencyOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/mystique/frequency", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("mystique frequency fetch failed: {e}"))?;
+        .map_err(|e| net_err("mystique frequency", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no frequency_hz yet (FastAPI 503)".to_string());
@@ -587,7 +623,7 @@ async fn fetch_mystique_frequency() -> Result<FrequencyOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("mystique frequency JSON: {e}"))?;
+        .map_err(|e| net_err("mystique frequency", "JSON", e))?;
     let frequency_hz = body
         .get("frequency_hz")
         .and_then(|v| v.as_f64())
@@ -601,13 +637,13 @@ async fn fetch_mystique_energy() -> Result<EnergyOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/mystique/energy", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("mystique energy fetch failed: {e}"))?;
+        .map_err(|e| net_err("mystique energy", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no energy_wh yet (FastAPI 503)".to_string());
@@ -621,7 +657,7 @@ async fn fetch_mystique_energy() -> Result<EnergyOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("mystique energy JSON: {e}"))?;
+        .map_err(|e| net_err("mystique energy", "JSON", e))?;
     let energy_kwh = body
         .get("energy_kwh")
         .and_then(|v| v.as_f64())
@@ -643,13 +679,13 @@ async fn fetch_sabretooth_sentinel_d1() -> Result<SentinelD1Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/d1", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("d1 fetch failed: {e}"))?;
+        .map_err(|e| net_err("d1", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel d1 yet (FastAPI 503)".to_string());
@@ -663,7 +699,7 @@ async fn fetch_sabretooth_sentinel_d1() -> Result<SentinelD1Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("d1 JSON: {e}"))?;
+        .map_err(|e| net_err("d1", "JSON", e))?;
     let d1 = body
         .get("d1")
         .and_then(|v| v.as_str())
@@ -678,13 +714,13 @@ async fn fetch_sabretooth_sentinel_d2() -> Result<SentinelD2Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/d2", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("d2 fetch failed: {e}"))?;
+        .map_err(|e| net_err("d2", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel d2 yet (FastAPI 503)".to_string());
@@ -698,7 +734,7 @@ async fn fetch_sabretooth_sentinel_d2() -> Result<SentinelD2Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("d2 JSON: {e}"))?;
+        .map_err(|e| net_err("d2", "JSON", e))?;
     let d2 = body
         .get("d2")
         .and_then(|v| v.as_str())
@@ -713,13 +749,13 @@ async fn fetch_sabretooth_sentinel_d3() -> Result<SentinelD3Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/d3", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("d3 fetch failed: {e}"))?;
+        .map_err(|e| net_err("d3", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel d3 yet (FastAPI 503)".to_string());
@@ -733,7 +769,7 @@ async fn fetch_sabretooth_sentinel_d3() -> Result<SentinelD3Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("d3 JSON: {e}"))?;
+        .map_err(|e| net_err("d3", "JSON", e))?;
     let d3 = body
         .get("d3")
         .and_then(|v| v.as_str())
@@ -748,13 +784,13 @@ async fn fetch_sabretooth_sentinel_d4() -> Result<SentinelD4Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/d4", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("d4 fetch failed: {e}"))?;
+        .map_err(|e| net_err("d4", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel d4 yet (FastAPI 503)".to_string());
@@ -768,7 +804,7 @@ async fn fetch_sabretooth_sentinel_d4() -> Result<SentinelD4Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("d4 JSON: {e}"))?;
+        .map_err(|e| net_err("d4", "JSON", e))?;
     let d4 = body
         .get("d4")
         .and_then(|v| v.as_str())
@@ -783,13 +819,13 @@ async fn fetch_sabretooth_sentinel_d5() -> Result<SentinelD5Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/d5", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("d5 fetch failed: {e}"))?;
+        .map_err(|e| net_err("d5", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel d5 yet (FastAPI 503)".to_string());
@@ -803,7 +839,7 @@ async fn fetch_sabretooth_sentinel_d5() -> Result<SentinelD5Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("d5 JSON: {e}"))?;
+        .map_err(|e| net_err("d5", "JSON", e))?;
     let d5 = body
         .get("d5")
         .and_then(|v| v.as_str())
@@ -818,13 +854,13 @@ async fn fetch_sabretooth_sentinel_d6() -> Result<SentinelD6Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/d6", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("d6 fetch failed: {e}"))?;
+        .map_err(|e| net_err("d6", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel d6 yet (FastAPI 503)".to_string());
@@ -838,7 +874,7 @@ async fn fetch_sabretooth_sentinel_d6() -> Result<SentinelD6Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("d6 JSON: {e}"))?;
+        .map_err(|e| net_err("d6", "JSON", e))?;
     let d6 = body
         .get("d6")
         .and_then(|v| v.as_str())
@@ -853,13 +889,13 @@ async fn fetch_sabretooth_sentinel_d7() -> Result<SentinelD7Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/d7", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("d7 fetch failed: {e}"))?;
+        .map_err(|e| net_err("d7", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel d7 yet (FastAPI 503)".to_string());
@@ -873,7 +909,7 @@ async fn fetch_sabretooth_sentinel_d7() -> Result<SentinelD7Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("d7 JSON: {e}"))?;
+        .map_err(|e| net_err("d7", "JSON", e))?;
     let d7 = body
         .get("d7")
         .and_then(|v| v.as_str())
@@ -888,13 +924,13 @@ async fn fetch_sabretooth_sentinel_d8() -> Result<SentinelD8Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/d8", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("d8 fetch failed: {e}"))?;
+        .map_err(|e| net_err("d8", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel d8 yet (FastAPI 503)".to_string());
@@ -908,7 +944,7 @@ async fn fetch_sabretooth_sentinel_d8() -> Result<SentinelD8Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("d8 JSON: {e}"))?;
+        .map_err(|e| net_err("d8", "JSON", e))?;
     let d8 = body
         .get("d8")
         .and_then(|v| v.as_str())
@@ -923,13 +959,13 @@ async fn fetch_sabretooth_sentinel_d9() -> Result<SentinelD9Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/d9", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("d9 fetch failed: {e}"))?;
+        .map_err(|e| net_err("d9", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel d9 yet (FastAPI 503)".to_string());
@@ -943,7 +979,7 @@ async fn fetch_sabretooth_sentinel_d9() -> Result<SentinelD9Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("d9 JSON: {e}"))?;
+        .map_err(|e| net_err("d9", "JSON", e))?;
     let d9 = body
         .get("d9")
         .and_then(|v| v.as_str())
@@ -958,13 +994,13 @@ async fn fetch_sabretooth_sentinel_kb() -> Result<SentinelKbOk, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/kb", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("kb fetch failed: {e}"))?;
+        .map_err(|e| net_err("kb", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel kb yet (FastAPI 503)".to_string());
@@ -978,7 +1014,7 @@ async fn fetch_sabretooth_sentinel_kb() -> Result<SentinelKbOk, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("kb JSON: {e}"))?;
+        .map_err(|e| net_err("kb", "JSON", e))?;
     let kb = body
         .get("kb")
         .and_then(|v| v.as_str())
@@ -993,13 +1029,13 @@ async fn fetch_sabretooth_sentinel_k1() -> Result<SentinelK1Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/k1", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("k1 fetch failed: {e}"))?;
+        .map_err(|e| net_err("k1", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel k1 yet (FastAPI 503)".to_string());
@@ -1013,7 +1049,7 @@ async fn fetch_sabretooth_sentinel_k1() -> Result<SentinelK1Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("k1 JSON: {e}"))?;
+        .map_err(|e| net_err("k1", "JSON", e))?;
     let k1 = body
         .get("k1")
         .and_then(|v| v.as_str())
@@ -1028,13 +1064,13 @@ async fn fetch_sabretooth_sentinel_k2() -> Result<SentinelK2Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/k2", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("k2 fetch failed: {e}"))?;
+        .map_err(|e| net_err("k2", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel k2 yet (FastAPI 503)".to_string());
@@ -1048,7 +1084,7 @@ async fn fetch_sabretooth_sentinel_k2() -> Result<SentinelK2Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("k2 JSON: {e}"))?;
+        .map_err(|e| net_err("k2", "JSON", e))?;
     let k2 = body
         .get("k2")
         .and_then(|v| v.as_str())
@@ -1063,13 +1099,13 @@ async fn fetch_sabretooth_sentinel_k3() -> Result<SentinelK3Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/k3", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("k3 fetch failed: {e}"))?;
+        .map_err(|e| net_err("k3", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel k3 yet (FastAPI 503)".to_string());
@@ -1083,7 +1119,7 @@ async fn fetch_sabretooth_sentinel_k3() -> Result<SentinelK3Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("k3 JSON: {e}"))?;
+        .map_err(|e| net_err("k3", "JSON", e))?;
     let k3 = body
         .get("k3")
         .and_then(|v| v.as_str())
@@ -1098,13 +1134,13 @@ async fn fetch_sabretooth_sentinel_k4() -> Result<SentinelK4Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/k4", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("k4 fetch failed: {e}"))?;
+        .map_err(|e| net_err("k4", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel k4 yet (FastAPI 503)".to_string());
@@ -1118,7 +1154,7 @@ async fn fetch_sabretooth_sentinel_k4() -> Result<SentinelK4Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("k4 JSON: {e}"))?;
+        .map_err(|e| net_err("k4", "JSON", e))?;
     let k4 = body
         .get("k4")
         .and_then(|v| v.as_str())
@@ -1133,13 +1169,13 @@ async fn fetch_sabretooth_sentinel_k5() -> Result<SentinelK5Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/k5", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("k5 fetch failed: {e}"))?;
+        .map_err(|e| net_err("k5", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel k5 yet (FastAPI 503)".to_string());
@@ -1153,7 +1189,7 @@ async fn fetch_sabretooth_sentinel_k5() -> Result<SentinelK5Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("k5 JSON: {e}"))?;
+        .map_err(|e| net_err("k5", "JSON", e))?;
     let k5 = body
         .get("k5")
         .and_then(|v| v.as_str())
@@ -1168,13 +1204,13 @@ async fn fetch_sabretooth_sentinel_k6() -> Result<SentinelK6Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/k6", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("k6 fetch failed: {e}"))?;
+        .map_err(|e| net_err("k6", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel k6 yet (FastAPI 503)".to_string());
@@ -1188,7 +1224,7 @@ async fn fetch_sabretooth_sentinel_k6() -> Result<SentinelK6Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("k6 JSON: {e}"))?;
+        .map_err(|e| net_err("k6", "JSON", e))?;
     let k6 = body
         .get("k6")
         .and_then(|v| v.as_str())
@@ -1203,13 +1239,13 @@ async fn fetch_sabretooth_sentinel_k7() -> Result<SentinelK7Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/k7", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("k7 fetch failed: {e}"))?;
+        .map_err(|e| net_err("k7", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel k7 yet (FastAPI 503)".to_string());
@@ -1223,7 +1259,7 @@ async fn fetch_sabretooth_sentinel_k7() -> Result<SentinelK7Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("k7 JSON: {e}"))?;
+        .map_err(|e| net_err("k7", "JSON", e))?;
     let k7 = body
         .get("k7")
         .and_then(|v| v.as_str())
@@ -1238,13 +1274,13 @@ async fn fetch_sabretooth_sentinel_k8() -> Result<SentinelK8Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/k8", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("k8 fetch failed: {e}"))?;
+        .map_err(|e| net_err("k8", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel k8 yet (FastAPI 503)".to_string());
@@ -1258,7 +1294,7 @@ async fn fetch_sabretooth_sentinel_k8() -> Result<SentinelK8Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("k8 JSON: {e}"))?;
+        .map_err(|e| net_err("k8", "JSON", e))?;
     let k8 = body
         .get("k8")
         .and_then(|v| v.as_str())
@@ -1273,13 +1309,13 @@ async fn fetch_sabretooth_sentinel_k9() -> Result<SentinelK9Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/k9", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("k9 fetch failed: {e}"))?;
+        .map_err(|e| net_err("k9", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel k9 yet (FastAPI 503)".to_string());
@@ -1293,7 +1329,7 @@ async fn fetch_sabretooth_sentinel_k9() -> Result<SentinelK9Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("k9 JSON: {e}"))?;
+        .map_err(|e| net_err("k9", "JSON", e))?;
     let k9 = body
         .get("k9")
         .and_then(|v| v.as_str())
@@ -1308,13 +1344,13 @@ async fn fetch_sabretooth_sentinel_id1() -> Result<SentinelId1Ok, String> {
     load_env();
     let tok = token()?;
     let url = format!("{}/telemetry/sabretooth/sentinel/id1", base_url());
-    let client = reqwest::Client::new();
+    let client = http()?;
     let res = client
         .get(&url)
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
-        .map_err(|e| format!("id1 fetch failed: {e}"))?;
+        .map_err(|e| net_err("id1", "fetch failed", e))?;
     let status = res.status();
     if status.as_u16() == 503 {
         return Err("no sentinel id1 yet (FastAPI 503)".to_string());
@@ -1328,7 +1364,7 @@ async fn fetch_sabretooth_sentinel_id1() -> Result<SentinelId1Ok, String> {
     let body: serde_json::Value = res
         .json()
         .await
-        .map_err(|e| format!("id1 JSON: {e}"))?;
+        .map_err(|e| net_err("id1", "JSON", e))?;
     let id1 = body
         .get("id1")
         .and_then(|v| v.as_str())

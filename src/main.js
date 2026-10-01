@@ -35,6 +35,10 @@ async function load() {
   const k9El = document.getElementById("k9");
   const id1El = document.getElementById("id1");
 
+  // v0.47: start all 33 cards at once; each block catches its own error, so one slow card never blocks the others.
+  const tasks = [];
+
+  tasks.push((async () => {
   try {
     const health = await invoke("fetch_health");
     healthEl.className = "ok";
@@ -43,7 +47,9 @@ async function load() {
     healthEl.className = "err";
     healthEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const power = await invoke("fetch_mystique_power");
     powerEl.className = "watts";
@@ -53,7 +59,9 @@ async function load() {
     powerEl.className = "err";
     powerEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const st = await invoke("fetch_sabretooth_status");
     statusEl.className = "ok";
@@ -62,7 +70,9 @@ async function load() {
     statusEl.className = "err";
     statusEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const dht = await invoke("fetch_sabretooth_dht");
     dhtEl.className = "dht";
@@ -74,7 +84,9 @@ async function load() {
     dhtEl.className = "err";
     dhtEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const door = await invoke("fetch_sabretooth_sentinel_door");
     doorEl.className = door.door === "CLOSED" ? "ok" : "warn";
@@ -83,7 +95,9 @@ async function load() {
     doorEl.className = "err";
     doorEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const manual = await invoke("fetch_sabretooth_sentinel_manual");
     manualEl.className = manual.manual === "ON" ? "ok" : "off";
@@ -92,7 +106,9 @@ async function load() {
     manualEl.className = "err";
     manualEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const auto = await invoke("fetch_sabretooth_sentinel_auto");
     autoEl.className = auto.auto === "ON" ? "ok" : "off";
@@ -101,7 +117,9 @@ async function load() {
     autoEl.className = "err";
     autoEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const cmd = await invoke("fetch_sabretooth_sentinel_cmd_230v");
     cmd230vEl.className = cmd.cmd_230v === "ON" ? "ok" : "off";
@@ -110,7 +128,9 @@ async function load() {
     cmd230vEl.className = "err";
     cmd230vEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const ap = await invoke("fetch_apocalypse_status");
     apocalypseEl.className = ap.status === "online" ? "ok" : "off";
@@ -119,7 +139,9 @@ async function load() {
     apocalypseEl.className = "err";
     apocalypseEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const v = await invoke("fetch_mystique_voltage");
     voltageEl.className = "watts";
@@ -129,7 +151,9 @@ async function load() {
     voltageEl.className = "err";
     voltageEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const v = await invoke("fetch_mystique_current");
     currentEl.className = "watts";
@@ -139,7 +163,9 @@ async function load() {
     currentEl.className = "err";
     currentEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const v = await invoke("fetch_mystique_frequency");
     frequencyEl.className = "watts";
@@ -149,7 +175,9 @@ async function load() {
     frequencyEl.className = "err";
     frequencyEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const v = await invoke("fetch_mystique_energy");
     energyEl.className = "watts";
@@ -159,7 +187,9 @@ async function load() {
     energyEl.className = "err";
     energyEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_d1");
     d1El.className = d.d1 === "ON" ? "ok" : "off";
@@ -168,7 +198,9 @@ async function load() {
     d1El.className = "err";
     d1El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_d2");
     d2El.className = d.d2 === "ON" ? "ok" : "off";
@@ -177,7 +209,9 @@ async function load() {
     d2El.className = "err";
     d2El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_d3");
     d3El.className = d.d3 === "ON" ? "ok" : "off";
@@ -186,7 +220,9 @@ async function load() {
     d3El.className = "err";
     d3El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_d4");
     d4El.className = d.d4 === "ON" ? "ok" : "off";
@@ -195,7 +231,9 @@ async function load() {
     d4El.className = "err";
     d4El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_d5");
     d5El.className = d.d5 === "ON" ? "ok" : "off";
@@ -204,7 +242,9 @@ async function load() {
     d5El.className = "err";
     d5El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_d6");
     d6El.className = d.d6 === "ON" ? "ok" : "off";
@@ -213,7 +253,9 @@ async function load() {
     d6El.className = "err";
     d6El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_d7");
     d7El.className = d.d7 === "ON" ? "ok" : "off";
@@ -222,7 +264,9 @@ async function load() {
     d7El.className = "err";
     d7El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_d8");
     d8El.className = d.d8 === "ON" ? "ok" : "off";
@@ -231,7 +275,9 @@ async function load() {
     d8El.className = "err";
     d8El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_d9");
     d9El.className = d.d9 === "ON" ? "ok" : "off";
@@ -240,7 +286,9 @@ async function load() {
     d9El.className = "err";
     d9El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_kb");
     kbEl.className = d.kb === "ON" ? "ok" : "off";
@@ -249,7 +297,9 @@ async function load() {
     kbEl.className = "err";
     kbEl.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_k1");
     k1El.className = d.k1 === "ON" ? "ok" : "off";
@@ -258,7 +308,9 @@ async function load() {
     k1El.className = "err";
     k1El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_k2");
     k2El.className = d.k2 === "ON" ? "ok" : "off";
@@ -267,7 +319,9 @@ async function load() {
     k2El.className = "err";
     k2El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_k3");
     k3El.className = d.k3 === "ON" ? "ok" : "off";
@@ -276,7 +330,9 @@ async function load() {
     k3El.className = "err";
     k3El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_k4");
     k4El.className = d.k4 === "ON" ? "ok" : "off";
@@ -285,7 +341,9 @@ async function load() {
     k4El.className = "err";
     k4El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_k5");
     k5El.className = d.k5 === "ON" ? "ok" : "off";
@@ -294,7 +352,9 @@ async function load() {
     k5El.className = "err";
     k5El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_k6");
     k6El.className = d.k6 === "ON" ? "ok" : "off";
@@ -303,7 +363,9 @@ async function load() {
     k6El.className = "err";
     k6El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_k7");
     k7El.className = d.k7 === "ON" ? "ok" : "off";
@@ -312,7 +374,9 @@ async function load() {
     k7El.className = "err";
     k7El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_k8");
     k8El.className = d.k8 === "ON" ? "ok" : "off";
@@ -321,7 +385,9 @@ async function load() {
     k8El.className = "err";
     k8El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_k9");
     k9El.className = d.k9 === "ON" ? "ok" : "off";
@@ -330,7 +396,9 @@ async function load() {
     k9El.className = "err";
     k9El.textContent = String(e);
   }
+  })());
 
+  tasks.push((async () => {
   try {
     const d = await invoke("fetch_sabretooth_sentinel_id1");
     id1El.className = d.id1 === "ON" ? "ok" : "off";
@@ -339,6 +407,9 @@ async function load() {
     id1El.className = "err";
     id1El.textContent = String(e);
   }
+  })());
+
+  await Promise.allSettled(tasks);
 }
 
 document.getElementById("refresh").addEventListener("click", load);
