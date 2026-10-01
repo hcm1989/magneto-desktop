@@ -348,6 +348,7 @@ async fn fetch_sabretooth_sentinel_door() -> Result<DoorOk, String> {
     let door = body
         .get("door")
         .and_then(|v| v.as_str())
+        .filter(|s| *s == "OPEN" || *s == "CLOSED")
         .ok_or_else(|| "invalid door payload".to_string())?
         .to_string();
     Ok(DoorOk { door })
@@ -382,6 +383,7 @@ async fn fetch_sabretooth_sentinel_manual() -> Result<ManualOk, String> {
     let manual = body
         .get("manual")
         .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
         .ok_or_else(|| "invalid manual payload".to_string())?
         .to_string();
     Ok(ManualOk { manual })
@@ -416,6 +418,7 @@ async fn fetch_sabretooth_sentinel_auto() -> Result<AutoOk, String> {
     let auto = body
         .get("auto")
         .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
         .ok_or_else(|| "invalid auto payload".to_string())?
         .to_string();
     Ok(AutoOk { auto })
@@ -450,6 +453,7 @@ async fn fetch_sabretooth_sentinel_cmd_230v() -> Result<Cmd230vOk, String> {
     let cmd_230v = body
         .get("cmd_230v")
         .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
         .ok_or_else(|| "invalid cmd_230v payload".to_string())?
         .to_string();
     Ok(Cmd230vOk { cmd_230v })

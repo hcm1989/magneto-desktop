@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.45) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.46) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.45** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.46** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -16,10 +16,10 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Mystique energy | `GET …/telemetry/mystique/energy` → `energy_kwh` (API: `round(energy_wh / 1000, 3)`), shown `toFixed(3)` kWh |
 | Sabretooth status | `GET …/telemetry/sabretooth/status` (`online` \| `offline`) |
 | Sabretooth DHT | `GET …/telemetry/sabretooth/dht` (`temperature_c`, `humidity_pct`) |
-| Sentinel door | `GET …/telemetry/sabretooth/sentinel/door` → `door` OPEN\|CLOSED |
-| Sentinel manual | `GET …/telemetry/sabretooth/sentinel/manual` → `manual` ON\|OFF |
-| Sentinel auto | `GET …/telemetry/sabretooth/sentinel/auto` → `auto` ON\|OFF |
-| Sentinel cmd_230v | `GET …/telemetry/sabretooth/sentinel/cmd-230v` → `cmd_230v` ON\|OFF (URL hyphen; JSON underscore) |
+| Sentinel door | `GET …/telemetry/sabretooth/sentinel/door` → `door` OPEN\|CLOSED (strict from v0.46: CLOSED green, OPEN amber) |
+| Sentinel manual | `GET …/telemetry/sabretooth/sentinel/manual` → `manual` ON\|OFF (strict from v0.46) |
+| Sentinel auto | `GET …/telemetry/sabretooth/sentinel/auto` → `auto` ON\|OFF (strict from v0.46) |
+| Sentinel cmd_230v | `GET …/telemetry/sabretooth/sentinel/cmd-230v` → `cmd_230v` ON\|OFF (URL hyphen; JSON underscore; strict from v0.46) |
 | Sentinel d1 | `GET …/telemetry/sabretooth/sentinel/d1` → `d1` ON (green) \| OFF (red) |
 | Sentinel d2 | `GET …/telemetry/sabretooth/sentinel/d2` → `d2` ON (green) \| OFF (red) |
 | Sentinel d3 | `GET …/telemetry/sabretooth/sentinel/d3` → `d3` ON (green) \| OFF (red) |
@@ -66,6 +66,48 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## Ready-when (v0.46)
+
+**Strict v0.21 Sentinel cards.** Sentinel door / manual / auto / cmd_230v now accept only the values frozen at `asteroid-m@44702c4` `contracts/mqtt.md` L114–L117 (Rust rejects anything else with `invalid <leaf> payload`, as the k1–k9 cards and web do) and get a colour per value, matching web v0.44 @ `bf1b42b`. Previously they were always green and accepted any string. Window title, tab title and h1 read `Magneto — v0.46`. Everything else (other 29 cards, layout, groups, Refresh, window size) is unchanged.
+
+| Card (JSON key) | Value | Shown | Class / colour |
+| --- | --- | --- | --- |
+| Sentinel door (`door`) | `CLOSED` | `CLOSED` | `ok` green `#6ee7a8` |
+| Sentinel door | `OPEN` | `OPEN` | `warn` amber `#f0d78c` (as web) |
+| Sentinel manual (`manual`) | `ON` / `OFF` | same | `ok` green / `off` red `#f0a8a8` |
+| Sentinel auto (`auto`) | `ON` / `OFF` | same | `ok` green / `off` red |
+| Sentinel cmd_230v (`cmd_230v`) | `ON` / `OFF` | same | `ok` green / `off` red |
+| any of the four | any other value / missing key | `invalid door payload` / `invalid manual payload` / `invalid auto payload` / `invalid cmd_230v payload` | `err` red (never green) |
+
+Other errors are unchanged: 503 `no sentinel <leaf> yet (FastAPI 503)` (cmd uses `cmd-230v`), 401 `unauthorized (check MAGNETO_API_TOKEN)`, `<leaf> HTTP <status>`, `<leaf> JSON: …`, `MAGNETO_API_TOKEN is not set`, `<leaf> fetch failed: …`. magneto-api v0.41 @ `20ce21c` already drops other payloads at intake (`app/mqtt_cache.py` L507–L530), so the Rust check is defence in depth.
+
+**Door polarity note.** The door wording matches the contract (`OPEN` | `CLOSED`, L114). The sense follows the firmware: `sabretooth@56c4e62` bench invert (#12, `3d55829` / `9d4cfe3`, 21 Sep 2026) publishes asserted (active-LOW) → `OPEN`, released → `CLOSED`. Contract L106 still says "door asserted → `CLOSED`" — pending Teca. The desktop shows exactly what is published.
+
+Pins (chip B 0x21): auto P21 (B3), manual P22 (B4), cmd-230v P23 (B5), door P24 (B6).
+
+```bash
+for n in door manual auto cmd-230v; do
+  curl -sS -H "Authorization: Bearer $MAGNETO_API_TOKEN" \
+    http://192.168.68.109:8000/telemetry/sabretooth/sentinel/$n; echo
+done
+# Source check on the Pi:
+#   mosquitto_sub -h 192.168.68.109 -p 1883 -v -t 'qe/asteroid-m/sabretooth/sentinel/door' -C 1   (and manual, auto, cmd-230v)
+#   (add -u "$MQTT_USER" -P "$MQTT_PASSWORD" if the broker needs auth; placeholders)
+# Web v0.44 side by side: npm run dev in magneto-web → http://localhost:3000
+```
+
+- Window title, tab title and h1 read `Magneto — v0.46`.
+- Each of the four cards equals its curl, its `mosquitto_sub` payload and the web v0.44 card: door `CLOSED` green / `OPEN` amber; manual / auto / cmd_230v `ON` green / `OFF` red.
+- Optional flips, only where safe: open / close the door (P24) → **Refresh** → amber ↔ green; manual (P22) / auto (P21) only if harmless.
+- **cmd_230v (P23) is observe-only: do NOT toggle it for this test** (it may be tied to mains). Just check the card equals the curl.
+- Unexpected-value test: not done on Windows (the API drops bad payloads; covered by the box checks).
+- 401: wrong token in `.env` + restart `npm run dev` → all 32 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore it.
+- Regression: the other 29 cards, layout, groups, Refresh and window size are unchanged.
+
+## Out of scope (v0.46)
+
+API / web / contract / MQTT / firmware / HA changes; door polarity (contract L106 vs firmware — Teca); layout, window size, groups, order; `tauri.conf.json` beyond the window title; capabilities; other cards (incl. Sabretooth status, which still has no `online`\|`offline` filter); physical meaning of manual / auto / cmd-230v; aligning the v0.21 error texts (`door HTTP 500 Internal Server Error` vs `k1 HTTP 500`; `cmd-230v` vs `cmd_230v`); versions (still 0.15.0); dependencies, lockfiles; reqwest timeout; auto-refresh; staleness TTL; bot install on Windows or touching the Pi.
+
 ## Ready-when (v0.45)
 
 **Layout only.** Bigger window plus the same five-group grid as web v0.44 @ `bf1b42b`; Refresh moves to a sticky toolbar at the top. Data, Rust commands, handlers (`lib.rs`), `main.js`, capabilities, card text, classes and colours (incl. the v0.21 cards) are unchanged; every card `<section>` is byte-identical to v0.43 @ `9cde0fc`.
@@ -110,7 +152,7 @@ npm run dev          # .env unchanged; or npm run build + NSIS installer
 - Scroll to the bottom → **Refresh** stays visible at the top; clicking it updates the cards.
 - Five group titles, 33 cards in order; h1 `Magneto — v0.45`; every card equals web v0.44 and the Pi curls.
 - 401: wrong token in `.env` + restart `npm run dev` → all 32 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore it.
-- Regression: every prior card is unchanged, incl. the v0.21 door / manual / auto / cmd_230v cards (still green text).
+- Regression: every prior card is unchanged, incl. the v0.21 door / manual / auto / cmd_230v cards (still green text; strict from v0.46).
 
 ## Out of scope (v0.45)
 
@@ -175,7 +217,7 @@ Errors use class `err` (red). One failing card never blocks the others.
 - Each new card equals its curl, its `mosquitto_sub` payload and the web v0.42 card (text and colour).
 - Optional one-at-a-time flips: K5 (P11), K6 (P10), K7 (P18), K8 (P19), K9 (P20), ID1 (P25), clicking **Refresh** (scroll to the bottom) after each → only that card flips on desktop, web, curl and `mosquitto_sub`.
 - Wrong token: put a wrong `MAGNETO_API_TOKEN` in `.env` and **restart** `npm run dev` → all 32 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore the token.
-- Regression: the 27 existing cards are unchanged, including the v0.21 Sentinel cards (door / manual / auto / cmd_230v), which still show every value green and accept any string.
+- Regression: the 27 existing cards are unchanged, including the v0.21 Sentinel cards (door / manual / auto / cmd_230v), which still show every value green and accept any string (strict from v0.46).
 
 ## Ready-when (v0.40)
 
@@ -234,7 +276,7 @@ Errors use class `err` (red). One failing card never blocks the others.
 - Each new card equals its curl, its `mosquitto_sub` payload and the web `Sentinel k1` … `k4` card (text and colour).
 - Optional one-at-a-time K flip: assert K1 (P15), then K2 (P14), K3 (P13), K4 (P12) on the panel, clicking **Refresh** (scroll to the bottom) after each → only that card flips on desktop, web, curl and `mosquitto_sub` (re-checks the `ac73420` remap).
 - Wrong token: put a wrong `MAGNETO_API_TOKEN` in `.env` and **restart** `npm run dev` → all 26 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore the token.
-- Regression: the 23 existing cards are unchanged, including the v0.21 Sentinel cards (door / manual / auto / cmd_230v), which still show every value green and accept any string.
+- Regression: the 23 existing cards are unchanged, including the v0.21 Sentinel cards (door / manual / auto / cmd_230v), which still show every value green and accept any string (strict from v0.46).
 
 ## Ready-when (v0.37)
 
@@ -282,7 +324,7 @@ Errors use class `err` (red). One failing card never blocks the others.
 - Each new card equals its curl, its `mosquitto_sub` payload and the web `Sentinel d8` / `d9` card (text and colour).
 - Optional flip test: change D8 (P17) / D9 (P16) on the panel → click **Refresh** (scroll to the bottom) → desktop, web, curl and `mosquitto_sub` flip together.
 - Wrong token: put a wrong `MAGNETO_API_TOKEN` in `.env` and **restart** `npm run dev` → all 22 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore the token.
-- Regression: the 21 existing cards are unchanged, including the v0.21 Sentinel cards (door / manual / auto / cmd_230v), which still show every value green and accept any string.
+- Regression: the 21 existing cards are unchanged, including the v0.21 Sentinel cards (door / manual / auto / cmd_230v), which still show every value green and accept any string (strict from v0.46).
 
 ## Ready-when (v0.34)
 
@@ -324,7 +366,7 @@ Errors use class `err` (red). One failing card never blocks the others.
 - Optional flip test: change D5 / D6 / D7 / KB on the panel → click **Refresh** (scroll to the bottom) on the desktop and refresh the web page → desktop, web and curl flip together.
 - Wrong token: put a wrong `MAGNETO_API_TOKEN` in `.env` and **restart** `npm run dev` → all 20 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore the token.
 - Regression: the 17 existing cards still match their Pi curls; 21 cards total, Apocalypse last; title and h1 read `Magneto — v0.34`.
-- The v0.21 Sentinel cards (door / manual / auto / cmd_230v) are unchanged: they still show every value green and accept any string.
+- The v0.21 Sentinel cards (door / manual / auto / cmd_230v) are unchanged: they still show every value green and accept any string (strict from v0.46).
 
 ## Ready-when (v0.31)
 
@@ -366,7 +408,7 @@ Errors use class `err` (red). One failing card never blocks the others.
 - Wrong token: put a wrong `MAGNETO_API_TOKEN` in `.env` and **restart** `npm run dev` → all 16 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore the token.
 - Regression: the 13 existing cards still match their Pi curls; 17 cards total, Apocalypse last; title and h1 read `Magneto — v0.31`.
 - 503 is only visible briefly after an API restart, before the retained value arrives (covered by the box test).
-- The v0.21 Sentinel cards (door / manual / auto / cmd_230v) are unchanged: they still show every value green and accept any string. Aligning them to web is a later slice.
+- The v0.21 Sentinel cards (door / manual / auto / cmd_230v) are unchanged: they still show every value green and accept any string (strict from v0.46). Aligning them to web is a later slice (strict from v0.46).
 
 ## Ready-when (v0.28)
 
