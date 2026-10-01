@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.43</title>
+    <title>Magneto — v0.45</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -13,7 +13,7 @@
         color: #e7ecf1;
         min-height: 100vh;
       }
-      main { max-width: 420px; margin: 0 auto; padding: 2.5rem 1.25rem; }
+      main { max-width: 1760px; margin: 0 auto; padding: 2.5rem 1.25rem; }
       h1 { font-size: 1.35rem; font-weight: 600; margin: 0 0 0.35rem; }
       .sub { opacity: 0.65; margin: 0 0 1.75rem; font-size: 0.9rem; }
       section {
@@ -41,18 +41,39 @@
         cursor: pointer;
       }
       button:hover { background: #2c3944; }
+      /* v0.45 layout: sticky Refresh toolbar + web v0.44 grid (1 / 2 / 3 / 4 / 6 columns at <640 / 640 / 1024 / 1440 / 1920 px webview width) */
+      .toolbar { position: sticky; top: 0; z-index: 1; background: #0f1419; padding: 0 0 0.75rem; margin: 0 0 0.75rem; border-bottom: 1px solid #2a3540; }
+      .mg-group { margin-bottom: 1.5rem; }
+      .mg-group-title { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.5; margin: 0 0 0.6rem; }
+      .mg-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 0.85rem; }
+      @media (min-width: 640px) { .mg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (min-width: 1024px) { .mg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (min-width: 1440px) { .mg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+      @media (min-width: 1920px) { .mg-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.43</h1>
-      <p class="sub">Tauri → FastAPI only (cite ceabf2b · api v0.41 @20ce21c · sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b · web v0.42 @73cecda · desktop v0.43)</p>
+      <h1>Magneto — v0.45</h1>
+      <p class="sub">Tauri → FastAPI only (cite ceabf2b · api v0.41 @20ce21c · sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b · web v0.44 @bf1b42b · desktop v0.45)</p>
 
+      <div class="toolbar">
+      <button id="refresh" type="button">Refresh</button>
+      </div>
+
+      <div class="mg-group" role="group" aria-label="Health">
+      <div class="mg-group-title">Health</div>
+      <div class="mg-grid">
       <section>
         <h2>FastAPI /health</h2>
         <p id="health" class="err">loading…</p>
       </section>
 
+      </div>
+      </div>
+      <div class="mg-group" role="group" aria-label="Mystique">
+      <div class="mg-group-title">Mystique</div>
+      <div class="mg-grid">
       <section>
         <h2>Mystique power</h2>
         <p id="power" class="err">loading…</p>
@@ -78,6 +99,11 @@
         <p id="energy" class="err">loading…</p>
       </section>
 
+      </div>
+      </div>
+      <div class="mg-group" role="group" aria-label="Sabretooth">
+      <div class="mg-group-title">Sabretooth</div>
+      <div class="mg-grid">
       <section>
         <h2>Sabretooth status</h2>
         <p id="status" class="err">loading…</p>
@@ -88,6 +114,11 @@
         <p id="dht" class="err">loading…</p>
       </section>
 
+      </div>
+      </div>
+      <div class="mg-group" role="group" aria-label="Sentinel">
+      <div class="mg-group-title">Sentinel</div>
+      <div class="mg-grid">
       <section>
         <h2>Sentinel door</h2>
         <p id="door" class="err">loading…</p>
@@ -208,12 +239,18 @@
         <p id="id1" class="err">loading…</p>
       </section>
 
+      </div>
+      </div>
+      <div class="mg-group" role="group" aria-label="Apocalypse">
+      <div class="mg-group-title">Apocalypse</div>
+      <div class="mg-grid">
       <section>
         <h2>Apocalypse status</h2>
         <p id="apocalypse" class="err">loading…</p>
       </section>
+      </div>
+      </div>
 
-      <button id="refresh" type="button">Refresh</button>
     </main>
     <script src="main.js"></script>
   </body>
