@@ -77,7 +77,7 @@ async function load() {
 
   try {
     const door = await invoke("fetch_sabretooth_sentinel_door");
-    doorEl.className = "ok";
+    doorEl.className = door.door === "CLOSED" ? "ok" : "warn";
     doorEl.textContent = door.door;
   } catch (e) {
     doorEl.className = "err";
@@ -86,7 +86,7 @@ async function load() {
 
   try {
     const manual = await invoke("fetch_sabretooth_sentinel_manual");
-    manualEl.className = "ok";
+    manualEl.className = manual.manual === "ON" ? "ok" : "off";
     manualEl.textContent = manual.manual;
   } catch (e) {
     manualEl.className = "err";
@@ -95,7 +95,7 @@ async function load() {
 
   try {
     const auto = await invoke("fetch_sabretooth_sentinel_auto");
-    autoEl.className = "ok";
+    autoEl.className = auto.auto === "ON" ? "ok" : "off";
     autoEl.textContent = auto.auto;
   } catch (e) {
     autoEl.className = "err";
@@ -104,7 +104,7 @@ async function load() {
 
   try {
     const cmd = await invoke("fetch_sabretooth_sentinel_cmd_230v");
-    cmd230vEl.className = "ok";
+    cmd230vEl.className = cmd.cmd_230v === "ON" ? "ok" : "off";
     cmd230vEl.textContent = cmd.cmd_230v;
   } catch (e) {
     cmd230vEl.className = "err";
