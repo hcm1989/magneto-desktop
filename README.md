@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.46) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.47) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.46** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.47** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -65,6 +65,36 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.47)
+
+**Bounded fetches + parallel card loads.** All 33 Rust fetches now use one shared reqwest client (built once in a `std::sync::OnceLock`) with **3 s connect timeout, 5 s total timeout** and a 4 s pool idle timeout. The API is LAN-only and answers from its cache in milliseconds; 3 s still covers ARP, Wi-Fi wake-up and one retried SYN, and 5 s is the worst case for any card. The pool idle timeout is below uvicorn's default 5 s keep-alive, so a pooled connection is never reused after the server closed it. `main.js` now starts all 33 `invoke`s at once (each existing try/catch block wrapped unchanged in its own async function, then `Promise.allSettled`), so one slow card no longer holds up the others; Tauri already runs async commands concurrently. Rendering, card text, classes, layout and the window size are unchanged. Window title, tab title and h1 read `Magneto — v0.47`. No dependency or feature change (`ClientBuilder::connect_timeout` / `timeout` / `pool_idle_timeout` are core reqwest 0.12).
+
+Needs **rustc ≥ 1.70** (`OnceLock`). Helder: please run `rustc --version` on Windows and note it on the PR.
+
+| Situation | Card text | Class |
+| --- | --- | --- |
+| API connected but no full answer within 5 s (slow response or stalled body) | `<label> timeout`, e.g. `door timeout`, `mystique voltage timeout`, `k3 timeout` | `err` red |
+| No TCP connection within 3 s (wrong IP, host off, silent drop) | `<label> connect timeout`, e.g. `door connect timeout` | `err` red |
+| Connection refused / ICMP unreachable | unchanged: `<label> fetch failed: error sending request for url (…)` | `err` red |
+| 503 / 401 / HTTP / invalid payload / JSON / token not set | unchanged | unchanged |
+
+`<label>` is the command's existing error prefix (`health`, `power`, `status`, `dht`, `door`, `manual`, `auto`, `cmd-230v`, `apocalypse status`, `mystique voltage` / `current` / `frequency` / `energy`, `d1`–`d9`, `kb`, `k1`–`k9`, `id1`). No card can stay on `loading…` longer than about 5 s.
+
+```powershell
+npm install
+npm run dev          # .env read at startup; restart after every .env edit
+```
+
+- Normal `.env`: all 33 cards match the Pi curls exactly as in v0.46; title, tab title and h1 read `Magneto — v0.47`.
+- Wrong IP: set `MAGNETO_API_BASE_URL=http://192.0.2.1:8000` (TEST-NET, never answers) and restart → within about 3 s all 33 cards turn red at the same time with `… connect timeout` (if the router answers with ICMP unreachable instead, they show the unchanged `… fetch failed: …`, still red and quick). Press **Refresh** → the same again in about 3 s.
+- Refused port: set `MAGNETO_API_BASE_URL=http://192.168.68.109:8001` and restart → all 33 red at once with `… fetch failed: error sending request for url (…)` (a firewall that drops instead of refusing gives `… connect timeout` after 3 s).
+- Restore `MAGNETO_API_BASE_URL=http://192.168.68.109:8000`, restart → all 33 cards back to normal.
+- The slow single-card case (one route slower than 5 s) is covered by the box checks, not on Windows. No Pi change is needed for any of these steps.
+
+## Out of scope (v0.47)
+
+API / web / contract / MQTT / firmware / HA changes; layout, window size, groups, order; card states, texts and classes other than the two new timeout texts; `tauri.conf.json` beyond the window title; capabilities, CSP; `Cargo.toml` / `package.json` (versions still 0.15.0), dependencies, lockfiles; retries; timeouts configurable through `.env`; disabling Refresh while a load runs (a late result from an earlier load can still overwrite a newer one, at most 5 s later, as before); aligning the error texts (`door HTTP 500 Internal Server Error` vs `k1 HTTP 500`; `cmd-230v` vs `cmd_230v`); auto-refresh; staleness TTL; bot install on Windows or touching the Pi.
 
 ## Ready-when (v0.46)
 
@@ -408,7 +438,7 @@ Errors use class `err` (red). One failing card never blocks the others.
 - Wrong token: put a wrong `MAGNETO_API_TOKEN` in `.env` and **restart** `npm run dev` → all 16 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore the token.
 - Regression: the 13 existing cards still match their Pi curls; 17 cards total, Apocalypse last; title and h1 read `Magneto — v0.31`.
 - 503 is only visible briefly after an API restart, before the retained value arrives (covered by the box test).
-- The v0.21 Sentinel cards (door / manual / auto / cmd_230v) are unchanged: they still show every value green and accept any string (strict from v0.46). Aligning them to web is a later slice (strict from v0.46).
+- The v0.21 Sentinel cards (door / manual / auto / cmd_230v) are unchanged: they still show every value green and accept any string (strict from v0.46). Aligning them to web is a later slice.
 
 ## Ready-when (v0.28)
 
