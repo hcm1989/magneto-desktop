@@ -28,6 +28,12 @@ async function load() {
   const k2El = document.getElementById("k2");
   const k3El = document.getElementById("k3");
   const k4El = document.getElementById("k4");
+  const k5El = document.getElementById("k5");
+  const k6El = document.getElementById("k6");
+  const k7El = document.getElementById("k7");
+  const k8El = document.getElementById("k8");
+  const k9El = document.getElementById("k9");
+  const id1El = document.getElementById("id1");
 
   try {
     const health = await invoke("fetch_health");
@@ -278,6 +284,60 @@ async function load() {
   } catch (e) {
     k4El.className = "err";
     k4El.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_k5");
+    k5El.className = d.k5 === "ON" ? "ok" : "off";
+    k5El.textContent = d.k5;
+  } catch (e) {
+    k5El.className = "err";
+    k5El.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_k6");
+    k6El.className = d.k6 === "ON" ? "ok" : "off";
+    k6El.textContent = d.k6;
+  } catch (e) {
+    k6El.className = "err";
+    k6El.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_k7");
+    k7El.className = d.k7 === "ON" ? "ok" : "off";
+    k7El.textContent = d.k7;
+  } catch (e) {
+    k7El.className = "err";
+    k7El.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_k8");
+    k8El.className = d.k8 === "ON" ? "ok" : "off";
+    k8El.textContent = d.k8;
+  } catch (e) {
+    k8El.className = "err";
+    k8El.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_k9");
+    k9El.className = d.k9 === "ON" ? "ok" : "off";
+    k9El.textContent = d.k9;
+  } catch (e) {
+    k9El.className = "err";
+    k9El.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_id1");
+    id1El.className = d.id1 === "ON" ? "ok" : "off";
+    id1El.textContent = d.id1;
+  } catch (e) {
+    id1El.className = "err";
+    id1El.textContent = String(e);
   }
 }
 
