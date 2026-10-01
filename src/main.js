@@ -24,6 +24,10 @@ async function load() {
   const d8El = document.getElementById("d8");
   const d9El = document.getElementById("d9");
   const kbEl = document.getElementById("kb");
+  const k1El = document.getElementById("k1");
+  const k2El = document.getElementById("k2");
+  const k3El = document.getElementById("k3");
+  const k4El = document.getElementById("k4");
 
   try {
     const health = await invoke("fetch_health");
@@ -238,6 +242,42 @@ async function load() {
   } catch (e) {
     kbEl.className = "err";
     kbEl.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_k1");
+    k1El.className = d.k1 === "ON" ? "ok" : "off";
+    k1El.textContent = d.k1;
+  } catch (e) {
+    k1El.className = "err";
+    k1El.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_k2");
+    k2El.className = d.k2 === "ON" ? "ok" : "off";
+    k2El.textContent = d.k2;
+  } catch (e) {
+    k2El.className = "err";
+    k2El.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_k3");
+    k3El.className = d.k3 === "ON" ? "ok" : "off";
+    k3El.textContent = d.k3;
+  } catch (e) {
+    k3El.className = "err";
+    k3El.textContent = String(e);
+  }
+
+  try {
+    const d = await invoke("fetch_sabretooth_sentinel_k4");
+    k4El.className = d.k4 === "ON" ? "ok" : "off";
+    k4El.textContent = d.k4;
+  } catch (e) {
+    k4El.className = "err";
+    k4El.textContent = String(e);
   }
 }
 
