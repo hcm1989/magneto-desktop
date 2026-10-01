@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.40) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.43) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.38** @ [`878df87`](https://github.com/hcm1989/magneto-api/commit/878df87) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.39** @ [`b861de8`](https://github.com/hcm1989/magneto-web/commit/b861de8) · desktop **v0.40** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.42** @ [`73cecda`](https://github.com/hcm1989/magneto-web/commit/73cecda) · desktop **v0.43** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -34,6 +34,12 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Sentinel k2 | `GET …/telemetry/sabretooth/sentinel/k2` → `k2` ON (green) \| OFF (red) |
 | Sentinel k3 | `GET …/telemetry/sabretooth/sentinel/k3` → `k3` ON (green) \| OFF (red) |
 | Sentinel k4 | `GET …/telemetry/sabretooth/sentinel/k4` → `k4` ON (green) \| OFF (red) |
+| Sentinel k5 | `GET …/telemetry/sabretooth/sentinel/k5` → `k5` ON (green) \| OFF (red) |
+| Sentinel k6 | `GET …/telemetry/sabretooth/sentinel/k6` → `k6` ON (green) \| OFF (red) |
+| Sentinel k7 | `GET …/telemetry/sabretooth/sentinel/k7` → `k7` ON (green) \| OFF (red) |
+| Sentinel k8 | `GET …/telemetry/sabretooth/sentinel/k8` → `k8` ON (green) \| OFF (red) |
+| Sentinel k9 | `GET …/telemetry/sabretooth/sentinel/k9` → `k9` ON (green) \| OFF (red) |
+| Sentinel id1 | `GET …/telemetry/sabretooth/sentinel/id1` → `id1` ON (green) \| OFF (red) |
 | Apocalypse status | `GET …/telemetry/apocalypse/status` → `status` online (green) \| offline (red) |
 
 Fetches run in **Rust** (reqwest) so the webview has no CORS dependency. Token never enters git or the webview. Error handling mirrors existing bearer commands (power / status / dht) and magneto-web: 503 → friendly “no sentinel … yet”; 401 → check token; invalid payload errors.
@@ -59,6 +65,67 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.43)
+
+Helder on Windows — the **Sentinel k5 / k6 / k7 / k8 / k9 / id1** cards (right after Sentinel k4, before Apocalypse status, matching web v0.42 `73cecda`; 33 cards total) match the Pi curls, `mosquitto_sub` and the web v0.42 cards. The leaves are frozen at `asteroid-m@44702c4` `contracts/mqtt.md` L112 `qe/asteroid-m/sabretooth/sentinel/k1 … k9` and L113 `qe/asteroid-m/sabretooth/sentinel/id1` (pub only, `ON`\|`OFF`, retain yes, QoS 1). The producer is `sabretooth@56c4e62` (live16, `ENABLE_SENTINEL=1`). The routes are served by magneto-api v0.41 @ `20ce21c`. Labels are neutral because the contract does not say what K5–K9 / ID1 physically are. With v0.43 every Sentinel leaf in the freeze has a desktop card.
+
+k5–k9 and id1 bench-proven by Helder 21 Sep 2026 on live16 (P10–P25 matched silk; chip B silk P18–P25 per sabretooth `6556a1e`; sabretooth#11 `ac73420`, #12 `9d4cfe3`) and Helder v0.41 Pi prove, 1 Oct 2026 (incl. ID1 P25 flip); served by the API from v0.41, web from v0.42, desktop from v0.43.
+
+| Card | PCF8575 pin (all moved by `ac73420`) |
+| --- | --- |
+| Sentinel k5 | chip A 0x20 P11 (A9) |
+| Sentinel k6 | chip A 0x20 P10 (A8) |
+| Sentinel k7 | chip B 0x21 P18 (B0) |
+| Sentinel k8 | chip B 0x21 P19 (B1) |
+| Sentinel k9 | chip B 0x21 P20 (B2) |
+| Sentinel id1 | chip B 0x21 P25 (B7) |
+
+Inputs are active-LOW (asserted → `ON`). The chip B cards (k7, k8, k9, id1) show `no sentinel <leaf> yet (FastAPI 503)` if 0x21 is absent (firmware soft-fail).
+
+**Compile check:** the full Tauri compile check for v0.43 is Helder's Windows build (`npm run dev` / NSIS). The bot box lacks the GTK / WebKit libs, so on the box only the command code was compiled and tested standalone (no Tauri macros), plus a wiring count and a stubbed-`invoke` render check.
+
+```powershell
+git pull
+npm install
+npm run dev          # .env unchanged (read at startup); or npm run build + run the NSIS installer
+```
+
+```bash
+# Git Bash, or curl.exe in PowerShell:
+for n in k5 k6 k7 k8 k9 id1; do
+  curl -sS -H "Authorization: Bearer $MAGNETO_API_TOKEN" \
+    http://192.168.68.109:8000/telemetry/sabretooth/sentinel/$n; echo
+done
+# Source check on the Pi:
+#   mosquitto_sub -h 192.168.68.109 -p 1883 -v -t 'qe/asteroid-m/sabretooth/sentinel/k5' -C 1   (and k6 … k9, id1)
+#   (add -u "$MQTT_USER" -P "$MQTT_PASSWORD" if the broker needs auth; placeholders)
+# Web v0.42 side by side: npm run dev in magneto-web → http://localhost:3000
+```
+
+Rust commands (last in `generate_handler!`, after k4; 33 entries): `fetch_sabretooth_sentinel_k5` → `SentinelK5Ok { k5 }` … `fetch_sabretooth_sentinel_k9` → `SentinelK9Ok { k9 }`, and `fetch_sabretooth_sentinel_id1` → `SentinelId1Ok { id1 }`. Each is a copy of the k4 command; card states are the same as k1–k4:
+
+| Case | Card shows (k5; k6–k9 same with the name changed) | Sentinel id1 |
+| --- | --- | --- |
+| before the first fetch | `loading…` (red, class `err`) | same |
+| 200 `ON` | `ON` (green, class `ok`) | same |
+| 200 `OFF` | `OFF` (red, class `off`) | same |
+| 503 | `no sentinel k5 yet (FastAPI 503)` | `no sentinel id1 yet (FastAPI 503)` |
+| 401 | `unauthorized (check MAGNETO_API_TOKEN)` | same |
+| other HTTP (incl. 500 if the Pi's token is unset) | `k5 HTTP <n>` (numeric only) | `id1 HTTP <n>` |
+| not exactly `ON`/`OFF`, missing, non-string | `invalid k5 payload` | `invalid id1 payload` |
+| non-JSON body | `k5 JSON: <e>` | `id1 JSON: <e>` |
+| token missing / blank | `MAGNETO_API_TOKEN is not set` | same |
+| API unreachable | `k5 fetch failed: <e>` | `id1 fetch failed: <e>` |
+
+Errors use class `err` (red). One failing card never blocks the others.
+
+- 33 cards, in this order: FastAPI /health, Mystique power / voltage / current / frequency / energy, Sabretooth status, Sabretooth DHT, Sentinel door / manual / auto / cmd_230v, Sentinel d1 … d9, Sentinel kb (#22), Sentinel k1 … k4 (#23–#26), **Sentinel k5 (#27)**, **Sentinel k6 (#28)**, **Sentinel k7 (#29)**, **Sentinel k8 (#30)**, **Sentinel k9 (#31)**, **Sentinel id1 (#32)**, Apocalypse status (#33, last); Refresh at the bottom.
+- Title and h1 read `Magneto — v0.43`; the subtitle cites api v0.41 @20ce21c and web v0.42 @73cecda.
+- Each new card equals its curl, its `mosquitto_sub` payload and the web v0.42 card (text and colour).
+- Optional one-at-a-time flips: K5 (P11), K6 (P10), K7 (P18), K8 (P19), K9 (P20), ID1 (P25), clicking **Refresh** (scroll to the bottom) after each → only that card flips on desktop, web, curl and `mosquitto_sub`.
+- Wrong token: put a wrong `MAGNETO_API_TOKEN` in `.env` and **restart** `npm run dev` → all 32 bearer cards show `unauthorized (check MAGNETO_API_TOKEN)`, health stays `ok`; restore the token.
+- Regression: the 27 existing cards are unchanged, including the v0.21 Sentinel cards (door / manual / auto / cmd_230v), which still show every value green and accept any string.
 
 ## Ready-when (v0.40)
 
@@ -338,21 +405,25 @@ curl -sS -H "Authorization: Bearer $MAGNETO_API_TOKEN" \
 
 Existing cards still ok — health, Mystique watts, Sabretooth status + DHT match prior Pi curls / desktop v0.18.
 
+## Out of scope (v0.43)
+
+API / contract / MQTT / web / HA / firmware changes; K-contactors; changes to the v0.21 Sentinel cards (door / manual / auto / cmd_230v); window size / layout; icons, `tauri.conf.json` (480×440 window — 33 cards scroll, Refresh at the bottom; window title still v0.15), `Cargo.toml` version, `Cargo.lock`, `package.json`, capabilities, `.env.example`, dependencies; reqwest timeout; auto-refresh; staleness TTL; physical label meanings (what K5–K9 / ID1 are is undocumented); telling a chip-B-absent 503 apart from "not yet published"; `main.js` invoke order vs DOM order; bot install on Windows or touching the Pi. Correction to the v0.40 note below: if the Pi's own token is unset the API answers **500** `MAGNETO_API_TOKEN is not configured` (not 503), so cards show `<leaf> HTTP 500`.
+
 ## Out of scope (v0.40)
 
-API / contract / MQTT / web / HA / firmware changes; other Sentinel leaves (k5–k9, id1), K-contactors; changes to the v0.21 Sentinel cards (door / manual / auto / cmd_230v); window size / layout; icons, `tauri.conf.json` (480×440 window — 27 cards scroll, Refresh at the bottom; window title still v0.15), `Cargo.toml` version, `Cargo.lock`, `package.json`, capabilities, `.env.example`, dependencies; reqwest timeout; auto-refresh; staleness TTL; physical label meanings (what K1–K4 drive is undocumented); `main.js` invoke order vs DOM order; API-side `MAGNETO_API_TOKEN is not configured` 503 shown as "no sentinel … yet"; bot install on Windows or touching the Pi.
+API / contract / MQTT / web / HA / firmware changes; other Sentinel leaves (k5–k9, id1; shown from v0.43), K-contactors; changes to the v0.21 Sentinel cards (door / manual / auto / cmd_230v); window size / layout; icons, `tauri.conf.json` (480×440 window — 27 cards scroll, Refresh at the bottom; window title still v0.15), `Cargo.toml` version, `Cargo.lock`, `package.json`, capabilities, `.env.example`, dependencies; reqwest timeout; auto-refresh; staleness TTL; physical label meanings (what K1–K4 drive is undocumented); `main.js` invoke order vs DOM order; API-side `MAGNETO_API_TOKEN is not configured` 503 shown as "no sentinel … yet"; bot install on Windows or touching the Pi.
 
 ## Out of scope (v0.37)
 
-API / contract / MQTT / web / HA / firmware changes; other Sentinel leaves (k1–k9, id1; k1–k4 served from v0.40), K-contactors; changes to the v0.21 Sentinel cards (door / manual / auto / cmd_230v); window size / layout; icons, `tauri.conf.json` (480×440 window — 23 cards scroll, Refresh at the bottom; window title still v0.15), `Cargo.toml` version, `Cargo.lock`, `package.json`, capabilities, `.env.example`, dependencies; reqwest timeout; auto-refresh; staleness TTL; bot install on Windows or touching the Pi.
+API / contract / MQTT / web / HA / firmware changes; other Sentinel leaves (k1–k9, id1; k1–k4 served from v0.40, k5–k9 / id1 shown from v0.43), K-contactors; changes to the v0.21 Sentinel cards (door / manual / auto / cmd_230v); window size / layout; icons, `tauri.conf.json` (480×440 window — 23 cards scroll, Refresh at the bottom; window title still v0.15), `Cargo.toml` version, `Cargo.lock`, `package.json`, capabilities, `.env.example`, dependencies; reqwest timeout; auto-refresh; staleness TTL; bot install on Windows or touching the Pi.
 
 ## Out of scope (v0.34)
 
-API / contract / MQTT / web / HA / firmware changes; other Sentinel leaves (d8, d9, k1–k9, id1; d8/d9 served from v0.37, k1–k4 from v0.40); changes to the v0.21 Sentinel cards (door / manual / auto / cmd_230v); window size / layout; icons, `tauri.conf.json` (480×440 window — 21 cards scroll, Refresh at the bottom; window title still v0.15), `Cargo.toml` version, `package.json`, capabilities, `.env.example`, dependencies; reqwest timeout; auto-refresh; staleness TTL; bot install on Windows or touching the Pi.
+API / contract / MQTT / web / HA / firmware changes; other Sentinel leaves (d8, d9, k1–k9, id1; d8/d9 served from v0.37, k1–k4 from v0.40, k5–k9 / id1 shown from v0.43); changes to the v0.21 Sentinel cards (door / manual / auto / cmd_230v); window size / layout; icons, `tauri.conf.json` (480×440 window — 21 cards scroll, Refresh at the bottom; window title still v0.15), `Cargo.toml` version, `package.json`, capabilities, `.env.example`, dependencies; reqwest timeout; auto-refresh; staleness TTL; bot install on Windows or touching the Pi.
 
 ## Out of scope (v0.31)
 
-API / contract / MQTT / web / HA / firmware changes; other Sentinel leaves (d5–d9, kb, k1–k9, id1; d5–d9/kb since served, k1–k4 from v0.40); changes to the v0.21 Sentinel cards; icons, `tauri.conf.json` (480×440 window — 17 cards scroll, Refresh at the bottom; window title still v0.15), `Cargo.toml`, `package.json`, capabilities, `.env.example`, dependencies; reqwest timeout; auto-refresh; bot install on Windows or touching the Pi. No staleness: the API returns 503 only when nothing is cached.
+API / contract / MQTT / web / HA / firmware changes; other Sentinel leaves (d5–d9, kb, k1–k9, id1; d5–d9/kb since served, k1–k4 from v0.40, k5–k9 / id1 shown from v0.43); changes to the v0.21 Sentinel cards; icons, `tauri.conf.json` (480×440 window — 17 cards scroll, Refresh at the bottom; window title still v0.15), `Cargo.toml`, `package.json`, capabilities, `.env.example`, dependencies; reqwest timeout; auto-refresh; bot install on Windows or touching the Pi. No staleness: the API returns 503 only when nothing is cached.
 
 ## Out of scope (v0.28)
 

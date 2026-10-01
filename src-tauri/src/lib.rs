@@ -133,6 +133,36 @@ pub struct SentinelK4Ok {
     pub k4: String,
 }
 
+#[derive(Serialize)]
+pub struct SentinelK5Ok {
+    pub k5: String,
+}
+
+#[derive(Serialize)]
+pub struct SentinelK6Ok {
+    pub k6: String,
+}
+
+#[derive(Serialize)]
+pub struct SentinelK7Ok {
+    pub k7: String,
+}
+
+#[derive(Serialize)]
+pub struct SentinelK8Ok {
+    pub k8: String,
+}
+
+#[derive(Serialize)]
+pub struct SentinelK9Ok {
+    pub k9: String,
+}
+
+#[derive(Serialize)]
+pub struct SentinelId1Ok {
+    pub id1: String,
+}
+
 fn load_env() {
     let _ = dotenvy::dotenv();
 }
@@ -1094,6 +1124,216 @@ async fn fetch_sabretooth_sentinel_k4() -> Result<SentinelK4Ok, String> {
     Ok(SentinelK4Ok { k4 })
 }
 
+#[tauri::command]
+async fn fetch_sabretooth_sentinel_k5() -> Result<SentinelK5Ok, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/sabretooth/sentinel/k5", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("k5 fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no sentinel k5 yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("k5 HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("k5 JSON: {e}"))?;
+    let k5 = body
+        .get("k5")
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
+        .ok_or_else(|| "invalid k5 payload".to_string())?
+        .to_string();
+    Ok(SentinelK5Ok { k5 })
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_sentinel_k6() -> Result<SentinelK6Ok, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/sabretooth/sentinel/k6", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("k6 fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no sentinel k6 yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("k6 HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("k6 JSON: {e}"))?;
+    let k6 = body
+        .get("k6")
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
+        .ok_or_else(|| "invalid k6 payload".to_string())?
+        .to_string();
+    Ok(SentinelK6Ok { k6 })
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_sentinel_k7() -> Result<SentinelK7Ok, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/sabretooth/sentinel/k7", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("k7 fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no sentinel k7 yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("k7 HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("k7 JSON: {e}"))?;
+    let k7 = body
+        .get("k7")
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
+        .ok_or_else(|| "invalid k7 payload".to_string())?
+        .to_string();
+    Ok(SentinelK7Ok { k7 })
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_sentinel_k8() -> Result<SentinelK8Ok, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/sabretooth/sentinel/k8", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("k8 fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no sentinel k8 yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("k8 HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("k8 JSON: {e}"))?;
+    let k8 = body
+        .get("k8")
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
+        .ok_or_else(|| "invalid k8 payload".to_string())?
+        .to_string();
+    Ok(SentinelK8Ok { k8 })
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_sentinel_k9() -> Result<SentinelK9Ok, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/sabretooth/sentinel/k9", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("k9 fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no sentinel k9 yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("k9 HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("k9 JSON: {e}"))?;
+    let k9 = body
+        .get("k9")
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
+        .ok_or_else(|| "invalid k9 payload".to_string())?
+        .to_string();
+    Ok(SentinelK9Ok { k9 })
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_sentinel_id1() -> Result<SentinelId1Ok, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/sabretooth/sentinel/id1", base_url());
+    let client = reqwest::Client::new();
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| format!("id1 fetch failed: {e}"))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no sentinel id1 yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("id1 HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| format!("id1 JSON: {e}"))?;
+    let id1 = body
+        .get("id1")
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
+        .ok_or_else(|| "invalid id1 payload".to_string())?
+        .to_string();
+    Ok(SentinelId1Ok { id1 })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -1125,7 +1365,13 @@ pub fn run() {
             fetch_sabretooth_sentinel_k1,
             fetch_sabretooth_sentinel_k2,
             fetch_sabretooth_sentinel_k3,
-            fetch_sabretooth_sentinel_k4
+            fetch_sabretooth_sentinel_k4,
+            fetch_sabretooth_sentinel_k5,
+            fetch_sabretooth_sentinel_k6,
+            fetch_sabretooth_sentinel_k7,
+            fetch_sabretooth_sentinel_k8,
+            fetch_sabretooth_sentinel_k9,
+            fetch_sabretooth_sentinel_id1
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
