@@ -310,6 +310,7 @@ async fn fetch_sabretooth_status() -> Result<StatusOk, String> {
     let st = body
         .get("status")
         .and_then(|v| v.as_str())
+        .filter(|s| *s == "online" || *s == "offline")
         .ok_or_else(|| "invalid status payload".to_string())?
         .to_string();
     Ok(StatusOk { status: st })

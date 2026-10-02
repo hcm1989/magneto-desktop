@@ -64,7 +64,7 @@ async function load() {
   tasks.push((async () => {
   try {
     const st = await invoke("fetch_sabretooth_status");
-    statusEl.className = "ok";
+    statusEl.className = st.status === "online" ? "ok" : "off";
     statusEl.textContent = st.status;
   } catch (e) {
     statusEl.className = "err";

@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.47) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.49) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.47** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.49** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -14,7 +14,7 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Mystique current | `GET …/telemetry/mystique/current` → `current_a`, shown `toFixed(3)` A |
 | Mystique frequency | `GET …/telemetry/mystique/frequency` → `frequency_hz`, shown `toFixed(2)` Hz |
 | Mystique energy | `GET …/telemetry/mystique/energy` → `energy_kwh` (API: `round(energy_wh / 1000, 3)`), shown `toFixed(3)` kWh |
-| Sabretooth status | `GET …/telemetry/sabretooth/status` (`online` \| `offline`) |
+| Sabretooth status | `GET …/telemetry/sabretooth/status` → `status` online (green) \| offline (red) (strict from v0.49) |
 | Sabretooth DHT | `GET …/telemetry/sabretooth/dht` (`temperature_c`, `humidity_pct`) |
 | Sentinel door | `GET …/telemetry/sabretooth/sentinel/door` → `door` OPEN\|CLOSED (strict from v0.46: CLOSED green, OPEN amber) |
 | Sentinel manual | `GET …/telemetry/sabretooth/sentinel/manual` → `manual` ON\|OFF (strict from v0.46) |
@@ -65,6 +65,35 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.49)
+
+**Strict Sabretooth status.** The Sabretooth status card now accepts only the values frozen at `asteroid-m@44702c4` `contracts/mqtt.md` L11: `qe/asteroid-m/sabretooth/status` `online` \| `offline` (retain yes, QoS 1, birth `online`, LWT `offline`). Rust (`fetch_sabretooth_status`) rejects anything else with `invalid status payload`, the same filter as Apocalypse status and the v0.46 Sentinel cards. `main.js` colours the card like web v0.48 @ `2661d3d` (`app/page.tsx` L245: online `#6ee7a8`, otherwise `#f0a8a8`) using the existing classes, so there is no CSS change. Before v0.49 the card accepted any string and was always green, including `offline`. magneto-api v0.41 @ `20ce21c` already drops other payloads at intake (`app/mqtt_cache.py` L475 strip, L485–L489 filter), so the Rust check is defence in depth. Window title, tab title and h1 read `Magneto — v0.49`; the subtitle cites web v0.48 @2661d3d and desktop v0.49. The other 32 cards, layout, Refresh and window size are unchanged.
+
+| API answer | Shown | Class / colour |
+| --- | --- | --- |
+| `{"status":"online"}` | `online` | `ok` green `#6ee7a8` |
+| `{"status":"offline"}` | `offline` | `off` red `#f0a8a8` (as web; was green) |
+| any other value (`ONLINE`, `online `, `""`, `degraded`, …), missing field, `null`, number | `invalid status payload` | `err` red (never green) |
+| 503 (nothing cached yet) | `no status yet (FastAPI 503)` (unchanged) | `err` |
+| 401 / other HTTP / timeout / connect timeout / refused | unchanged (`unauthorized (check MAGNETO_API_TOKEN)`, `status HTTP …`, `status timeout`, `status connect timeout`, `status fetch failed: …`) | `err` |
+
+```powershell
+npm install
+npm run dev          # .env unchanged
+curl.exe -sS -H "Authorization: Bearer $env:MAGNETO_API_TOKEN" http://192.168.68.109:8000/telemetry/sabretooth/status
+# Web v0.48 side by side: npm run dev in magneto-web → http://localhost:3000
+```
+
+- Window title, tab title and h1 read `Magneto — v0.49`.
+- The Sabretooth status card shows `online` in green, equal to the curl and the web v0.48 card.
+- **Optional, only if Helder chooses:** power Sabretooth off, wait for the broker's LWT (`offline`, about 1.5× the MQTT keepalive), press **Refresh** → the card shows `offline` in red, equal to the curl and web; power it back on, Refresh → `online` green.
+- An invalid value **cannot be shown on Windows**: the API ignores anything but `online` / `offline` at intake, so it never reaches the desktop. It is covered by the box checks only.
+- Regression: the other 32 cards, layout, groups, Refresh and window size are unchanged.
+
+## Out of scope (v0.49)
+
+API / web / contract / MQTT / firmware / HA changes; layout, window size, groups, order; CSS; other cards; aligning the status error texts with web (`no status yet (FastAPI 503)` vs web `no sabretooth status yet (FastAPI 503)`; `status HTTP 500 Internal Server Error` vs web `status HTTP 500`); `tauri.conf.json` beyond the window title; capabilities; versions (still 0.15.0); dependencies, lockfiles; auto-refresh; staleness TTL; bot install on Windows or touching the Pi.
 
 ## Ready-when (v0.47)
 
