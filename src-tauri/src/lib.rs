@@ -223,6 +223,20 @@ fn net_err(label: &str, stage: &str, e: reqwest::Error) -> String {
     }
 }
 
+// v0.51: magneto-api v0.50 (0d6f48d) answers 504 {"detail":"<leaf> stale: ..."} on the 6 periodic routes.
+// Show that detail verbatim only if it has the expected leaf prefix and a sane length; else a fixed fallback.
+const STALE_DETAIL_MAX: usize = 160;
+
+async fn stale_text(res: reqwest::Response, leaf: &str) -> String {
+    let prefix = format!("{leaf} stale: ");
+    res.json::<serde_json::Value>()
+        .await
+        .ok()
+        .and_then(|b| b.get("detail").and_then(|v| v.as_str()).map(str::to_string))
+        .filter(|d| d.starts_with(&prefix) && d.chars().count() <= STALE_DETAIL_MAX)
+        .unwrap_or_else(|| format!("{leaf} stale (HTTP 504)"))
+}
+
 #[tauri::command]
 async fn fetch_health() -> Result<HealthOk, String> {
     load_env();
@@ -267,8 +281,11 @@ async fn fetch_mystique_power() -> Result<PowerOk, String> {
     if status.as_u16() == 401 {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
+    if status.as_u16() == 504 {
+        return Err(stale_text(res, "power_w").await);
+    }
     if !status.is_success() {
-        return Err(format!("power HTTP {status}"));
+        return Err(format!("power HTTP {}", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -335,8 +352,11 @@ async fn fetch_sabretooth_dht() -> Result<DhtOk, String> {
     if status.as_u16() == 401 {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
+    if status.as_u16() == 504 {
+        return Err(stale_text(res, "dht").await);
+    }
     if !status.is_success() {
-        return Err(format!("dht HTTP {status}"));
+        return Err(format!("dht HTTP {}", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -550,6 +570,9 @@ async fn fetch_mystique_voltage() -> Result<VoltageOk, String> {
     if status.as_u16() == 401 {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
+    if status.as_u16() == 504 {
+        return Err(stale_text(res, "voltage_v").await);
+    }
     if !status.is_success() {
         return Err(format!("mystique voltage HTTP {}", status.as_u16()));
     }
@@ -583,6 +606,9 @@ async fn fetch_mystique_current() -> Result<CurrentOk, String> {
     }
     if status.as_u16() == 401 {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if status.as_u16() == 504 {
+        return Err(stale_text(res, "current_a").await);
     }
     if !status.is_success() {
         return Err(format!("mystique current HTTP {}", status.as_u16()));
@@ -618,6 +644,9 @@ async fn fetch_mystique_frequency() -> Result<FrequencyOk, String> {
     if status.as_u16() == 401 {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
+    if status.as_u16() == 504 {
+        return Err(stale_text(res, "frequency_hz").await);
+    }
     if !status.is_success() {
         return Err(format!("mystique frequency HTTP {}", status.as_u16()));
     }
@@ -651,6 +680,9 @@ async fn fetch_mystique_energy() -> Result<EnergyOk, String> {
     }
     if status.as_u16() == 401 {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if status.as_u16() == 504 {
+        return Err(stale_text(res, "energy_wh").await);
     }
     if !status.is_success() {
         return Err(format!("mystique energy HTTP {}", status.as_u16()));

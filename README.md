@@ -1,21 +1,21 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.49) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.51) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.41** @ [`20ce21c`](https://github.com/hcm1989/magneto-api/commit/20ce21c) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.49** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.50** @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.51** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
 | UI | Source |
 | --- | --- |
 | Health | `GET {MAGNETO_API_BASE_URL}/health` |
-| Watts | `GET …/telemetry/mystique/power` (`power_w`) |
-| Mystique voltage | `GET …/telemetry/mystique/voltage` → `voltage_v`, shown `toFixed(2)` V |
-| Mystique current | `GET …/telemetry/mystique/current` → `current_a`, shown `toFixed(3)` A |
-| Mystique frequency | `GET …/telemetry/mystique/frequency` → `frequency_hz`, shown `toFixed(2)` Hz |
-| Mystique energy | `GET …/telemetry/mystique/energy` → `energy_kwh` (API: `round(energy_wh / 1000, 3)`), shown `toFixed(3)` kWh |
+| Watts | `GET …/telemetry/mystique/power` (`power_w`) (amber stale on API 504 from v0.51) |
+| Mystique voltage | `GET …/telemetry/mystique/voltage` → `voltage_v`, shown `toFixed(2)` V (amber stale on API 504 from v0.51) |
+| Mystique current | `GET …/telemetry/mystique/current` → `current_a`, shown `toFixed(3)` A (amber stale on API 504 from v0.51) |
+| Mystique frequency | `GET …/telemetry/mystique/frequency` → `frequency_hz`, shown `toFixed(2)` Hz (amber stale on API 504 from v0.51) |
+| Mystique energy | `GET …/telemetry/mystique/energy` → `energy_kwh` (API: `round(energy_wh / 1000, 3)`), shown `toFixed(3)` kWh (amber stale on API 504 from v0.51) |
 | Sabretooth status | `GET …/telemetry/sabretooth/status` → `status` online (green) \| offline (red) (strict from v0.49) |
-| Sabretooth DHT | `GET …/telemetry/sabretooth/dht` (`temperature_c`, `humidity_pct`) |
+| Sabretooth DHT | `GET …/telemetry/sabretooth/dht` (`temperature_c`, `humidity_pct`) (amber stale on API 504 from v0.51) |
 | Sentinel door | `GET …/telemetry/sabretooth/sentinel/door` → `door` OPEN\|CLOSED (strict from v0.46: CLOSED green, OPEN amber) |
 | Sentinel manual | `GET …/telemetry/sabretooth/sentinel/manual` → `manual` ON\|OFF (strict from v0.46) |
 | Sentinel auto | `GET …/telemetry/sabretooth/sentinel/auto` → `auto` ON\|OFF (strict from v0.46) |
@@ -65,6 +65,33 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.51)
+
+**Amber stale display on the 6 periodic cards.** magneto-api v0.50 @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) answers **HTTP 504** `{"detail":"<leaf> stale: …"}` when a periodic value is older than `MAGNETO_STALE_TTL_S` (default 30 s) or has only been seen as a retained value since the API started. This applies only to Mystique power / voltage / current / frequency / energy and Sabretooth DHT. Before v0.51 these cards showed a red `… HTTP 504`, and power / DHT added the reason phrase (`power HTTP 504 Gateway Timeout`, because `format!("… {status}")` prints the reason). Now Rust (`stale_text` in `src-tauri/src/lib.rs`) reads the 504 body and returns the API `detail` verbatim, only if it is a string that starts with `<leaf> stale: ` and is at most 160 characters. Otherwise it returns `<leaf> stale (HTTP 504)`. `main.js` (`errClass`) gives exactly those texts the new `.stale` class (amber `#f0d78c`, the `.warn` colour, at the 0.95rem error size); every other error keeps `.err`. Leaves: `power_w`, `voltage_v`, `current_a`, `frequency_hz`, `energy_wh`, `dht`. Other non-OK answers on power / DHT now read `power HTTP 500` / `dht HTTP 500`, like voltage / current / frequency / energy and web. Reading the body is bounded by the v0.47 5 s total timeout. Window title, tab title and h1 read `Magneto — v0.51`; the subtitle cites api v0.50 @0d6f48d, web v0.51 and desktop v0.51. No dependency, capability or command change.
+
+| API answer on the 6 periodic routes | Card text | Class / colour |
+| --- | --- | --- |
+| 200 | value (unchanged) | `watts` / `dht` (unchanged) |
+| 504 with a valid detail | verbatim, e.g. `power_w stale: last update 42 s ago (ttl 30 s)`, `dht stale: retained value, age unknown (ttl 30 s)` | `stale` amber `#f0d78c` |
+| 504 with a non-JSON / empty body, non-string detail, wrong leaf, > 160 chars, or body read timed out | `<leaf> stale (HTTP 504)`, e.g. `power_w stale (HTTP 504)` | `stale` amber |
+| other HTTP | power / DHT: `power HTTP 500`, `dht HTTP 500` (was `… Internal Server Error`); voltage / current / frequency / energy unchanged | `err` red |
+| 503 / 401 / invalid payload / timeout / connect timeout / fetch failed | unchanged | `err` red |
+
+The other 27 cards (health, Sabretooth status, the 24 Sentinel cards, Apocalypse status) are unchanged, including their texts for a 504 and the reason phrase on health / status / door / manual / auto / cmd-230v. The detail is set with `textContent`, never as HTML.
+
+```powershell
+npm install
+npm run dev          # .env unchanged; optional release build: npm run build
+curl.exe -sS -H "Authorization: Bearer $env:MAGNETO_API_TOKEN" http://192.168.68.109:8000/telemetry/mystique/power
+```
+
+- Window title, tab title and h1 read `Magneto — v0.51`; normal: all 33 cards as before.
+- Stale (Helder, temporary, on the Pi): add `MAGNETO_STALE_TTL_S=5` to `/etc/magneto-api.env` and restart magneto-api. Press **Refresh** right away: the 6 periodic cards show amber `…stale: retained value, age unknown (ttl 5 s)`, the same text as the curl (HTTP 504). Refreshing over the next minute alternates between values and amber `…stale: last update N s ago (ttl 5 s)`. The other 27 cards do not change. Then **remove the line** and restart again: all values return after about 10 s.
+
+## Out of scope (v0.51)
+
+API / web / contract / MQTT / firmware / HA changes; the other 27 cards, including removing the reason phrase from health / status / door / manual / auto / cmd-230v; layout, window size, groups, order; showing the last value next to the stale text; auto-refresh; `tauri.conf.json` beyond the window title; capabilities; versions (still 0.15.0); dependencies, lockfiles; bot install on Windows or touching the Pi.
 
 ## Ready-when (v0.49)
 
