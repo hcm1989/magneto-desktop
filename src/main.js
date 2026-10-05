@@ -1,5 +1,12 @@
 const { invoke } = window.__TAURI__.core;
 
+// v0.51: the Rust side returns "<leaf> stale: ..." or "<leaf> stale (HTTP 504)" only for the
+// magneto-api v0.50 504 on the 6 periodic routes; those get the amber "stale" class, all else stays "err".
+const STALE_RE = /^(power_w|voltage_v|current_a|frequency_hz|energy_wh|dht) stale[: ]/;
+function errClass(e) {
+  return STALE_RE.test(String(e)) ? "stale" : "err";
+}
+
 async function load() {
   const healthEl = document.getElementById("health");
   const powerEl = document.getElementById("power");
@@ -56,7 +63,7 @@ async function load() {
     powerEl.innerHTML =
       `<span>${power.power_w}</span><span class="unit">W</span>`;
   } catch (e) {
-    powerEl.className = "err";
+    powerEl.className = errClass(e);
     powerEl.textContent = String(e);
   }
   })());
@@ -81,7 +88,7 @@ async function load() {
       `<span class="sep">·</span>` +
       `<span>${dht.humidity_pct}</span><span class="unit">%</span>`;
   } catch (e) {
-    dhtEl.className = "err";
+    dhtEl.className = errClass(e);
     dhtEl.textContent = String(e);
   }
   })());
@@ -148,7 +155,7 @@ async function load() {
     voltageEl.innerHTML =
       `<span>${v.voltage_v.toFixed(2)}</span><span class="unit">V</span>`;
   } catch (e) {
-    voltageEl.className = "err";
+    voltageEl.className = errClass(e);
     voltageEl.textContent = String(e);
   }
   })());
@@ -160,7 +167,7 @@ async function load() {
     currentEl.innerHTML =
       `<span>${v.current_a.toFixed(3)}</span><span class="unit">A</span>`;
   } catch (e) {
-    currentEl.className = "err";
+    currentEl.className = errClass(e);
     currentEl.textContent = String(e);
   }
   })());
@@ -172,7 +179,7 @@ async function load() {
     frequencyEl.innerHTML =
       `<span>${v.frequency_hz.toFixed(2)}</span><span class="unit">Hz</span>`;
   } catch (e) {
-    frequencyEl.className = "err";
+    frequencyEl.className = errClass(e);
     frequencyEl.textContent = String(e);
   }
   })());
@@ -184,7 +191,7 @@ async function load() {
     energyEl.innerHTML =
       `<span>${v.energy_kwh.toFixed(3)}</span><span class="unit">kWh</span>`;
   } catch (e) {
-    energyEl.className = "err";
+    energyEl.className = errClass(e);
     energyEl.textContent = String(e);
   }
   })());
