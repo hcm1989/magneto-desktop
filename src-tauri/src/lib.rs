@@ -248,7 +248,7 @@ async fn fetch_health() -> Result<HealthOk, String> {
         .await
         .map_err(|e| net_err("health", "fetch failed", e))?;
     if !res.status().is_success() {
-        return Err(format!("health HTTP {}", res.status()));
+        return Err(format!("health HTTP {}", res.status().as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -318,7 +318,7 @@ async fn fetch_sabretooth_status() -> Result<StatusOk, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("status HTTP {status}"));
+        return Err(format!("status HTTP {}", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -396,7 +396,7 @@ async fn fetch_sabretooth_sentinel_door() -> Result<DoorOk, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("door HTTP {status}"));
+        return Err(format!("door HTTP {}", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -431,7 +431,7 @@ async fn fetch_sabretooth_sentinel_manual() -> Result<ManualOk, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("manual HTTP {status}"));
+        return Err(format!("manual HTTP {}", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -466,7 +466,7 @@ async fn fetch_sabretooth_sentinel_auto() -> Result<AutoOk, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("auto HTTP {status}"));
+        return Err(format!("auto HTTP {}", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -501,7 +501,7 @@ async fn fetch_sabretooth_sentinel_cmd_230v() -> Result<Cmd230vOk, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("cmd-230v HTTP {status}"));
+        return Err(format!("cmd-230v HTTP {}", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
