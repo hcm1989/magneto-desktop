@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.52) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.55) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.50** @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.52** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.55** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -65,6 +65,31 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.55)
+
+**Every card's HTTP error reads `<label> HTTP <code>`, with no reason phrase.** Six commands in `src-tauri/src/lib.rs` formatted the reqwest `StatusCode` with Display, which appends the reason phrase (`status HTTP 504 Gateway Timeout`): `fetch_health`, Sabretooth status, and Sentinel door / manual / auto / cmd_230v. They now print `status.as_u16()` like the other 27 cards and magneto-web (`${label} HTTP ${res.status}`). Six lines change; there is no new command, request, dependency or capability. Window title, tab title and h1 read `Magneto — v0.55`; the subtitle cites api v0.54 @c39cb6a and desktop v0.55. Versions stay 0.15.0.
+
+| Situation | Before (v0.52) | After (v0.55) |
+| --- | --- | --- |
+| magneto-api v0.54 MQTT link down past grace (504) | `status HTTP 504 Gateway Timeout` (also door / manual / auto / cmd-230v) | `status HTTP 504` |
+| Pi server token unset (500) | `status HTTP 500 Internal Server Error` (same 5 cards) | `status HTTP 500` |
+| URL is not the API (404) | `health HTTP 404 Not Found` (+ the same 5 cards) | `health HTTP 404` |
+| Wrong token (401), empty cache (503), amber stale (v0.50 TTL / v0.54 link down), timeouts, connect / JSON errors, token not set | unchanged | unchanged |
+
+```powershell
+npm install
+npm run dev          # optional release build: npm run build
+```
+
+- Window title, tab title and h1 read `Magneto — v0.55`; normal: all 33 cards as before.
+- Prove (Helder, zero Pi touch): in `.env` set `MAGNETO_API_BASE_URL=http://192.168.68.109:8000/nope` and restart the app. All 33 cards read `<label> HTTP 404` (`health HTTP 404`, `status HTTP 404`, `door HTTP 404`, … `apocalypse status HTTP 404`), and **none** shows `Not Found`. Restore `MAGNETO_API_BASE_URL=http://192.168.68.109:8000` and restart: all cards go green again.
+- Optional: the v0.54 relay cut (see magneto-api README). Past the grace period, status / door / manual / auto / cmd-230v read `… HTTP 504` without `Gateway Timeout`, and the 6 amber cards keep `…stale: mqtt link down N s (grace G s)`.
+- Rollback: `git revert` the v0.55 merge commit and rebuild, or reinstall the previous (v0.52) build.
+
+## Out of scope (v0.55)
+
+API / web / contract / MQTT / firmware / HA changes; the 503 texts (desktop `no status yet` vs web `no sabretooth status yet`); timeout / connect / JSON error texts (`net_err`); amber stale texts; `src/main.js`, card markup, classes, layout; `tauri.conf.json` beyond the window title; versions (still 0.15.0); dependencies, lockfiles, capabilities; bot install on Windows or touching the Pi.
 
 ## Ready-when (v0.52)
 
