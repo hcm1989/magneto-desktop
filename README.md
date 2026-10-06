@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.51) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.52) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.50** @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.51** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.50** @ [`0d6f48d`](https://github.com/hcm1989/magneto-api/commit/0d6f48d) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.52** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -65,6 +65,30 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.52)
+
+**12 s auto-refresh, never overlapping, paused when hidden.** `src/main.js` wraps the unchanged v0.47 `load()` (33 parallel invokes, `Promise.allSettled`) in `refresh()`. A `loading` flag allows one load at a time: a **Refresh click while a load is running is ignored** (that load is already fetching fresh data; the button is not greyed out). Before v0.52 every click started a full extra load, so several clicks during a slow load ran several loads at the same time. After each load finishes, the next automatic load is scheduled **12 s later** (`setTimeout` chain, never `setInterval`), so loads never overlap and a slow load (at most the v0.47 5 s timeout) simply makes that period longer. A Refresh click while idle loads at once and the 12 s count starts again after it. While the window is hidden (`document.hidden`) nothing is scheduled; when it becomes visible again it loads at once and the chain resumes. Whether WebView2 reports a minimised window as hidden was not verified on the box; if it does not, auto-refresh simply continues while minimised. The interval is a fixed constant (`AUTO_REFRESH_MS = 12000`). Why 12 s: Mystique/DHT publish about every 10 s and magneto-api v0.50 marks a value stale after `MAGNETO_STALE_TTL_S` (default 30 s); 12 s is under half the TTL and not a multiple of the 10 s publish cadence. Each load is 33 GETs to the Pi (about 2.75 requests/s per open window). Card text, classes and colours are byte-identical to v0.51 for any single load; Rust (`src-tauri/src/lib.rs`), commands and capabilities are unchanged. Window title, tab title and h1 read `Magneto — v0.52`; the subtitle cites web v0.52 and desktop v0.52.
+
+| Situation | Behaviour |
+| --- | --- |
+| Idle | next load 12 s after the previous one finished |
+| Load running (normally ms; at most 5 s) | no timer armed; Refresh click ignored |
+| Refresh click while idle | loads at once; the 12 s count restarts after it |
+| Window hidden | paused; visible again → load at once, then every 12 s |
+| Pi API slow or down | cards show the existing timeout / error texts; auto-refresh continues |
+
+```powershell
+npm install
+npm run dev          # .env unchanged; optional release build: npm run build
+```
+
+- Window title, tab title and h1 read `Magneto — v0.52`; press Refresh once while idle: it loads at once.
+- Stale (Helder, temporary, on the Pi): add `MAGNETO_STALE_TTL_S=5` to `/etc/magneto-api.env` and restart magneto-api. **Without pressing Refresh**, watch for 1–2 minutes: the 6 Mystique/DHT cards switch between values and amber `…stale: last update N s ago (ttl 5 s)` on their own, roughly every 12 s. The other 27 cards do not change. Optional: minimise for about 30 s and restore. Then **remove the line** and restart magneto-api again: without any click, all values return within about 10–25 s.
+
+## Out of scope (v0.52)
+
+API / web / contract / MQTT / firmware / HA changes; `src-tauri/src/lib.rs`, commands, capabilities; card markup, texts, classes, layout, window size; greying out the Refresh button; queuing a click made during a load; an "auto-refresh · last updated" indicator; a configurable interval; retries or backoff; `tauri.conf.json` beyond the window title; versions (still 0.15.0); dependencies, lockfiles; bot install on Windows or touching the Pi.
 
 ## Ready-when (v0.51)
 

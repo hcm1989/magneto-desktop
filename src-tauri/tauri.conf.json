@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Magneto — v0.51",
+        "title": "Magneto — v0.52",
         "width": 1080,
         "height": 640,
         "minWidth": 480,
