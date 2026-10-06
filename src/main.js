@@ -419,5 +419,29 @@ async function load() {
   await Promise.allSettled(tasks);
 }
 
-document.getElementById("refresh").addEventListener("click", load);
-window.addEventListener("DOMContentLoaded", load);
+// v0.52: auto-refresh. One load at a time: a Refresh click or a timer tick during a load is
+// ignored (that load is already fetching fresh data). The next automatic load starts
+// AUTO_REFRESH_MS after the previous one finished (setTimeout chain, never overlapping).
+const AUTO_REFRESH_MS = 12000;
+let loading = false;
+let timer;
+
+async function refresh() {
+  if (loading) return;
+  clearTimeout(timer);
+  loading = true;
+  try {
+    await load();
+  } finally {
+    loading = false;
+    if (!document.hidden) timer = setTimeout(refresh, AUTO_REFRESH_MS);
+  }
+}
+
+// Paused while the window is hidden or minimised; back in view: refresh now, then the chain resumes.
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(timer);
+  if (!document.hidden) refresh();
+});
+document.getElementById("refresh").addEventListener("click", refresh);
+window.addEventListener("DOMContentLoaded", refresh);
