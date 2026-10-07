@@ -56,6 +56,7 @@ function setMissionLight(id, color, value, title) {
   if (id in stripColor) {
     stripColor[id] = color;
     updateSilentCockpit();
+    updateFaultTicker(); // v0.65
   }
 }
 
@@ -82,7 +83,45 @@ function setSentinelStrip(okN) {
     color = C_AMBER;
     value = okN + " ok · " + errN + " err";
   }
+  // tip keeps full value; ticker shortens partial via updateFaultTicker
   setMissionLight("ms-sent", color, value, value);
+}
+
+// v0.65: muted ticker under strip from non-green lights (outside #cockpit-cards).
+// Hide while any light is still loading (…). Sentinel partial → "N err"; all-fail → "0 ok".
+function updateFaultTicker() {
+  const order = ["ms-mqtt", "ms-myst", "ms-sabre", "ms-sent", "ms-apo"];
+  const parts = [];
+  for (const id of order) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const val = stripVal(id);
+    if (val === "…") {
+      const ticker = document.getElementById("fault-ticker");
+      if (ticker) {
+        ticker.hidden = true;
+        ticker.textContent = "";
+      }
+      return;
+    }
+    if (stripColor[id] === C_GREEN) continue;
+    let short = val;
+    if (id === "ms-sent") {
+      const m = val.match(/(\d+)\s+err/);
+      if (m) short = m[1] + " err";
+    }
+    const name = el.querySelector(".mlbl");
+    parts.push((name ? name.textContent.trim() : id) + " " + short);
+  }
+  const ticker = document.getElementById("fault-ticker");
+  if (!ticker) return;
+  if (parts.length === 0) {
+    ticker.hidden = true;
+    ticker.textContent = "";
+  } else {
+    ticker.hidden = false;
+    ticker.textContent = parts.join(" · ");
+  }
 }
 
 // v0.57: dim #cockpit-cards only when health.mqtt === "down" (strip/toolbar stay outside)
