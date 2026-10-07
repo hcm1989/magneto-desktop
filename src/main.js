@@ -3,8 +3,16 @@ const { invoke } = window.__TAURI__.core;
 // v0.51: the Rust side returns "<leaf> stale: ..." or "<leaf> stale (HTTP 504)" only for the
 // magneto-api v0.50 504 on the 6 periodic routes; those get the amber "stale" class, all else stays "err".
 const STALE_RE = /^(power_w|voltage_v|current_a|frequency_hz|energy_wh|dht) stale[: ]/;
+// v0.66: FastAPI 503 "no <leaf> yet" → grey waiting (lib.rs strings; includes "no status yet")
+const WAITING_RE = /^no .+ yet \(FastAPI 503\)$/;
+function isWaiting(e) {
+  return WAITING_RE.test(String(e));
+}
 function errClass(e) {
-  return STALE_RE.test(String(e)) ? "stale" : "err";
+  // precedence: stale (amber) > waiting (grey) > err (red)
+  if (STALE_RE.test(String(e))) return "stale";
+  if (isWaiting(e)) return "waiting";
+  return "err";
 }
 
 // v0.56 mission strip (no extra GETs; v0.62 Sentinel; v0.64 order MQTT·Mystique·Sabretooth·Sentinel·Apocalypse)
@@ -69,21 +77,29 @@ function setMissionLoading() {
   setCockpitDim(false); // loading: do not dim until mqtt === "down"
 }
 
-// v0.62: Sentinel rollup from 24 cardOk counts (ON/OFF/OPEN/CLOSED are not faults)
-function setSentinelStrip(okN) {
-  const errN = 24 - okN;
+// v0.62/v0.66: Sentinel rollup — err > waiting > ok (ON/OFF/OPEN/CLOSED are not faults)
+function cardWaiting(id) {
+  const el = document.getElementById(id);
+  return !!(el && el.classList.contains("waiting"));
+}
+function setSentinelStrip(okN, waitN, errN) {
   let color, value;
   if (okN === 24) {
     color = C_GREEN;
     value = "24 ok";
-  } else if (okN === 0) {
-    color = C_RED;
-    value = "0 ok";
+  } else if (errN > 0) {
+    if (errN === 24) {
+      color = C_RED;
+      value = "0 ok";
+    } else {
+      color = C_AMBER;
+      value = okN + " ok · " + errN + " err";
+    }
   } else {
-    color = C_AMBER;
-    value = okN + " ok · " + errN + " err";
+    color = C_GREY;
+    value = okN + " ok · " + waitN + " waiting";
   }
-  // tip keeps full value; ticker shortens partial via updateFaultTicker
+  // tip keeps full value; ticker shortens via updateFaultTicker
   setMissionLight("ms-sent", color, value, value);
 }
 
@@ -107,8 +123,10 @@ function updateFaultTicker() {
     if (stripColor[id] === C_GREEN) continue;
     let short = val;
     if (id === "ms-sent") {
-      const m = val.match(/(\d+)\s+err/);
-      if (m) short = m[1] + " err";
+      const errM = val.match(/(\d+)\s+err/);
+      const waitM = val.match(/(\d+)\s+waiting/);
+      if (errM) short = errM[1] + " err";
+      else if (waitM) short = waitM[1] + " waiting";
     }
     const name = el.querySelector(".mlbl");
     parts.push((name ? name.textContent.trim() : id) + " " + short);
@@ -135,7 +153,12 @@ function setCockpitDim(on) {
 function cardOk(id) {
   const el = document.getElementById(id);
   if (!el) return false;
-  return !el.classList.contains("err") && !el.classList.contains("stale");
+  // v0.66: waiting is not clear (group stays open)
+  return (
+    !el.classList.contains("err") &&
+    !el.classList.contains("stale") &&
+    !el.classList.contains("waiting")
+  );
 }
 
 function stripVal(id) {
@@ -232,7 +255,9 @@ function updateGroupCollapse() {
     "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "id1",
   ];
   const sentOkN = sentIds.filter(cardOk).length;
-  setSentinelStrip(sentOkN); // v0.62: 5th strip light from same 24 counts
+  const sentWaitN = sentIds.filter(cardWaiting).length;
+  const sentErrN = 24 - sentOkN - sentWaitN;
+  setSentinelStrip(sentOkN, sentWaitN, sentErrN); // v0.62/v0.66
   const sentClear = sentOkN === 24; // == ms-sent green
   setGroupOpen("Sentinel", sentClear, stripVal("ms-sent") || sentOkN + " ok");
 
@@ -304,7 +329,7 @@ async function load() {
       setCockpitDim(false);
     }
   } catch (e) {
-    healthEl.className = "err";
+    healthEl.className = errClass(e);
     healthEl.textContent = String(e);
     setMissionLight("ms-mqtt", C_RED, "err", String(e));
     setCockpitDim(false); // health err: do not dim
@@ -321,8 +346,11 @@ async function load() {
   } catch (e) {
     powerEl.className = errClass(e);
     powerEl.textContent = String(e);
-    if (errClass(e) === "stale") {
+    const cls = errClass(e);
+    if (cls === "stale") {
       setMissionLight("ms-myst", C_AMBER, "stale", String(e));
+    } else if (cls === "waiting") {
+      setMissionLight("ms-myst", C_GREY, "waiting", "waiting");
     } else {
       setMissionLight("ms-myst", C_RED, "err", String(e));
     }
@@ -340,9 +368,13 @@ async function load() {
       setMissionLight("ms-sabre", C_AMBER, "offline", "offline");
     }
   } catch (e) {
-    statusEl.className = "err";
+    statusEl.className = errClass(e);
     statusEl.textContent = String(e);
-    setMissionLight("ms-sabre", C_RED, "err", String(e));
+    if (isWaiting(e)) {
+      setMissionLight("ms-sabre", C_GREY, "waiting", "waiting");
+    } else {
+      setMissionLight("ms-sabre", C_RED, "err", String(e));
+    }
   }
   })());
 
@@ -366,7 +398,7 @@ async function load() {
     doorEl.className = door.door === "CLOSED" ? "ok" : "warn";
     doorEl.textContent = door.door;
   } catch (e) {
-    doorEl.className = "err";
+    doorEl.className = errClass(e);
     doorEl.textContent = String(e);
   }
   })());
@@ -377,7 +409,7 @@ async function load() {
     manualEl.className = manual.manual === "ON" ? "ok" : "off";
     manualEl.textContent = manual.manual;
   } catch (e) {
-    manualEl.className = "err";
+    manualEl.className = errClass(e);
     manualEl.textContent = String(e);
   }
   })());
@@ -388,7 +420,7 @@ async function load() {
     autoEl.className = auto.auto === "ON" ? "ok" : "off";
     autoEl.textContent = auto.auto;
   } catch (e) {
-    autoEl.className = "err";
+    autoEl.className = errClass(e);
     autoEl.textContent = String(e);
   }
   })());
@@ -399,7 +431,7 @@ async function load() {
     cmd230vEl.className = cmd.cmd_230v === "ON" ? "ok" : "off";
     cmd230vEl.textContent = cmd.cmd_230v;
   } catch (e) {
-    cmd230vEl.className = "err";
+    cmd230vEl.className = errClass(e);
     cmd230vEl.textContent = String(e);
   }
   })());
@@ -415,9 +447,13 @@ async function load() {
       setMissionLight("ms-apo", C_AMBER, "offline", "offline");
     }
   } catch (e) {
-    apocalypseEl.className = "err";
+    apocalypseEl.className = errClass(e);
     apocalypseEl.textContent = String(e);
-    setMissionLight("ms-apo", C_RED, "err", String(e));
+    if (isWaiting(e)) {
+      setMissionLight("ms-apo", C_GREY, "waiting", "waiting");
+    } else {
+      setMissionLight("ms-apo", C_RED, "err", String(e));
+    }
   }
   })());
 
@@ -475,7 +511,7 @@ async function load() {
     d1El.className = d.d1 === "ON" ? "ok" : "off";
     d1El.textContent = d.d1;
   } catch (e) {
-    d1El.className = "err";
+    d1El.className = errClass(e);
     d1El.textContent = String(e);
   }
   })());
@@ -486,7 +522,7 @@ async function load() {
     d2El.className = d.d2 === "ON" ? "ok" : "off";
     d2El.textContent = d.d2;
   } catch (e) {
-    d2El.className = "err";
+    d2El.className = errClass(e);
     d2El.textContent = String(e);
   }
   })());
@@ -497,7 +533,7 @@ async function load() {
     d3El.className = d.d3 === "ON" ? "ok" : "off";
     d3El.textContent = d.d3;
   } catch (e) {
-    d3El.className = "err";
+    d3El.className = errClass(e);
     d3El.textContent = String(e);
   }
   })());
@@ -508,7 +544,7 @@ async function load() {
     d4El.className = d.d4 === "ON" ? "ok" : "off";
     d4El.textContent = d.d4;
   } catch (e) {
-    d4El.className = "err";
+    d4El.className = errClass(e);
     d4El.textContent = String(e);
   }
   })());
@@ -519,7 +555,7 @@ async function load() {
     d5El.className = d.d5 === "ON" ? "ok" : "off";
     d5El.textContent = d.d5;
   } catch (e) {
-    d5El.className = "err";
+    d5El.className = errClass(e);
     d5El.textContent = String(e);
   }
   })());
@@ -530,7 +566,7 @@ async function load() {
     d6El.className = d.d6 === "ON" ? "ok" : "off";
     d6El.textContent = d.d6;
   } catch (e) {
-    d6El.className = "err";
+    d6El.className = errClass(e);
     d6El.textContent = String(e);
   }
   })());
@@ -541,7 +577,7 @@ async function load() {
     d7El.className = d.d7 === "ON" ? "ok" : "off";
     d7El.textContent = d.d7;
   } catch (e) {
-    d7El.className = "err";
+    d7El.className = errClass(e);
     d7El.textContent = String(e);
   }
   })());
@@ -552,7 +588,7 @@ async function load() {
     d8El.className = d.d8 === "ON" ? "ok" : "off";
     d8El.textContent = d.d8;
   } catch (e) {
-    d8El.className = "err";
+    d8El.className = errClass(e);
     d8El.textContent = String(e);
   }
   })());
@@ -563,7 +599,7 @@ async function load() {
     d9El.className = d.d9 === "ON" ? "ok" : "off";
     d9El.textContent = d.d9;
   } catch (e) {
-    d9El.className = "err";
+    d9El.className = errClass(e);
     d9El.textContent = String(e);
   }
   })());
@@ -574,7 +610,7 @@ async function load() {
     kbEl.className = d.kb === "ON" ? "ok" : "off";
     kbEl.textContent = d.kb;
   } catch (e) {
-    kbEl.className = "err";
+    kbEl.className = errClass(e);
     kbEl.textContent = String(e);
   }
   })());
@@ -585,7 +621,7 @@ async function load() {
     k1El.className = d.k1 === "ON" ? "ok" : "off";
     k1El.textContent = d.k1;
   } catch (e) {
-    k1El.className = "err";
+    k1El.className = errClass(e);
     k1El.textContent = String(e);
   }
   })());
@@ -596,7 +632,7 @@ async function load() {
     k2El.className = d.k2 === "ON" ? "ok" : "off";
     k2El.textContent = d.k2;
   } catch (e) {
-    k2El.className = "err";
+    k2El.className = errClass(e);
     k2El.textContent = String(e);
   }
   })());
@@ -607,7 +643,7 @@ async function load() {
     k3El.className = d.k3 === "ON" ? "ok" : "off";
     k3El.textContent = d.k3;
   } catch (e) {
-    k3El.className = "err";
+    k3El.className = errClass(e);
     k3El.textContent = String(e);
   }
   })());
@@ -618,7 +654,7 @@ async function load() {
     k4El.className = d.k4 === "ON" ? "ok" : "off";
     k4El.textContent = d.k4;
   } catch (e) {
-    k4El.className = "err";
+    k4El.className = errClass(e);
     k4El.textContent = String(e);
   }
   })());
@@ -629,7 +665,7 @@ async function load() {
     k5El.className = d.k5 === "ON" ? "ok" : "off";
     k5El.textContent = d.k5;
   } catch (e) {
-    k5El.className = "err";
+    k5El.className = errClass(e);
     k5El.textContent = String(e);
   }
   })());
@@ -640,7 +676,7 @@ async function load() {
     k6El.className = d.k6 === "ON" ? "ok" : "off";
     k6El.textContent = d.k6;
   } catch (e) {
-    k6El.className = "err";
+    k6El.className = errClass(e);
     k6El.textContent = String(e);
   }
   })());
@@ -651,7 +687,7 @@ async function load() {
     k7El.className = d.k7 === "ON" ? "ok" : "off";
     k7El.textContent = d.k7;
   } catch (e) {
-    k7El.className = "err";
+    k7El.className = errClass(e);
     k7El.textContent = String(e);
   }
   })());
@@ -662,7 +698,7 @@ async function load() {
     k8El.className = d.k8 === "ON" ? "ok" : "off";
     k8El.textContent = d.k8;
   } catch (e) {
-    k8El.className = "err";
+    k8El.className = errClass(e);
     k8El.textContent = String(e);
   }
   })());
@@ -673,7 +709,7 @@ async function load() {
     k9El.className = d.k9 === "ON" ? "ok" : "off";
     k9El.textContent = d.k9;
   } catch (e) {
-    k9El.className = "err";
+    k9El.className = errClass(e);
     k9El.textContent = String(e);
   }
   })());
@@ -684,7 +720,7 @@ async function load() {
     id1El.className = d.id1 === "ON" ? "ok" : "off";
     id1El.textContent = d.id1;
   } catch (e) {
-    id1El.className = "err";
+    id1El.className = errClass(e);
     id1El.textContent = String(e);
   }
   })());

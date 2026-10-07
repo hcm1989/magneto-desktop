@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.65) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.66) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.65** (pattern v0.64 `6ebc3c0` / v0.63 `ff0737a` / v0.62 `a2de488` / v0.61 `cf1d420` / v0.60 `374a543` / v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6` / v0.55 `5193a8a` / v0.56 `cfb8435` / v0.57 `9c9d5b4` / v0.58 `4bcd330`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.66** (pattern v0.65 `02bad61` / v0.64 `6ebc3c0` / v0.63 `ff0737a` / v0.62 `a2de488` / v0.61 `cf1d420` / v0.60 `374a543` / v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6` / v0.55 `5193a8a` / v0.56 `cfb8435` / v0.57 `9c9d5b4` / v0.58 `4bcd330`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -66,6 +66,25 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.66)
+
+**Grey waiting for FastAPI 503.** Error strings matching `/^no .+ yet \(FastAPI 503\)$/` (from `lib.rs`, unchanged — includes `no status yet`) get class `.waiting` (grey `#6b7280`), not `.err`. Strip precedence err > waiting > ok. Sentinel: all 24 ok green; any hard err → amber `N ok · M err` (red `0 ok` only if all 24 err); no err but some waiting → grey `N ok · W waiting`, ticker `Sentinel W waiting`. `cardOk` excludes waiting (groups stay open). Grey breaks silent; no breath on grey. Ticker lists `Name waiting`. 504 stale stays amber; 401/other stay red. `lib.rs` unchanged. API untouched (v0.54 @ c39cb6a).
+
+Window title, tab title and h1 read `Magneto — v0.66`. Versions stay 0.15.0.
+
+```bash
+npm run tauri dev
+```
+
+- Empty broker+API: lights/cards grey waiting; ticker lists waiting; silent off; no breath.
+- Partial Sentinel → grey `N ok · W waiting`; all publish → green + silent + collapse.
+- Wrong token → 401 red. mqtt-down → 504 amber/red + dim. Token leak 0.
+- Rollback: revert the v0.66 merge, or redeploy the previous (v0.65) build.
+
+## Out of scope (v0.66)
+
+API / web / contract / MQTT / firmware / HA; changing `lib.rs`; new GETs/topics/fields; treating 504 as waiting; `tauri.conf.json` beyond the window title; versions (still 0.15.0); dependencies; bot install or touching the Pi.
 
 ## Ready-when (v0.65)
 
