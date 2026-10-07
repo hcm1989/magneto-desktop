@@ -327,6 +327,83 @@ pub struct PowerHistoryOk {
     now_w: f64,
 }
 
+
+#[derive(Serialize)]
+pub struct EventRow {
+    t: f64,
+    key: String,
+    state: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dur_s: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub struct EventsOk {
+    boot_t: f64,
+    events: Vec<EventRow>,
+}
+
+#[tauri::command]
+async fn fetch_events() -> Result<EventsOk, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/events", base_url());
+    let client = http()?;
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("events", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no events yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("events HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("events", "JSON", e))?;
+    let boot_t = body
+        .get("boot_t")
+        .and_then(|v| v.as_f64())
+        .ok_or_else(|| "invalid events payload".to_string())?;
+    let arr = body
+        .get("events")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| "invalid events payload".to_string())?;
+    let mut events: Vec<EventRow> = Vec::with_capacity(arr.len());
+    for item in arr {
+        let t = item
+            .get("t")
+            .and_then(|v| v.as_f64())
+            .ok_or_else(|| "invalid events row".to_string())?;
+        let key = item
+            .get("key")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| "invalid events row".to_string())?
+            .to_string();
+        let state = item
+            .get("state")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| "invalid events row".to_string())?
+            .to_string();
+        let dur_s = item.get("dur_s").and_then(|v| v.as_i64());
+        events.push(EventRow {
+            t,
+            key,
+            state,
+            dur_s,
+        });
+    }
+    Ok(EventsOk { boot_t, events })
+}
+
 #[tauri::command]
 async fn fetch_mystique_power_history() -> Result<PowerHistoryOk, String> {
     load_env();
@@ -1515,6 +1592,7 @@ pub fn run() {
             fetch_health,
             fetch_mystique_power,
             fetch_mystique_power_history,
+            fetch_events,
             fetch_sabretooth_status,
             fetch_sabretooth_dht,
             fetch_sabretooth_sentinel_door,

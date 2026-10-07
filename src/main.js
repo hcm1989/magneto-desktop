@@ -9,6 +9,145 @@ function isWaiting(e) {
   return WAITING_RE.test(String(e));
 }
 
+
+/** v0.70: Events timeline (display-only; not in cardOk/groupSum/strip/ticker). */
+const EVENT_KEY_LABEL = {
+  mqtt: "mqtt",
+  power_w: "Mystique power",
+  voltage_v: "Mystique voltage",
+  current_a: "Mystique current",
+  frequency_hz: "Mystique frequency",
+  energy_wh: "Mystique energy",
+  dht: "DHT",
+  sabretooth: "Sabretooth",
+  apocalypse: "Apocalypse",
+};
+
+function formatLisbonTime(epochSec, nowMs) {
+  nowMs = nowMs || Date.now();
+  const d = new Date(epochSec * 1000);
+  const tz = "Europe/Lisbon";
+  const hm = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
+  const dayFmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    day: "2-digit",
+    month: "short",
+  });
+  const today = dayFmt.format(new Date(nowMs));
+  const that = dayFmt.format(d);
+  return today === that ? hm : that + " " + hm;
+}
+
+function formatDur(sec) {
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return "<1 min";
+  const mins = Math.floor(s / 60);
+  if (mins < 60) return mins + " min";
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? h + " h " + m + " min" : h + " h";
+}
+
+function pairEventLines(events, nowMs) {
+  nowMs = nowMs || Date.now();
+  const bad = { down: 1, stale: 1, offline: 1 };
+  const goodFor = { down: "up", stale: "fresh", offline: "online" };
+  const used = {};
+  const lines = [];
+  for (let i = 0; i < events.length && lines.length < 20; i++) {
+    const e = events[i];
+    if (!bad[e.state]) continue;
+    const label = EVENT_KEY_LABEL[e.key] || e.key;
+    const t0 = formatLisbonTime(e.t, nowMs);
+    const want = goodFor[e.state];
+    let pairIdx = -1;
+    for (let j = 0; j < i; j++) {
+      if (used[j]) continue;
+      const p = events[j];
+      if (p.key === e.key && p.state === want) {
+        pairIdx = j;
+        break;
+      }
+    }
+    if (pairIdx >= 0) {
+      used[i] = 1;
+      used[pairIdx] = 1;
+      const p = events[pairIdx];
+      const t1 = formatLisbonTime(p.t, nowMs);
+      const dur =
+        typeof p.dur_s === "number" ? formatDur(p.dur_s) : formatDur(p.t - e.t);
+      const endWord =
+        e.state === "down" ? "up" : e.state === "stale" ? "fresh" : "online";
+      lines.push(t0 + " " + label + " " + e.state + " · " + t1 + " " + endWord + " (" + dur + ")");
+    } else {
+      used[i] = 1;
+      const ongoing = formatDur(nowMs / 1000 - e.t);
+      lines.push(t0 + " " + label + " " + e.state + " · ongoing " + ongoing);
+    }
+  }
+  return lines;
+}
+
+function renderEventsPanel(result) {
+  const list = document.getElementById("events-list");
+  const empty = document.getElementById("events-empty");
+  if (!list) return;
+  const nowMs = Date.now();
+  if (!result || result.error) {
+    const err = result && result.error ? String(result.error) : "no events yet";
+    const is503 = /no events yet/i.test(err);
+    list.innerHTML = "";
+    if (empty) {
+      empty.style.display = "";
+      empty.className = "err";
+      empty.textContent = is503 ? "no events yet" : err;
+    }
+    setGroupOpen("Events", true, is503 ? "no events yet" : err, "grey");
+    return;
+  }
+  const lines = pairEventLines(result.events || [], nowMs);
+  const faultStates = { down: 1, stale: 1, offline: 1 };
+  const recent = (result.events || []).filter(
+    (e) => faultStates[e.state] && nowMs / 1000 - e.t <= 3600,
+  );
+  list.innerHTML = "";
+  for (const line of lines) {
+    const li = document.createElement("li");
+    li.style.marginBottom = "0.35rem";
+    li.textContent = line;
+    list.appendChild(li);
+  }
+  if (empty) {
+    if (lines.length) {
+      empty.style.display = "none";
+    } else {
+      empty.style.display = "";
+      empty.className = "err";
+      empty.textContent = "quiet · since " + formatLisbonTime(result.boot_t, nowMs);
+    }
+  }
+  if (recent.length === 0) {
+    setGroupOpen(
+      "Events",
+      true,
+      "quiet · since " + formatLisbonTime(result.boot_t, nowMs),
+      "grey",
+    );
+  } else {
+    setGroupOpen(
+      "Events",
+      false,
+      recent.length + " fault" + (recent.length === 1 ? "" : "s") + " · 1h",
+      "plain",
+    );
+  }
+}
+
 /** v0.69: power sparkline (display-only; not in cardOk/groupSum/strip/ticker). */
 function renderPowerTrend(samples, muted) {
   const svgHost = document.getElementById("power-trend-svg");
@@ -940,6 +1079,17 @@ async function load() {
     id1El.className = errClass(e);
     id1El.textContent = String(e);
   }
+  })());
+
+
+  // v0.70: Events (display-only)
+  tasks.push((async () => {
+    try {
+      const ev = await invoke("fetch_events");
+      renderEventsPanel(ev);
+    } catch (e) {
+      renderEventsPanel({ error: String(e) });
+    }
   })());
 
   await Promise.allSettled(tasks);
