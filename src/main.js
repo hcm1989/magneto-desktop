@@ -31,7 +31,8 @@ function updateSilentCockpit() {
   if (main) main.classList.toggle("silent-cockpit", silent);
 }
 
-function setMissionLight(id, color, value) {
+// v0.61: optional title = native tooltip (hover / long-press); omit → keep prior title
+function setMissionLight(id, color, value, title) {
   const root = document.getElementById(id);
   if (!root) return;
   const dot = root.querySelector(".dot");
@@ -46,6 +47,9 @@ function setMissionLight(id, color, value) {
     val.style.color = color;
     val.textContent = value;
   }
+  if (title !== undefined) {
+    root.title = title;
+  }
   if (id in stripColor) {
     stripColor[id] = color;
     updateSilentCockpit();
@@ -53,10 +57,10 @@ function setMissionLight(id, color, value) {
 }
 
 function setMissionLoading() {
-  setMissionLight("ms-mqtt", C_GREY, "…");
-  setMissionLight("ms-sabre", C_GREY, "…");
-  setMissionLight("ms-myst", C_GREY, "…");
-  setMissionLight("ms-apo", C_GREY, "…");
+  setMissionLight("ms-mqtt", C_GREY, "…", "…");
+  setMissionLight("ms-sabre", C_GREY, "…", "…");
+  setMissionLight("ms-myst", C_GREY, "…", "…");
+  setMissionLight("ms-apo", C_GREY, "…", "…");
   setCockpitDim(false); // loading: do not dim until mqtt === "down"
 }
 
@@ -180,25 +184,23 @@ async function load() {
     healthEl.className = "ok";
     healthEl.textContent = health.status;
     if (health.mqtt === "up") {
-      setMissionLight("ms-mqtt", C_GREEN, "up");
+      setMissionLight("ms-mqtt", C_GREEN, "up", "up");
       setCockpitDim(false);
     } else if (health.mqtt === "down") {
       const n = health.mqtt_down_for_s;
-      setMissionLight(
-        "ms-mqtt",
-        C_RED,
-        typeof n === "number" ? "down " + Math.round(n) + "s" : "down",
-      );
+      const tip =
+        typeof n === "number" ? "down " + Math.round(n) + "s" : "down";
+      setMissionLight("ms-mqtt", C_RED, tip, tip);
       setCockpitDim(true);
     } else {
       // grace <= 0: no mqtt field → grey n/a (do not fake green); do not dim
-      setMissionLight("ms-mqtt", C_GREY, "n/a");
+      setMissionLight("ms-mqtt", C_GREY, "n/a", "n/a");
       setCockpitDim(false);
     }
   } catch (e) {
     healthEl.className = "err";
     healthEl.textContent = String(e);
-    setMissionLight("ms-mqtt", C_RED, "err");
+    setMissionLight("ms-mqtt", C_RED, "err", String(e));
     setCockpitDim(false); // health err: do not dim
   }
   })());
@@ -209,14 +211,14 @@ async function load() {
     powerEl.className = "watts";
     powerEl.innerHTML =
       `<span>${power.power_w}</span><span class="unit">W</span>`;
-    setMissionLight("ms-myst", C_GREEN, "fresh");
+    setMissionLight("ms-myst", C_GREEN, "fresh", "fresh");
   } catch (e) {
     powerEl.className = errClass(e);
     powerEl.textContent = String(e);
     if (errClass(e) === "stale") {
-      setMissionLight("ms-myst", C_AMBER, "stale");
+      setMissionLight("ms-myst", C_AMBER, "stale", String(e));
     } else {
-      setMissionLight("ms-myst", C_RED, "err");
+      setMissionLight("ms-myst", C_RED, "err", String(e));
     }
   }
   })());
@@ -227,14 +229,14 @@ async function load() {
     statusEl.className = st.status === "online" ? "ok" : "off";
     statusEl.textContent = st.status;
     if (st.status === "online") {
-      setMissionLight("ms-sabre", C_GREEN, "online");
+      setMissionLight("ms-sabre", C_GREEN, "online", "online");
     } else {
-      setMissionLight("ms-sabre", C_AMBER, "offline");
+      setMissionLight("ms-sabre", C_AMBER, "offline", "offline");
     }
   } catch (e) {
     statusEl.className = "err";
     statusEl.textContent = String(e);
-    setMissionLight("ms-sabre", C_RED, "err");
+    setMissionLight("ms-sabre", C_RED, "err", String(e));
   }
   })());
 
@@ -302,14 +304,14 @@ async function load() {
     apocalypseEl.className = ap.status === "online" ? "ok" : "off";
     apocalypseEl.textContent = ap.status;
     if (ap.status === "online") {
-      setMissionLight("ms-apo", C_GREEN, "online");
+      setMissionLight("ms-apo", C_GREEN, "online", "online");
     } else {
-      setMissionLight("ms-apo", C_AMBER, "offline");
+      setMissionLight("ms-apo", C_AMBER, "offline", "offline");
     }
   } catch (e) {
     apocalypseEl.className = "err";
     apocalypseEl.textContent = String(e);
-    setMissionLight("ms-apo", C_RED, "err");
+    setMissionLight("ms-apo", C_RED, "err", String(e));
   }
   })());
 
