@@ -324,7 +324,8 @@ pub struct PowerHistoryOk {
     samples: Vec<[f64; 2]>,
     min_w: f64,
     max_w: f64,
-    now_w: f64,
+    /// v0.72.1: null until first LIVE power_w after API process start
+    now_w: Option<f64>,
 }
 
 
@@ -442,10 +443,14 @@ async fn fetch_mystique_power_history() -> Result<PowerHistoryOk, String> {
         .get("max_w")
         .and_then(|v| v.as_f64())
         .ok_or_else(|| "invalid power history payload".to_string())?;
-    let now_w = body
-        .get("now_w")
-        .and_then(|v| v.as_f64())
-        .ok_or_else(|| "invalid power history payload".to_string())?;
+    let now_w = match body.get("now_w") {
+        None => return Err("invalid power history payload".to_string()),
+        Some(v) if v.is_null() => None,
+        Some(v) => Some(
+            v.as_f64()
+                .ok_or_else(|| "invalid power history payload".to_string())?,
+        ),
+    };
     let arr = body
         .get("samples")
         .and_then(|v| v.as_array())
