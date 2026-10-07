@@ -67,6 +67,73 @@ function setCockpitDim(on) {
   el.classList.toggle("dim", !!on);
 }
 
+// v0.60: collapse clear groups; open on strip amber/red or card err/stale
+function cardOk(id) {
+  const el = document.getElementById(id);
+  if (!el) return false;
+  return !el.classList.contains("err") && !el.classList.contains("stale");
+}
+
+function stripVal(id) {
+  const root = document.getElementById(id);
+  const val = root && root.querySelector(".mval");
+  return val ? val.textContent.trim() : "";
+}
+
+function setGroupOpen(name, clear, summary) {
+  const g = document.querySelector('.mg-group[aria-label="' + name + '"]');
+  if (!g) return;
+  g.open = !clear;
+  const sum = g.querySelector(".mg-sum");
+  if (sum) sum.textContent = summary;
+}
+
+function updateGroupCollapse() {
+  const mqttColor = stripColor["ms-mqtt"];
+  const sabreColor = stripColor["ms-sabre"];
+  const mystColor = stripColor["ms-myst"];
+  const apoColor = stripColor["ms-apo"];
+
+  // Health: clear if health ok AND mqtt up|n/a (not down/err)
+  const healthOk = cardOk("health");
+  const healthClear = healthOk && mqttColor !== C_RED; // green up or grey n/a
+  setGroupOpen(
+    "Health",
+    healthClear,
+    healthOk ? "ok · mqtt " + stripVal("ms-mqtt") : "err",
+  );
+
+  const mystIds = ["power", "voltage", "current", "frequency", "energy"];
+  const mystOkN = mystIds.filter(cardOk).length;
+  const mystClear = mystColor === C_GREEN && mystOkN === 5;
+  setGroupOpen("Mystique", mystClear, mystOkN + " ok · " + stripVal("ms-myst"));
+
+  const sabreIds = ["status", "dht"];
+  const sabreOkN = sabreIds.filter(cardOk).length;
+  const sabreClear = sabreColor === C_GREEN && sabreOkN === 2;
+  setGroupOpen(
+    "Sabretooth",
+    sabreClear,
+    sabreOkN + " ok · " + stripVal("ms-sabre"),
+  );
+
+  const sentIds = [
+    "door", "manual", "auto", "cmd230v",
+    "d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "kb",
+    "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "id1",
+  ];
+  const sentOkN = sentIds.filter(cardOk).length;
+  const sentClear = sentOkN === 24;
+  setGroupOpen("Sentinel", sentClear, sentOkN + " ok");
+
+  const apoOk = cardOk("apocalypse");
+  const apoClear = apoColor === C_GREEN && apoOk;
+  setGroupOpen(
+    "Apocalypse",
+    apoClear,
+    apoOk ? "ok · " + stripVal("ms-apo") : "err",
+  );
+}
 
 async function load() {
   setMissionLoading();
@@ -515,6 +582,7 @@ async function load() {
   })());
 
   await Promise.allSettled(tasks);
+  updateGroupCollapse();
 }
 
 // v0.52: auto-refresh. One load at a time: a Refresh click or a timer tick during a load is
