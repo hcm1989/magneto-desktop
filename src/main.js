@@ -33,6 +33,14 @@ function setMissionLoading() {
   setMissionLight("ms-sabre", C_GREY, "…");
   setMissionLight("ms-myst", C_GREY, "…");
   setMissionLight("ms-apo", C_GREY, "…");
+  setCockpitDim(false); // loading: do not dim until mqtt === "down"
+}
+
+// v0.57: dim #cockpit-cards only when health.mqtt === "down" (strip/toolbar stay outside)
+function setCockpitDim(on) {
+  const el = document.getElementById("cockpit-cards");
+  if (!el) return;
+  el.classList.toggle("dim", !!on);
 }
 
 
@@ -82,6 +90,7 @@ async function load() {
     healthEl.textContent = health.status;
     if (health.mqtt === "up") {
       setMissionLight("ms-mqtt", C_GREEN, "up");
+      setCockpitDim(false);
     } else if (health.mqtt === "down") {
       const n = health.mqtt_down_for_s;
       setMissionLight(
@@ -89,14 +98,17 @@ async function load() {
         C_RED,
         typeof n === "number" ? "down " + Math.round(n) + "s" : "down",
       );
+      setCockpitDim(true);
     } else {
-      // grace <= 0: no mqtt field → grey n/a (do not fake green)
+      // grace <= 0: no mqtt field → grey n/a (do not fake green); do not dim
       setMissionLight("ms-mqtt", C_GREY, "n/a");
+      setCockpitDim(false);
     }
   } catch (e) {
     healthEl.className = "err";
     healthEl.textContent = String(e);
     setMissionLight("ms-mqtt", C_RED, "err");
+    setCockpitDim(false); // health err: do not dim
   }
   })());
 
