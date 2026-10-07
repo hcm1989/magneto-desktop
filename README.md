@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.59) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.61) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.60** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6` / v0.55 `5193a8a` / v0.56 `cfb8435` / v0.57 `9c9d5b4` / v0.58 `4bcd330`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.61** (pattern v0.60 `374a543` / v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6` / v0.55 `5193a8a` / v0.56 `cfb8435` / v0.57 `9c9d5b4` / v0.58 `4bcd330`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -65,6 +65,24 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.61)
+
+**Strip tooltips.** Each of the four mission-strip `.light` nodes (`#ms-mqtt` / `#ms-sabre` / `#ms-myst` / `#ms-apo`) gets a native HTML `title=` one-liner via `setMissionLight(..., title)`. Happy-path tip equals the strip value (`up` / `online` / `fresh` / `offline` / `down Ns` / `n/a`). Fault tips use the fuller existing error string from the invoke catch (`String(e)`, including HTTP / stale detail). No custom popover, no click overlay (hover or long-press). No Sentinel light. Breath / dim / silent-cockpit / collapse unchanged. `src-tauri/src/lib.rs` unchanged. API untouched (v0.54 @ c39cb6a).
+
+Window title, tab title and h1 read `Magneto — v0.61`. Versions stay 0.15.0.
+
+```bash
+npm run tauri dev
+```
+
+- All green: MQTT `title=up`, Sabretooth/Apocalypse `title=online`, Mystique `title=fresh`.
+- Prove: Sabretooth offline → Sabretooth `title=offline`; mystique 504 → Mystique title includes `stale`; mqtt down → MQTT `title=down Ns` or `down`; HTTP/err → title shows error/HTTP string. Breath/dim/collapse still pass. Token leak 0.
+- Rollback: revert the v0.61 merge, or redeploy the previous (v0.60) build.
+
+## Out of scope (v0.61)
+
+API / web / contract / MQTT / firmware / HA; custom popover; click-to-show overlay; power_w in Mystique tip; Sentinel strip light; new GETs/topics/fields; strip/silent/dim/breath/collapse logic changes; pins; last-updated; `tauri.conf.json` beyond the window title; versions (still 0.15.0); dependencies; bot install or touching the Pi.
 
 ## Ready-when (v0.60)
 
