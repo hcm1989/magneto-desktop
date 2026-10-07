@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.55) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.56) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.55** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.56** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6` / v0.55 `5193a8a`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -65,6 +65,32 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.56)
+
+**Mission strip: MQTT · Sabretooth · Mystique · Apocalypse.** A row of four status lights under the subtitle (above Refresh), derived from four of the existing 33 invokes (no new requests, topics, commands or API change). `fetch_health` keeps api v0.54 `mqtt` / `mqtt_down_for_s` when present. Colours: green `#6ee7a8`, amber `#f0d78c`, red `#f0a8a8`, grey `#6b7280`.
+
+| Light | Source | Green | Amber | Red | Grey |
+| --- | --- | --- | --- | --- | --- |
+| MQTT | `fetch_health` ← `GET /health` | `up` | — | `down Ns` / err | `n/a` when grace ≤ 0; `…` while loading |
+| Sabretooth | `fetch_sabretooth_status` | `online` | `offline` | 401 / 503 / 504 / net | `…` loading |
+| Mystique | `fetch_mystique_power` | `fresh` | `stale` (504) | else | `…` loading |
+| Apocalypse | `fetch_apocalypse_status` | `online` | `offline` | 401 / 503 / 504 / net | `…` loading |
+
+Cards unchanged. Window title, tab title and h1 read `Magneto — v0.56`. Versions stay 0.15.0.
+
+```powershell
+npm install
+npm run dev          # optional release build: npm run build
+```
+
+- Window title, tab title and h1 read `Magneto — v0.56`; normal: strip all green.
+- Prove (Helder, zero Pi touch beyond the existing API): cut MQTT with the v0.54 relay (magneto-api README). Within one refresh: MQTT red `down Ns`; past grace Mystique amber `stale`, Sabretooth + Apocalypse red. Restore: green. Optional: Sabretooth status `offline` → amber.
+- Rollback: `git revert` the v0.56 merge and rebuild, or reinstall the previous (v0.55) build.
+
+## Out of scope (v0.56)
+
+API / web / contract / MQTT / firmware / HA changes; dim UI on link-down; last-updated indicator; api requirement pins; new GETs, topics, commands or capabilities; card markup beyond the strip; `tauri.conf.json` beyond the window title; versions (still 0.15.0); dependencies, lockfiles; bot install on Windows or touching the Pi.
 
 ## Ready-when (v0.55)
 

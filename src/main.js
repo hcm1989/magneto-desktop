@@ -7,7 +7,37 @@ function errClass(e) {
   return STALE_RE.test(String(e)) ? "stale" : "err";
 }
 
+// v0.56 mission strip (derived from the same 4 invokes — no extra GETs)
+const C_GREEN = "#6ee7a8";
+const C_AMBER = "#f0d78c";
+const C_RED = "#f0a8a8";
+const C_GREY = "#6b7280";
+
+function setMissionLight(id, color, value) {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const dot = root.querySelector(".dot");
+  const val = root.querySelector(".mval");
+  if (dot) {
+    dot.style.background = color;
+    dot.style.boxShadow = "0 0 8px " + color;
+  }
+  if (val) {
+    val.style.color = color;
+    val.textContent = value;
+  }
+}
+
+function setMissionLoading() {
+  setMissionLight("ms-mqtt", C_GREY, "…");
+  setMissionLight("ms-sabre", C_GREY, "…");
+  setMissionLight("ms-myst", C_GREY, "…");
+  setMissionLight("ms-apo", C_GREY, "…");
+}
+
+
 async function load() {
+  setMissionLoading();
   const healthEl = document.getElementById("health");
   const powerEl = document.getElementById("power");
   const statusEl = document.getElementById("status");
@@ -50,9 +80,23 @@ async function load() {
     const health = await invoke("fetch_health");
     healthEl.className = "ok";
     healthEl.textContent = health.status;
+    if (health.mqtt === "up") {
+      setMissionLight("ms-mqtt", C_GREEN, "up");
+    } else if (health.mqtt === "down") {
+      const n = health.mqtt_down_for_s;
+      setMissionLight(
+        "ms-mqtt",
+        C_RED,
+        typeof n === "number" ? "down " + Math.round(n) + "s" : "down",
+      );
+    } else {
+      // grace <= 0: no mqtt field → grey n/a (do not fake green)
+      setMissionLight("ms-mqtt", C_GREY, "n/a");
+    }
   } catch (e) {
     healthEl.className = "err";
     healthEl.textContent = String(e);
+    setMissionLight("ms-mqtt", C_RED, "err");
   }
   })());
 
@@ -62,9 +106,15 @@ async function load() {
     powerEl.className = "watts";
     powerEl.innerHTML =
       `<span>${power.power_w}</span><span class="unit">W</span>`;
+    setMissionLight("ms-myst", C_GREEN, "fresh");
   } catch (e) {
     powerEl.className = errClass(e);
     powerEl.textContent = String(e);
+    if (errClass(e) === "stale") {
+      setMissionLight("ms-myst", C_AMBER, "stale");
+    } else {
+      setMissionLight("ms-myst", C_RED, "err");
+    }
   }
   })());
 
@@ -73,9 +123,15 @@ async function load() {
     const st = await invoke("fetch_sabretooth_status");
     statusEl.className = st.status === "online" ? "ok" : "off";
     statusEl.textContent = st.status;
+    if (st.status === "online") {
+      setMissionLight("ms-sabre", C_GREEN, "online");
+    } else {
+      setMissionLight("ms-sabre", C_AMBER, "offline");
+    }
   } catch (e) {
     statusEl.className = "err";
     statusEl.textContent = String(e);
+    setMissionLight("ms-sabre", C_RED, "err");
   }
   })());
 
@@ -142,9 +198,15 @@ async function load() {
     const ap = await invoke("fetch_apocalypse_status");
     apocalypseEl.className = ap.status === "online" ? "ok" : "off";
     apocalypseEl.textContent = ap.status;
+    if (ap.status === "online") {
+      setMissionLight("ms-apo", C_GREEN, "online");
+    } else {
+      setMissionLight("ms-apo", C_AMBER, "offline");
+    }
   } catch (e) {
     apocalypseEl.className = "err";
     apocalypseEl.textContent = String(e);
+    setMissionLight("ms-apo", C_RED, "err");
   }
   })());
 
