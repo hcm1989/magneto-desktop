@@ -105,9 +105,24 @@ function setSentinelStrip(okN, waitN, errN) {
 
 // v0.65: muted ticker under strip from non-green lights (outside #cockpit-cards).
 // Hide while any light is still loading (…). Sentinel partial → "N err"; all-fail → "0 ok".
+// v0.67: ticker items as buttons; skip DOM rebuild when list unchanged; restore focus by data-group.
+let faultTickerSig = "";
+let faultTickerWired = false;
+
+function wireFaultTickerClicks() {
+  const ticker = document.getElementById("fault-ticker");
+  if (!ticker || faultTickerWired) return;
+  faultTickerWired = true;
+  ticker.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest("button[data-group]") : null;
+    if (!btn || !ticker.contains(btn)) return;
+    forceOpenGroup(btn.getAttribute("data-group"));
+  });
+}
+
 function updateFaultTicker() {
   const order = ["ms-mqtt", "ms-myst", "ms-sabre", "ms-sent", "ms-apo"];
-  const parts = [];
+  const items = []; // {label, group, tone}
   for (const id of order) {
     const el = document.getElementById(id);
     if (!el) continue;
@@ -116,8 +131,9 @@ function updateFaultTicker() {
       const ticker = document.getElementById("fault-ticker");
       if (ticker) {
         ticker.hidden = true;
-        ticker.textContent = "";
+        ticker.replaceChildren();
       }
+      faultTickerSig = "";
       return;
     }
     if (stripColor[id] === C_GREEN) continue;
@@ -129,16 +145,52 @@ function updateFaultTicker() {
       else if (waitM) short = waitM[1] + " waiting";
     }
     const name = el.querySelector(".mlbl");
-    parts.push((name ? name.textContent.trim() : id) + " " + short);
+    const lightName = name ? name.textContent.trim() : id;
+    const group = groupForLightId(id);
+    items.push({
+      label: lightName + " " + short,
+      group: group || "",
+      tone: stripColor[id] || "",
+    });
   }
   const ticker = document.getElementById("fault-ticker");
   if (!ticker) return;
-  if (parts.length === 0) {
+  wireFaultTickerClicks();
+  if (items.length === 0) {
     ticker.hidden = true;
-    ticker.textContent = "";
-  } else {
-    ticker.hidden = false;
-    ticker.textContent = parts.join(" · ");
+    ticker.replaceChildren();
+    faultTickerSig = "";
+    return;
+  }
+  const sig = items.map((it) => it.group + "\0" + it.label + "\0" + it.tone).join("\n");
+  if (sig === faultTickerSig) return; // Q2: skip unchanged rebuild
+  const active = document.activeElement;
+  const keepGroup =
+    active && ticker.contains(active) && active.getAttribute
+      ? active.getAttribute("data-group")
+      : null;
+  faultTickerSig = sig;
+  ticker.hidden = false;
+  ticker.replaceChildren();
+  items.forEach((it, i) => {
+    if (i > 0) {
+      const sep = document.createElement("span");
+      sep.className = "fault-ticker-sep";
+      sep.setAttribute("aria-hidden", "true");
+      sep.textContent = " · ";
+      ticker.appendChild(sep);
+    }
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "fault-ticker-btn";
+    btn.setAttribute("data-group", it.group);
+    if (it.tone) btn.setAttribute("data-tone", it.tone);
+    btn.textContent = it.label;
+    ticker.appendChild(btn);
+  });
+  if (keepGroup) {
+    const btn = ticker.querySelector('button[data-group="' + keepGroup + '"]');
+    if (btn) btn.focus();
   }
 }
 
