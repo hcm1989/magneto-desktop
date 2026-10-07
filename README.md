@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.58) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.59) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.58** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6` / v0.55 `5193a8a` / v0.56 `cfb8435` / v0.57 `9c9d5b4`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.59** (pattern v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6` / v0.55 `5193a8a` / v0.56 `cfb8435` / v0.57 `9c9d5b4` / v0.58 `4bcd330`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -65,6 +65,25 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.59)
+
+**Fault-only breath on strip lights.** `setMissionLight` toggles `.breath` on each `.dot` only for amber `#f0d78c` or red `#f0a8a8`. Green / grey `n/a` / loading stay static. CSS: `mission-breath` 1.8s opacity 1↔0.4; `prefers-reduced-motion` disables it. Silent-cockpit + dim unchanged. `src-tauri/src/lib.rs` unchanged.
+
+Window title, tab title and h1 read `Magneto — v0.59`. Versions stay 0.15.0.
+
+```powershell
+npm install
+npm run dev
+```
+
+- All green: strip static.
+- Prove: v0.54 relay cut → fault dots breathe; restore → static. Optional: Sabretooth `offline` → only that light breathes. OS reduced-motion → no pulse.
+- Rollback: `git revert` the merge and rebuild, or reinstall the previous (v0.58) build.
+
+## Out of scope (v0.59)
+
+API / web / contract / MQTT / firmware / HA; group collapse; tooltips; pins; last-updated; pulse grey/loading; pulse whole strip; card animations; `tauri.conf.json` beyond the window title; versions (still 0.15.0); dependencies; bot install or touching the Pi.
 
 ## Ready-when (v0.58)
 

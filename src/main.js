@@ -39,6 +39,8 @@ function setMissionLight(id, color, value) {
   if (dot) {
     dot.style.background = color;
     dot.style.boxShadow = "0 0 8px " + color;
+    // v0.59: pulse only amber/red (not green/grey loading/n/a)
+    dot.classList.toggle("breath", color === C_AMBER || color === C_RED);
   }
   if (val) {
     val.style.color = color;
