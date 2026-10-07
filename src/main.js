@@ -7,18 +7,19 @@ function errClass(e) {
   return STALE_RE.test(String(e)) ? "stale" : "err";
 }
 
-// v0.56 mission strip (derived from the same 4 invokes — no extra GETs)
+// v0.56 mission strip (derived from the same invokes — no extra GETs; v0.62 + Sentinel rollup)
 const C_GREEN = "#6ee7a8";
 const C_AMBER = "#f0d78c";
 const C_RED = "#f0a8a8";
 const C_GREY = "#6b7280";
 
-// v0.58: track strip colors; silent-cockpit only when all four are pure green
+// v0.58/v0.62: track strip colors; silent-cockpit when all five are pure green
 const stripColor = {
   "ms-mqtt": null,
   "ms-sabre": null,
   "ms-myst": null,
   "ms-apo": null,
+  "ms-sent": null,
 };
 
 function updateSilentCockpit() {
@@ -26,7 +27,8 @@ function updateSilentCockpit() {
     stripColor["ms-mqtt"] === C_GREEN &&
     stripColor["ms-sabre"] === C_GREEN &&
     stripColor["ms-myst"] === C_GREEN &&
-    stripColor["ms-apo"] === C_GREEN;
+    stripColor["ms-apo"] === C_GREEN &&
+    stripColor["ms-sent"] === C_GREEN;
   const main = document.querySelector("main");
   if (main) main.classList.toggle("silent-cockpit", silent);
 }
@@ -61,7 +63,25 @@ function setMissionLoading() {
   setMissionLight("ms-sabre", C_GREY, "…", "…");
   setMissionLight("ms-myst", C_GREY, "…", "…");
   setMissionLight("ms-apo", C_GREY, "…", "…");
+  setMissionLight("ms-sent", C_GREY, "…", "…");
   setCockpitDim(false); // loading: do not dim until mqtt === "down"
+}
+
+// v0.62: Sentinel rollup from 24 cardOk counts (ON/OFF/OPEN/CLOSED are not faults)
+function setSentinelStrip(okN) {
+  const errN = 24 - okN;
+  let color, value;
+  if (okN === 24) {
+    color = C_GREEN;
+    value = "24 ok";
+  } else if (okN === 0) {
+    color = C_RED;
+    value = "0 ok";
+  } else {
+    color = C_AMBER;
+    value = okN + " ok · " + errN + " err";
+  }
+  setMissionLight("ms-sent", color, value, value);
 }
 
 // v0.57: dim #cockpit-cards only when health.mqtt === "down" (strip/toolbar stay outside)
@@ -127,8 +147,9 @@ function updateGroupCollapse() {
     "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "id1",
   ];
   const sentOkN = sentIds.filter(cardOk).length;
-  const sentClear = sentOkN === 24;
-  setGroupOpen("Sentinel", sentClear, sentOkN + " ok");
+  setSentinelStrip(sentOkN); // v0.62: 5th strip light from same 24 counts
+  const sentClear = sentOkN === 24; // == ms-sent green
+  setGroupOpen("Sentinel", sentClear, stripVal("ms-sent") || sentOkN + " ok");
 
   const apoOk = cardOk("apocalypse");
   const apoClear = apoColor === C_GREEN && apoOk;
