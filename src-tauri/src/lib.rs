@@ -6,6 +6,11 @@ use std::time::Duration;
 #[derive(Serialize)]
 pub struct HealthOk {
     pub status: String,
+    /// Present when MAGNETO_LINK_GRACE_S > 0 (api v0.54). Absent → strip shows grey "n/a".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mqtt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mqtt_down_for_s: Option<i64>,
 }
 
 #[derive(Serialize)]
@@ -259,7 +264,21 @@ async fn fetch_health() -> Result<HealthOk, String> {
         .and_then(|v| v.as_str())
         .unwrap_or("ok")
         .to_string();
-    Ok(HealthOk { status })
+    // v0.56: keep mqtt / mqtt_down_for_s for the mission strip (api omits them when grace <= 0).
+    let mqtt = body
+        .get("mqtt")
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "up" || *s == "down")
+        .map(|s| s.to_string());
+    let mqtt_down_for_s = body.get("mqtt_down_for_s").and_then(|v| {
+        v.as_i64()
+            .or_else(|| v.as_f64().map(|f| f.round() as i64))
+    });
+    Ok(HealthOk {
+        status,
+        mqtt,
+        mqtt_down_for_s,
+    })
 }
 
 #[tauri::command]
