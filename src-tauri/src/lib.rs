@@ -1628,6 +1628,3 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
 }
-
-// v0.71 deliberate CI break
-fn __v071_break() { let _: i32 = "not-a-number"; }
