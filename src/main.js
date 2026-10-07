@@ -7,7 +7,7 @@ function errClass(e) {
   return STALE_RE.test(String(e)) ? "stale" : "err";
 }
 
-// v0.56 mission strip (derived from the same invokes — no extra GETs; v0.62 + Sentinel rollup)
+// v0.56 mission strip (no extra GETs; v0.62 Sentinel; v0.64 order MQTT·Mystique·Sabretooth·Sentinel·Apocalypse)
 const C_GREEN = "#6ee7a8";
 const C_AMBER = "#f0d78c";
 const C_RED = "#f0a8a8";
@@ -16,19 +16,20 @@ const C_GREY = "#6b7280";
 // v0.58/v0.62: track strip colors; silent-cockpit when all five are pure green
 const stripColor = {
   "ms-mqtt": null,
-  "ms-sabre": null,
   "ms-myst": null,
-  "ms-apo": null,
+  "ms-sabre": null,
   "ms-sent": null,
+  "ms-apo": null,
 };
 
 function updateSilentCockpit() {
+  // v0.64: still all five by id (order irrelevant)
   const silent =
     stripColor["ms-mqtt"] === C_GREEN &&
-    stripColor["ms-sabre"] === C_GREEN &&
     stripColor["ms-myst"] === C_GREEN &&
-    stripColor["ms-apo"] === C_GREEN &&
-    stripColor["ms-sent"] === C_GREEN;
+    stripColor["ms-sabre"] === C_GREEN &&
+    stripColor["ms-sent"] === C_GREEN &&
+    stripColor["ms-apo"] === C_GREEN;
   const main = document.querySelector("main");
   if (main) main.classList.toggle("silent-cockpit", silent);
 }
@@ -60,10 +61,10 @@ function setMissionLight(id, color, value, title) {
 
 function setMissionLoading() {
   setMissionLight("ms-mqtt", C_GREY, "…", "…");
-  setMissionLight("ms-sabre", C_GREY, "…", "…");
   setMissionLight("ms-myst", C_GREY, "…", "…");
-  setMissionLight("ms-apo", C_GREY, "…", "…");
+  setMissionLight("ms-sabre", C_GREY, "…", "…");
   setMissionLight("ms-sent", C_GREY, "…", "…");
+  setMissionLight("ms-apo", C_GREY, "…", "…");
   setCockpitDim(false); // loading: do not dim until mqtt === "down"
 }
 
@@ -134,7 +135,7 @@ function forceOpenGroup(name) {
 }
 
 function wireStripClicks() {
-  const ids = ["ms-mqtt", "ms-sabre", "ms-myst", "ms-apo", "ms-sent"];
+  const ids = ["ms-mqtt", "ms-myst", "ms-sabre", "ms-sent", "ms-apo"]; // v0.64 visual order
   for (const id of ids) {
     const el = document.getElementById(id);
     if (!el) continue;
