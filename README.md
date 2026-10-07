@@ -1,8 +1,8 @@
 # magneto-desktop
 
-QE CyberHome **Tauri desktop** (v0.69) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
+QE CyberHome **Tauri desktop** (v0.70) — Windows desktop → Magneto FastAPI only (health + Mystique watts / voltage / current / frequency / energy + Sabretooth status + DHT + Sentinel door / manual / auto / cmd_230v / d1–d4 / d5–d7 / d8–d9 / kb / k1–k4 / k5–k9 / id1 + Apocalypse status).
 
-Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.69** (pattern v0.66 `a437c98` / v0.65 `02bad61` / v0.64 `6ebc3c0` / v0.63 `ff0737a` / v0.62 `a2de488` / v0.61 `cf1d420` / v0.60 `374a543` / v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6` / v0.55 `5193a8a` / v0.56 `cfb8435` / v0.57 `9c9d5b4` / v0.58 `4bcd330`). Clients never talk to MQTT, HA, or ESPs.
+Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/ceabf2b/contracts/architecture.md) · magneto-api **v0.54** @ [`c39cb6a`](https://github.com/hcm1989/magneto-api/commit/c39cb6a) · Sentinel freeze [`44702c4`](https://github.com/hcm1989/asteroid-m/commit/44702c4) · Mystique freeze [`08b1675`](https://github.com/hcm1989/asteroid-m/commit/08b1675) + energy_wh scale amend [`d54092c`](https://github.com/hcm1989/asteroid-m/commit/d54092c) · Apocalypse freeze [`6eed42b`](https://github.com/hcm1989/asteroid-m/commit/6eed42b) · Sabretooth producer [`56c4e62`](https://github.com/hcm1989/sabretooth/commit/56c4e62) · web **v0.44** @ [`bf1b42b`](https://github.com/hcm1989/magneto-web/commit/bf1b42b) · desktop **v0.70** (pattern v0.66 `a437c98` / v0.65 `02bad61` / v0.64 `6ebc3c0` / v0.63 `ff0737a` / v0.62 `a2de488` / v0.61 `cf1d420` / v0.60 `374a543` / v0.18 `995dc51` / v0.21 `f1f8906` / v0.25 `6a725a4` / v0.28 `14bc5b2` / v0.31 `8802e4e` / v0.34 `c8dde37` / v0.37 `d01e326` / v0.40 `95dc928` / v0.43 `9cde0fc` / v0.45 `f7c4360` / v0.46 `3f1e410` / v0.47 `b9ebb98` / v0.49 `711aa4d` / v0.51 `16e13ce` / v0.52 `ddabef6` / v0.55 `5193a8a` / v0.56 `cfb8435` / v0.57 `9c9d5b4` / v0.58 `4bcd330`). Clients never talk to MQTT, HA, or ESPs.
 
 ## What it shows
 
@@ -10,6 +10,7 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | --- | --- |
 | Mission strip | MQTT · Mystique · Sabretooth · Sentinel · Apocalypse (order v0.64; same sources; no extra GETs) |
 | Health | `GET {MAGNETO_API_BASE_URL}/health` |
+| Events (timeline) | `GET …/events` (display-only group last) |
 | Watts | `GET …/telemetry/mystique/power` (`power_w`) (amber stale on API 504 from v0.51) |
 | Mystique voltage | `GET …/telemetry/mystique/voltage` → `voltage_v`, shown `toFixed(2)` V (amber stale on API 504 from v0.51) |
 | Mystique current | `GET …/telemetry/mystique/current` → `current_a`, shown `toFixed(3)` A (amber stale on API 504 from v0.51) |
@@ -66,6 +67,14 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## Ready-when (v0.70)
+
+**Black-box event timeline.** New `fetch_events` command → api `GET /events`. Quiet `Events` group last (after Apocalypse). Same pairing / Lisbon time / summary as web. Display-only vs groupSum/strip/ticker/collapse/silent. Titles → v0.70; package stays 0.15.0.
+
+## Out of scope (v0.70)
+
+API surface beyond the new command; web; counting Events in collapse; breath; version bumps (still 0.15.0); bot install or touching the Pi.
 
 ## Ready-when (v0.69)
 
