@@ -104,12 +104,57 @@ function stripVal(id) {
   return val ? val.textContent.trim() : "";
 }
 
+// v0.63: strip click can pin a group open until user closes summary
+const pinnedOpen = new Set();
+
 function setGroupOpen(name, clear, summary) {
   const g = document.querySelector('.mg-group[aria-label="' + name + '"]');
   if (!g) return;
-  g.open = !clear;
+  g.open = pinnedOpen.has(name) || !clear;
   const sum = g.querySelector(".mg-sum");
   if (sum) sum.textContent = summary;
+}
+
+function groupForLightId(id) {
+  if (id === "ms-mqtt") return "Health";
+  if (id === "ms-sabre") return "Sabretooth";
+  if (id === "ms-myst") return "Mystique";
+  if (id === "ms-apo") return "Apocalypse";
+  if (id === "ms-sent") return "Sentinel";
+  return null;
+}
+
+function forceOpenGroup(name) {
+  if (!name) return;
+  pinnedOpen.add(name);
+  const g = document.querySelector('.mg-group[aria-label="' + name + '"]');
+  if (!g) return;
+  g.open = true;
+  g.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function wireStripClicks() {
+  const ids = ["ms-mqtt", "ms-sabre", "ms-myst", "ms-apo", "ms-sent"];
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.setAttribute("role", "button");
+    el.tabIndex = 0;
+    const go = () => forceOpenGroup(groupForLightId(id));
+    el.addEventListener("click", go);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        go();
+      }
+    });
+  }
+  for (const g of document.querySelectorAll("details.mg-group")) {
+    g.addEventListener("toggle", () => {
+      const name = g.getAttribute("aria-label");
+      if (name && !g.open) pinnedOpen.delete(name);
+    });
+  }
 }
 
 function updateGroupCollapse() {
@@ -633,4 +678,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
 });
 document.getElementById("refresh").addEventListener("click", refresh);
-window.addEventListener("DOMContentLoaded", refresh);
+window.addEventListener("DOMContentLoaded", () => {
+  wireStripClicks(); // v0.63: strip → force-open group + scroll
+  refresh();
+});
