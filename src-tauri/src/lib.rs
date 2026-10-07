@@ -317,6 +317,87 @@ async fn fetch_mystique_power() -> Result<PowerOk, String> {
     Ok(PowerOk { power_w })
 }
 
+
+#[derive(Serialize)]
+pub struct PowerHistoryOk {
+    window_s: f64,
+    samples: Vec<[f64; 2]>,
+    min_w: f64,
+    max_w: f64,
+    now_w: f64,
+}
+
+#[tauri::command]
+async fn fetch_mystique_power_history() -> Result<PowerHistoryOk, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/mystique/power/history", base_url());
+    let client = http()?;
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("power history", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no power_w history yet (FastAPI 503)".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("power history HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("power history", "JSON", e))?;
+    let window_s = body
+        .get("window_s")
+        .and_then(|v| v.as_f64())
+        .ok_or_else(|| "invalid power history payload".to_string())?;
+    let min_w = body
+        .get("min_w")
+        .and_then(|v| v.as_f64())
+        .ok_or_else(|| "invalid power history payload".to_string())?;
+    let max_w = body
+        .get("max_w")
+        .and_then(|v| v.as_f64())
+        .ok_or_else(|| "invalid power history payload".to_string())?;
+    let now_w = body
+        .get("now_w")
+        .and_then(|v| v.as_f64())
+        .ok_or_else(|| "invalid power history payload".to_string())?;
+    let arr = body
+        .get("samples")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| "invalid power history payload".to_string())?;
+    let mut samples: Vec<[f64; 2]> = Vec::with_capacity(arr.len());
+    for item in arr {
+        let pair = item
+            .as_array()
+            .ok_or_else(|| "invalid power history sample".to_string())?;
+        if pair.len() != 2 {
+            return Err("invalid power history sample".to_string());
+        }
+        let t = pair[0]
+            .as_f64()
+            .ok_or_else(|| "invalid power history sample".to_string())?;
+        let w = pair[1]
+            .as_f64()
+            .ok_or_else(|| "invalid power history sample".to_string())?;
+        samples.push([t, w]);
+    }
+    Ok(PowerHistoryOk {
+        window_s,
+        samples,
+        min_w,
+        max_w,
+        now_w,
+    })
+}
+
 #[tauri::command]
 async fn fetch_sabretooth_status() -> Result<StatusOk, String> {
     load_env();
@@ -1433,6 +1514,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             fetch_health,
             fetch_mystique_power,
+            fetch_mystique_power_history,
             fetch_sabretooth_status,
             fetch_sabretooth_dht,
             fetch_sabretooth_sentinel_door,

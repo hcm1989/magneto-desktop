@@ -8,6 +8,72 @@ const WAITING_RE = /^no .+ yet \(FastAPI 503\)$/;
 function isWaiting(e) {
   return WAITING_RE.test(String(e));
 }
+
+/** v0.69: power sparkline (display-only; not in cardOk/groupSum/strip/ticker). */
+function renderPowerTrend(samples, muted) {
+  const svgHost = document.getElementById("power-trend-svg");
+  const lbl = document.getElementById("power-trend-lbl");
+  if (!svgHost || !lbl) return;
+  if (!samples || !samples.length) {
+    svgHost.innerHTML = "";
+    return;
+  }
+  const GAP = 30;
+  const W = 280;
+  const H = 32;
+  const pad = 2;
+  const ts = samples.map((s) => s[0]);
+  const ws = samples.map((s) => s[1]);
+  const t0 = Math.min.apply(null, ts);
+  const t1 = Math.max.apply(null, ts);
+  const ymin = Math.min.apply(null, ws);
+  const ymax = Math.max.apply(null, ws);
+  const dx = t1 - t0 || 1;
+  const dy = ymax - ymin || 1;
+  const xOf = (t) => pad + ((t - t0) / dx) * (W - 2 * pad);
+  const yOf = (w) => H - pad - ((w - ymin) / dy) * (H - 2 * pad);
+  const segs = [];
+  let cur = [samples[0]];
+  for (let i = 1; i < samples.length; i++) {
+    if (samples[i][0] - samples[i - 1][0] > GAP) {
+      segs.push(cur);
+      cur = [samples[i]];
+    } else cur.push(samples[i]);
+  }
+  segs.push(cur);
+  const stroke = muted ? "#6b7280" : "#6ee7a8";
+  const parts = segs.map((s) => {
+    if (s.length === 1) {
+      return '<circle cx="' + xOf(s[0][0]).toFixed(1) + '" cy="' + yOf(s[0][1]).toFixed(1) + '" r="1.5" fill="' + stroke + '"/>';
+    }
+    const d = s
+      .map((pt, i) => (i === 0 ? "M" : "L") + xOf(pt[0]).toFixed(1) + "," + yOf(pt[1]).toFixed(1))
+      .join(" ");
+    return '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-width="1"/>';
+  });
+  svgHost.innerHTML =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
+    W +
+    " " +
+    H +
+    '" width="100%" height="' +
+    H +
+    '" aria-hidden="true">' +
+    parts.join("") +
+    "</svg>";
+  svgHost.classList.toggle("is-muted", !!muted);
+  const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+  lbl.className = "power-trend-lbl";
+  lbl.textContent =
+    "min " +
+    fmt(ymin) +
+    " W · max " +
+    fmt(ymax) +
+    " W · now " +
+    fmt(ws[ws.length - 1]) +
+    " W";
+}
+
 function errClass(e) {
   // precedence: stale (amber) > waiting (grey) > err (red)
   if (STALE_RE.test(String(e))) return "stale";
@@ -470,6 +536,7 @@ async function load() {
   })());
 
   tasks.push((async () => {
+  let powerMuted = false;
   try {
     const power = await invoke("fetch_mystique_power");
     powerEl.className = "watts";
@@ -479,6 +546,7 @@ async function load() {
   } catch (e) {
     powerEl.className = errClass(e);
     powerEl.textContent = String(e);
+    powerMuted = true;
     const cls = errClass(e);
     if (cls === "stale") {
       setMissionLight("ms-myst", C_AMBER, "stale", String(e));
@@ -486,6 +554,22 @@ async function load() {
       setMissionLight("ms-myst", C_GREY, "waiting", "waiting");
     } else {
       setMissionLight("ms-myst", C_RED, "err", String(e));
+    }
+  }
+  // v0.69: sparkline after power so muted matches the power card (display-only)
+  const trendLbl = document.getElementById("power-trend-lbl");
+  try {
+    const hist = await invoke("fetch_mystique_power_history");
+    renderPowerTrend(hist.samples, powerMuted);
+  } catch (e) {
+    const svgHost = document.getElementById("power-trend-svg");
+    if (svgHost) {
+      svgHost.innerHTML = "";
+      svgHost.classList.remove("is-muted");
+    }
+    if (trendLbl) {
+      trendLbl.className = errClass(e);
+      trendLbl.textContent = String(e);
     }
   }
   })());
