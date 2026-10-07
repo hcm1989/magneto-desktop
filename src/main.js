@@ -13,6 +13,24 @@ const C_AMBER = "#f0d78c";
 const C_RED = "#f0a8a8";
 const C_GREY = "#6b7280";
 
+// v0.58: track strip colors; silent-cockpit only when all four are pure green
+const stripColor = {
+  "ms-mqtt": null,
+  "ms-sabre": null,
+  "ms-myst": null,
+  "ms-apo": null,
+};
+
+function updateSilentCockpit() {
+  const silent =
+    stripColor["ms-mqtt"] === C_GREEN &&
+    stripColor["ms-sabre"] === C_GREEN &&
+    stripColor["ms-myst"] === C_GREEN &&
+    stripColor["ms-apo"] === C_GREEN;
+  const main = document.querySelector("main");
+  if (main) main.classList.toggle("silent-cockpit", silent);
+}
+
 function setMissionLight(id, color, value) {
   const root = document.getElementById(id);
   if (!root) return;
@@ -25,6 +43,10 @@ function setMissionLight(id, color, value) {
   if (val) {
     val.style.color = color;
     val.textContent = value;
+  }
+  if (id in stripColor) {
+    stripColor[id] = color;
+    updateSilentCockpit();
   }
 }
 
