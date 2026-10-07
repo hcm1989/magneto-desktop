@@ -15,6 +15,64 @@ function errClass(e) {
   return "err";
 }
 
+/** v0.68: group header summary text + tone. err/stale > waiting > ok. */
+function groupSum(cardIds, opts) {
+  opts = opts || {};
+  if (opts.mode === "health") {
+    const hOk = opts.healthOk;
+    if (!hOk) return { text: "err", tone: "red" };
+    const mqtt = opts.mqtt || "n/a";
+    const text = "ok · mqtt " + mqtt;
+    if (mqtt === "down" || String(mqtt).startsWith("down")) return { text, tone: "red" };
+    if (mqtt !== "up") return { text, tone: "grey" };
+    return { text, tone: "plain" };
+  }
+
+  function classify(id) {
+    const el = document.getElementById(id);
+    if (!el) return "err";
+    if (el.classList.contains("stale")) return "stale";
+    if (el.classList.contains("waiting")) return "waiting";
+    if (el.classList.contains("err")) return "err";
+    // ok / watts / off / online-ish — treat as ok if cardOk
+    if (cardOk(id)) return "ok";
+    return "err";
+  }
+
+  if (opts.mode === "single") {
+    const c = classify(cardIds[0]);
+    if (c === "ok") return { text: opts.allOkText || "ok", tone: "plain" };
+    if (c === "waiting") return { text: "waiting", tone: "grey" };
+    return { text: "err", tone: "red" };
+  }
+
+  let okN = 0, staleN = 0, waitN = 0, errN = 0;
+  for (const id of cardIds) {
+    const c = classify(id);
+    if (c === "ok") okN++;
+    else if (c === "stale") staleN++;
+    else if (c === "waiting") waitN++;
+    else errN++;
+  }
+  const hardN = errN + staleN;
+  const n = cardIds.length;
+
+  if (hardN > 0) {
+    if (opts.mystique && staleN === hardN && errN === 0) {
+      return { text: okN + " ok · " + staleN + " stale", tone: "amber" };
+    }
+    if (opts.mode === "sentinel") {
+      if (okN === 0 && hardN === n) return { text: "0 ok", tone: "red" };
+      return { text: okN + " ok · " + hardN + " err", tone: "amber" };
+    }
+    return { text: okN + " ok · " + hardN + " err", tone: "red" };
+  }
+  if (waitN > 0) {
+    return { text: okN + " ok · " + waitN + " waiting", tone: "grey" };
+  }
+  return { text: opts.allOkText || okN + " ok", tone: "plain" };
+}
+
 // v0.56 mission strip (no extra GETs; v0.62 Sentinel; v0.64 order MQTT·Mystique·Sabretooth·Sentinel·Apocalypse)
 const C_GREEN = "#6ee7a8";
 const C_AMBER = "#f0d78c";
@@ -222,12 +280,16 @@ function stripVal(id) {
 // v0.63: strip click can pin a group open until user closes summary
 const pinnedOpen = new Set();
 
-function setGroupOpen(name, clear, summary) {
+function setGroupOpen(name, clear, summary, tone) {
   const g = document.querySelector('.mg-group[aria-label="' + name + '"]');
   if (!g) return;
   g.open = pinnedOpen.has(name) || !clear;
   const sum = g.querySelector(".mg-sum");
-  if (sum) sum.textContent = summary;
+  if (sum) {
+    sum.textContent = summary;
+    sum.className =
+      "mg-sum" + (tone && tone !== "plain" ? " sum-" + tone : "");
+  }
 }
 
 function groupForLightId(id) {
@@ -281,25 +343,40 @@ function updateGroupCollapse() {
   // Health: clear if health ok AND mqtt up|n/a (not down/err)
   const healthOk = cardOk("health");
   const healthClear = healthOk && mqttColor !== C_RED; // green up or grey n/a
-  setGroupOpen(
-    "Health",
-    healthClear,
-    healthOk ? "ok · mqtt " + stripVal("ms-mqtt") : "err",
-  );
+  const mqttVal = stripVal("ms-mqtt");
+  // map strip "down Ns" → tone red; sum text stays "ok · mqtt down" (no seconds) when health ok
+  let mqttForSum = "n/a";
+  if (mqttVal === "up") mqttForSum = "up";
+  else if (mqttVal === "err") mqttForSum = "err";
+  else if (mqttVal.startsWith("down")) mqttForSum = "down";
+  else if (mqttVal && mqttVal !== "…") mqttForSum = mqttVal;
+  const healthGS = groupSum([], {
+    mode: "health",
+    healthOk: healthOk,
+    mqtt: healthOk ? mqttForSum : null,
+  });
+  // Preserve exact prior text: ok · mqtt <strip short> when ok (incl. down Ns from strip)
+  const healthText = healthOk ? "ok · mqtt " + mqttVal : "err";
+  setGroupOpen("Health", healthClear, healthText, healthGS.tone);
 
   const mystIds = ["power", "voltage", "current", "frequency", "energy"];
   const mystOkN = mystIds.filter(cardOk).length;
   const mystClear = mystColor === C_GREEN && mystOkN === 5;
-  setGroupOpen("Mystique", mystClear, mystOkN + " ok · " + stripVal("ms-myst"));
+  const mystGS = groupSum(mystIds, {
+    mode: "multi",
+    mystique: true,
+    allOkText: "5 ok · fresh",
+  });
+  setGroupOpen("Mystique", mystClear, mystGS.text, mystGS.tone);
 
   const sabreIds = ["status", "dht"];
   const sabreOkN = sabreIds.filter(cardOk).length;
   const sabreClear = sabreColor === C_GREEN && sabreOkN === 2;
-  setGroupOpen(
-    "Sabretooth",
-    sabreClear,
-    sabreOkN + " ok · " + stripVal("ms-sabre"),
-  );
+  const sabreGS = groupSum(sabreIds, {
+    mode: "multi",
+    allOkText: "2 ok · online",
+  });
+  setGroupOpen("Sabretooth", sabreClear, sabreGS.text, sabreGS.tone);
 
   const sentIds = [
     "door", "manual", "auto", "cmd230v",
@@ -311,15 +388,19 @@ function updateGroupCollapse() {
   const sentErrN = 24 - sentOkN - sentWaitN;
   setSentinelStrip(sentOkN, sentWaitN, sentErrN); // v0.62/v0.66
   const sentClear = sentOkN === 24; // == ms-sent green
-  setGroupOpen("Sentinel", sentClear, stripVal("ms-sent") || sentOkN + " ok");
+  const sentGS = groupSum(sentIds, {
+    mode: "sentinel",
+    allOkText: "24 ok",
+  });
+  setGroupOpen("Sentinel", sentClear, sentGS.text, sentGS.tone);
 
   const apoOk = cardOk("apocalypse");
   const apoClear = apoColor === C_GREEN && apoOk;
-  setGroupOpen(
-    "Apocalypse",
-    apoClear,
-    apoOk ? "ok · " + stripVal("ms-apo") : "err",
-  );
+  const apoGS = groupSum(["apocalypse"], {
+    mode: "single",
+    allOkText: "ok · online",
+  });
+  setGroupOpen("Apocalypse", apoClear, apoGS.text, apoGS.tone);
 }
 
 async function load() {
