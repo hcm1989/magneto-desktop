@@ -39,6 +39,7 @@ jobs:
           PY
       - run: node --check src/main.js
       - run: node scripts/check-eurh.mjs
+      - run: node scripts/check-billcard.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
