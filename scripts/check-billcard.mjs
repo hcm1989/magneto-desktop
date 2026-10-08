@@ -44,6 +44,19 @@ assert(BC.toneForVerdict("within tolerance") === "green", "green");
 assert(BC.toneForBillCheck({ ok: false, error: "no bills yet (FastAPI 503)" }) === "grey", "grey");
 assert(BC.toneForBillCheck({ ok: false, error: "bills invalid (FastAPI 503)" }) === "amber", "amber");
 assert(BC.toneForBillCheck({ ok: false, error: "unauthorized (check MAGNETO_API_TOKEN)" }) === "red", "red");
+assert(BC.C_RED === "#f0a8a8", "cockpit C_RED");
+
+const withGarbage = BC.selectBills([
+  { start: "2026-01-01", end: "not-a-date", label: "garbage" },
+  { start: "2026-08-11", end: "2026-09-10", label: "aug" },
+  { start: "2026-07-01", end: "2026-07-31", label: "jul" },
+  { start: "2026-06-01", end: "2026-06-30", label: "jun" },
+  { start: "2026-05-01", end: "bogus", label: "bad2" },
+]);
+assert(withGarbage.length === 3, "max 3 with garbage");
+assert(withGarbage.every((b) => /^\d{4}-\d{2}-\d{2}$/.test(b.end)), "only valid ends");
+assert(withGarbage[0].end === "2026-09-10", "newest valid first");
+assert(withGarbage.map((b) => b.label).join(",") === "aug,jul,jun", "garbage last");
 
 const main = fs.readFileSync(path.join(root, "src", "main.js"), "utf8");
 // Extract bill-check related functions only for innerHTML ban
@@ -57,7 +70,19 @@ assert(!/0\.1638/.test(billBlock) && !/0\.2833/.test(billBlock), "no hard-coded 
 const bcjs = fs.readFileSync(path.join(root, "src", "billcard.js"), "utf8");
 assert(!/0\.1638/.test(bcjs) && !/0\.2833/.test(bcjs), "billcard.js no prices");
 assert(!/\bwrong\b/i.test(bcjs), "billcard no wrong");
-assert(fs.readFileSync(path.join(root, "src", "index.html"), "utf8").includes("v0.76"), "title v0.76");
-assert(fs.readFileSync(path.join(root, "src-tauri", "src", "lib.rs"), "utf8").includes("fetch_mystique_bill_check"), "rust invoke");
+const html = fs.readFileSync(path.join(root, "src", "index.html"), "utf8");
+assert(html.includes("v0.76"), "title v0.76");
+assert(html.includes("section[data-bill-alert]"), "silent exemption selector");
+assert(html.includes(".mg-grid > section"), "per-card silent mute");
+assert(!/silent-cockpit #cockpit-cards \{ filter/.test(html), "no whole-cockpit silent filter");
+assert(main.includes("data-bill-alert"), "main sets data-bill-alert");
+assert(main.includes("setBillAlert"), "setBillAlert helper");
+// Refresh must re-fetch bill and reschedule the single chain (no duplicate timer pattern)
+assert(/getElementById\(["']refresh["']\)[\s\S]*loadBillCheck/.test(main), "refresh re-fetches bill");
+assert(main.includes("clearTimeout(billTimer)"), "refresh clears bill timer");
+const rust = fs.readFileSync(path.join(root, "src-tauri", "src", "lib.rs"), "utf8");
+assert(rust.includes("fetch_mystique_bill_check"), "rust invoke");
+assert(rust.includes("energy_eur_per_kwh"), "rust validates price numbers");
+assert(rust.includes("power_eur_per_day"), "rust validates power price");
 
 console.log(`check-billcard: ok (${n} asserts)`);

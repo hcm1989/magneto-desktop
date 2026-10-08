@@ -1024,7 +1024,18 @@ async fn fetch_mystique_bill_check() -> Result<serde_json::Value, String> {
         .json()
         .await
         .map_err(|e| net_err("bill-check", "JSON", e))?;
-    if !body.get("prices").is_some() || !body.get("bills").map(|b| b.is_array()).unwrap_or(false) {
+    let prices = body.get("prices").ok_or_else(|| "invalid bill-check payload".to_string())?;
+    let pe_ok = prices
+        .get("energy_eur_per_kwh")
+        .and_then(|v| v.as_f64())
+        .map(|n| n.is_finite())
+        .unwrap_or(false);
+    let pp_ok = prices
+        .get("power_eur_per_day")
+        .and_then(|v| v.as_f64())
+        .map(|n| n.is_finite())
+        .unwrap_or(false);
+    if !pe_ok || !pp_ok || !body.get("bills").map(|b| b.is_array()).unwrap_or(false) {
         return Err("invalid bill-check payload".to_string());
     }
     Ok(body)

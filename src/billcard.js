@@ -9,7 +9,7 @@
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var C_GREY = "#6b7280";
   var C_AMBER = "#f0d78c";
-  var C_RED = "#f87171";
+  var C_RED = "#f0a8a8";
   var C_GREEN = "#6ee7a8";
 
   function addOneDayYmd(ymd) {
@@ -83,15 +83,21 @@
     }
     return String(st || "unknown");
   }
+  function isYmd(s) {
+    return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  }
   function selectBills(bills) {
     if (!Array.isArray(bills)) return [];
     var copy = bills.slice();
     copy.sort(function (a, b) {
-      var ae = a && typeof a.end === "string" ? a.end : "";
-      var be = b && typeof b.end === "string" ? b.end : "";
+      var aeOk = isYmd(a && a.end);
+      var beOk = isYmd(b && b.end);
+      if (aeOk !== beOk) return aeOk ? -1 : 1;
+      var ae = aeOk ? a.end : "";
+      var be = beOk ? b.end : "";
       if (ae !== be) return be < ae ? -1 : 1;
-      var as = a && typeof a.start === "string" ? a.start : "";
-      var bs = b && typeof b.start === "string" ? b.start : "";
+      var as = isYmd(a && a.start) ? a.start : "";
+      var bs = isYmd(b && b.start) ? b.start : "";
       return bs < as ? -1 : bs > as ? 1 : 0;
     });
     return copy.slice(0, MAX_BILLS);

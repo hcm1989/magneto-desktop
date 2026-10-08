@@ -1156,6 +1156,13 @@ function billP(text, color, className) {
   return p;
 }
 
+function setBillAlert(warn) {
+  const sec = billCheckEl && billCheckEl.closest("section");
+  if (!sec) return;
+  if (warn) sec.setAttribute("data-bill-alert", "1");
+  else sec.removeAttribute("data-bill-alert");
+}
+
 function renderBillCheckError(err) {
   const BC = window.BillCard;
   // Tauri invoke rejects with the Rust String; browsers may wrap as Error.
@@ -1167,6 +1174,7 @@ function renderBillCheckError(err) {
   const tone = BC.toneForBillCheck({ ok: false, error: msg });
   const color = BC.colorForTone(tone);
   const cls = tone === "grey" ? "waiting" : tone === "amber" ? "stale" : "err";
+  setBillAlert(tone === "amber" || tone === "red");
   billCheckEl.className = cls;
   billCheckEl.appendChild(billP(msg, color, cls));
 }
@@ -1177,10 +1185,15 @@ function renderBillCheckOk(body) {
   billCheckEl.className = "watts";
   const bills = BC.selectBills(body.bills || []);
   if (!bills.length) {
+    setBillAlert(false);
     billCheckEl.className = "waiting";
     billCheckEl.appendChild(billP("no bills in file", BC.C_GREY, "waiting"));
     return;
   }
+  var warn = bills.some(function (b) {
+    return BC.toneForVerdict(b.verdict) === "amber";
+  });
+  setBillAlert(warn);
   bills.forEach(function (b, i) {
     const wrap = document.createElement("div");
     if (i > 0) {
@@ -1310,7 +1323,12 @@ document.addEventListener("visibilitychange", () => {
     loadBillCheck().then(scheduleBillCheck);
   }
 });
-document.getElementById("refresh").addEventListener("click", refresh);
+document.getElementById("refresh").addEventListener("click", () => {
+  refresh();
+  // v0.76: re-fetch bill card; reset the single 5-min chain (no second timer)
+  clearTimeout(billTimer);
+  loadBillCheck().then(scheduleBillCheck);
+});
 window.addEventListener("DOMContentLoaded", () => {
   wireStripClicks(); // v0.63: strip → force-open group + scroll
   refresh();

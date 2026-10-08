@@ -70,8 +70,11 @@
 
 
       /* v0.58 silent cockpit: calm mono when all strip lights green; subtitle/toolbar outside filter */
-      main.silent-cockpit .mission,
-      main.silent-cockpit #cockpit-cards { filter: saturate(0.22); }
+      main.silent-cockpit .mission { filter: saturate(0.22); }
+      /* v0.76: mute per card; bill-check warning opt-out (strip/ticker stay outside filter) */
+      main.silent-cockpit #cockpit-cards .mg-grid > section { filter: saturate(0.22); }
+      main.silent-cockpit #cockpit-cards .mg-group > summary { filter: saturate(0.22); }
+      main.silent-cockpit #cockpit-cards .mg-grid > section[data-bill-alert] { filter: none; }
       /* v0.57 dim cockpit */
       #cockpit-cards.dim { opacity: 0.45; }
 
