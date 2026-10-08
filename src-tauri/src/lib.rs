@@ -71,6 +71,18 @@ pub struct EnergyOk {
 }
 
 #[derive(Serialize)]
+pub struct EnergyTodayOk {
+    pub tz: String,
+    pub day_start: String,
+    pub today_kwh: i64,
+    pub partial: bool,
+    pub since: Option<String>,
+    pub yesterday_kwh: Option<i64>,
+    pub yesterday_partial: Option<bool>,
+    pub as_of: String,
+}
+
+#[derive(Serialize)]
 pub struct SentinelD1Ok {
     pub d1: String,
 }
