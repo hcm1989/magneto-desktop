@@ -992,6 +992,44 @@ async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
     })
 }
 
+
+#[tauri::command]
+async fn fetch_mystique_bill_check() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = token()?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}/telemetry/mystique/energy/bill-check"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("bill-check", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        let detail = res
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(|s| s.to_string()))
+            .unwrap_or_else(|| "no bills yet".to_string());
+        return Err(format!("{detail} (FastAPI 503)"));
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("bill-check HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("bill-check", "JSON", e))?;
+    if !body.get("prices").is_some() || !body.get("bills").map(|b| b.is_array()).unwrap_or(false) {
+        return Err("invalid bill-check payload".to_string());
+    }
+    Ok(body)
+}
+
 #[tauri::command]
 async fn fetch_sabretooth_sentinel_d1() -> Result<SentinelD1Ok, String> {
     load_env();
@@ -1713,6 +1751,7 @@ pub fn run() {
             fetch_mystique_frequency,
             fetch_mystique_energy,
             fetch_mystique_energy_today,
+            fetch_mystique_bill_check,
             fetch_sabretooth_sentinel_d1,
             fetch_sabretooth_sentinel_d2,
             fetch_sabretooth_sentinel_d3,

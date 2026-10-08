@@ -1139,6 +1139,149 @@ async function load() {
   updateGroupCollapse();
 }
 
+
+// v0.76: bill-check card — textContent/createElement only; 5 min poll (hidden pauses).
+const billCheckEl = document.getElementById("bill-check");
+let billLoading = false;
+let billTimer;
+
+function billP(text, color, className) {
+  const p = document.createElement("p");
+  p.textContent = text;
+  if (className) p.className = className;
+  if (color) p.style.color = color;
+  p.style.margin = "0.15rem 0 0";
+  p.style.fontSize = "0.95rem";
+  p.style.fontVariantNumeric = "tabular-nums";
+  return p;
+}
+
+function renderBillCheckError(err) {
+  const BC = window.BillCard;
+  // Tauri invoke rejects with the Rust String; browsers may wrap as Error.
+  const msg =
+    err && typeof err.message === "string" && err.message
+      ? err.message
+      : String(err);
+  billCheckEl.replaceChildren();
+  const tone = BC.toneForBillCheck({ ok: false, error: msg });
+  const color = BC.colorForTone(tone);
+  const cls = tone === "grey" ? "waiting" : tone === "amber" ? "stale" : "err";
+  billCheckEl.className = cls;
+  billCheckEl.appendChild(billP(msg, color, cls));
+}
+
+function renderBillCheckOk(body) {
+  const BC = window.BillCard;
+  billCheckEl.replaceChildren();
+  billCheckEl.className = "watts";
+  const bills = BC.selectBills(body.bills || []);
+  if (!bills.length) {
+    billCheckEl.className = "waiting";
+    billCheckEl.appendChild(billP("no bills in file", BC.C_GREY, "waiting"));
+    return;
+  }
+  bills.forEach(function (b, i) {
+    const wrap = document.createElement("div");
+    if (i > 0) {
+      wrap.style.marginTop = "0.85rem";
+      wrap.style.paddingTop = "0.65rem";
+      wrap.style.borderTop = "1px solid rgba(255,255,255,0.06)";
+    }
+    const start = typeof b.start === "string" ? b.start : "?";
+    const end = typeof b.end === "string" ? b.end : "?";
+    let period = start + " → " + end;
+    if (typeof b.label === "string") period += " · " + b.label;
+    if (typeof b.days === "number") period += " · " + b.days + " d";
+    wrap.appendChild(billP(period, null, null));
+    wrap.appendChild(billP(BC.statusCopy(b), null, null));
+    if (typeof b.verdict === "string" && b.verdict) {
+      const vt = BC.toneForVerdict(b.verdict);
+      wrap.appendChild(billP(b.verdict, BC.colorForTone(vt), null));
+    }
+    if (typeof b.our_kwh === "number" && typeof b.billed_kwh === "number") {
+      wrap.appendChild(
+        billP(
+          "ours " + BC.formatKwh(b.our_kwh) + " kWh · billed " + BC.formatKwh(b.billed_kwh) + " kWh",
+          null,
+          null,
+        ),
+      );
+    } else if (typeof b.billed_kwh === "number") {
+      wrap.appendChild(billP("billed " + BC.formatKwh(b.billed_kwh) + " kWh", null, null));
+    }
+    if (typeof b.our_eur === "number" && typeof b.billed_eur === "number") {
+      wrap.appendChild(
+        billP("ours " + BC.formatEur(b.our_eur) + " · billed " + BC.formatEur(b.billed_eur), null, null),
+      );
+    } else if (typeof b.billed_eur === "number") {
+      wrap.appendChild(billP("billed " + BC.formatEur(b.billed_eur), null, null));
+    }
+    if (typeof b.delta_kwh === "number") {
+      wrap.appendChild(
+        billP("Δ " + BC.formatSignedKwh(b.delta_kwh) + " kWh (ours \u2212 billed)", null, null),
+      );
+    }
+    if (typeof b.delta_eur === "number") {
+      wrap.appendChild(
+        billP("Δ " + BC.formatSignedEur(b.delta_eur) + " (ours \u2212 billed)", null, null),
+      );
+    }
+    if (typeof b.amount_due_eur === "number") {
+      let due = "due " + BC.formatEur(b.amount_due_eur);
+      if (typeof b.other_charges_eur === "number") {
+        due += " · other " + BC.formatEur(b.other_charges_eur);
+      }
+      wrap.appendChild(billP(due, null, null));
+    }
+    if (typeof b.other_charges_label === "string") {
+      const lab = billP(b.other_charges_label, null, null);
+      lab.style.opacity = "0.55";
+      lab.style.fontSize = "0.85rem";
+      wrap.appendChild(lab);
+    }
+    billCheckEl.appendChild(wrap);
+  });
+  if (body.prices) {
+    const foot = billP(
+      String(body.prices.energy_eur_per_kwh) +
+        " €/kWh · " +
+        String(body.prices.power_eur_per_day) +
+        " €/day",
+      null,
+      null,
+    );
+    foot.style.opacity = "0.5";
+    foot.style.fontSize = "0.8rem";
+    foot.style.marginTop = "0.65rem";
+    billCheckEl.appendChild(foot);
+  }
+}
+
+async function loadBillCheck() {
+  if (!billCheckEl || billLoading) return;
+  billLoading = true;
+  try {
+    const v = await invoke("fetch_mystique_bill_check");
+    renderBillCheckOk(v);
+  } catch (e) {
+    renderBillCheckError(e);
+  } finally {
+    billLoading = false;
+  }
+}
+
+function scheduleBillCheck() {
+  clearTimeout(billTimer);
+  if (document.hidden) return;
+  billTimer = setTimeout(async () => {
+    if (!document.hidden) {
+      await loadBillCheck();
+      scheduleBillCheck();
+    }
+  }, window.BillCard.BILL_CHECK_MS);
+}
+
 // v0.52: auto-refresh. One load at a time: a Refresh click or a timer tick during a load is
 // ignored (that load is already fetching fresh data). The next automatic load starts
 // AUTO_REFRESH_MS after the previous one finished (setTimeout chain, never overlapping).
@@ -1161,10 +1304,15 @@ async function refresh() {
 // Paused while the window is hidden or minimised; back in view: refresh now, then the chain resumes.
 document.addEventListener("visibilitychange", () => {
   clearTimeout(timer);
-  if (!document.hidden) refresh();
+  clearTimeout(billTimer);
+  if (!document.hidden) {
+    refresh();
+    loadBillCheck().then(scheduleBillCheck);
+  }
 });
 document.getElementById("refresh").addEventListener("click", refresh);
 window.addEventListener("DOMContentLoaded", () => {
   wireStripClicks(); // v0.63: strip → force-open group + scroll
   refresh();
+  loadBillCheck().then(scheduleBillCheck);
 });
