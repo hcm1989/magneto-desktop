@@ -868,7 +868,7 @@ async function load() {
     energyTodayEl.className = "watts";
     energyTodayEl.replaceChildren();
     const main = document.createElement("span");
-    main.textContent = "today " + String(v.today_kwh) + " kWh";
+    main.textContent = "Today " + String(v.today_kwh) + " kWh";
     energyTodayEl.appendChild(main);
     if (v.yesterday_kwh != null) {
       const y = document.createElement("span");
