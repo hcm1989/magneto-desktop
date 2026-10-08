@@ -486,11 +486,17 @@ function stripVal(id) {
 
 // v0.63: strip click can pin a group open until user closes summary
 const pinnedOpen = new Set();
+// v0.77: mirror React prop-diff — only write g.open when desired changes (edge-triggered)
+const lastDesired = new Map();
 
 function setGroupOpen(name, clear, summary, tone) {
   const g = document.querySelector('.mg-group[aria-label="' + name + '"]');
   if (!g) return;
-  g.open = pinnedOpen.has(name) || !clear;
+  const desired = pinnedOpen.has(name) || !clear;
+  if (lastDesired.get(name) !== desired) {
+    g.open = desired;
+    lastDesired.set(name, desired);
+  }
   const sum = g.querySelector(".mg-sum");
   if (sum) {
     sum.textContent = summary;
@@ -514,6 +520,7 @@ function forceOpenGroup(name) {
   const g = document.querySelector('.mg-group[aria-label="' + name + '"]');
   if (!g) return;
   g.open = true;
+  lastDesired.set(name, true); // keep edge state in sync with strip/fault pin
   g.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
