@@ -149,7 +149,7 @@ function renderEventsPanel(result) {
 }
 
 /** v0.69: power sparkline (display-only; not in cardOk/groupSum/strip/ticker). */
-function renderPowerTrend(samples, muted) {
+function renderPowerTrend(samples, muted, now_w) {
   const svgHost = document.getElementById("power-trend-svg");
   const lbl = document.getElementById("power-trend-lbl");
   if (!svgHost || !lbl) return;
@@ -202,6 +202,8 @@ function renderPowerTrend(samples, muted) {
     "</svg>";
   svgHost.classList.toggle("is-muted", !!muted);
   const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+  // v0.72.1: API now_w may be null → em dash
+  const nowTxt = now_w === null || now_w === undefined ? "—" : fmt(now_w);
   lbl.className = "power-trend-lbl";
   lbl.textContent =
     "min " +
@@ -209,7 +211,7 @@ function renderPowerTrend(samples, muted) {
     " W · max " +
     fmt(ymax) +
     " W · now " +
-    fmt(ws[ws.length - 1]) +
+    nowTxt +
     " W";
 }
 
@@ -700,7 +702,7 @@ async function load() {
   const trendLbl = document.getElementById("power-trend-lbl");
   try {
     const hist = await invoke("fetch_mystique_power_history");
-    renderPowerTrend(hist.samples, powerMuted);
+    renderPowerTrend(hist.samples, powerMuted, hist.now_w);
   } catch (e) {
     const svgHost = document.getElementById("power-trend-svg");
     if (svgHost) {
