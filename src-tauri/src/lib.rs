@@ -71,6 +71,18 @@ pub struct EnergyOk {
 }
 
 #[derive(Serialize)]
+pub struct EnergyTodayOk {
+    pub tz: String,
+    pub day_start: String,
+    pub today_kwh: i64,
+    pub partial: bool,
+    pub since: Option<String>,
+    pub yesterday_kwh: Option<i64>,
+    pub yesterday_partial: Option<bool>,
+    pub as_of: String,
+}
+
+#[derive(Serialize)]
 pub struct SentinelD1Ok {
     pub d1: String,
 }
@@ -889,6 +901,97 @@ async fn fetch_mystique_energy() -> Result<EnergyOk, String> {
     })
 }
 
+
+#[tauri::command]
+async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
+    load_env();
+    let tok = token()?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}/telemetry/mystique/energy/today"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("mystique energy today", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        let detail = res
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(|s| s.to_string()))
+            .unwrap_or_else(|| "no energy today yet".to_string());
+        return Err(format!("{detail} (FastAPI 503)"));
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if status.as_u16() == 504 {
+        return Err(stale_text(res, "energy_wh").await);
+    }
+    if !status.is_success() {
+        return Err(format!("mystique energy today HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("mystique energy today", "JSON", e))?;
+    let tz = body
+        .get("tz")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "invalid mystique energy today payload".to_string())?
+        .to_string();
+    let day_start = body
+        .get("day_start")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "invalid mystique energy today payload".to_string())?
+        .to_string();
+    let today_kwh = body
+        .get("today_kwh")
+        .and_then(|v| v.as_i64())
+        .ok_or_else(|| "invalid mystique energy today payload".to_string())?;
+    let partial = body
+        .get("partial")
+        .and_then(|v| v.as_bool())
+        .ok_or_else(|| "invalid mystique energy today payload".to_string())?;
+    let since = body.get("since").and_then(|v| {
+        if v.is_null() {
+            None
+        } else {
+            v.as_str().map(|s| s.to_string())
+        }
+    });
+    let yesterday_kwh = body.get("yesterday_kwh").and_then(|v| {
+        if v.is_null() {
+            None
+        } else {
+            v.as_i64()
+        }
+    });
+    let yesterday_partial = body.get("yesterday_partial").and_then(|v| {
+        if v.is_null() {
+            None
+        } else {
+            v.as_bool()
+        }
+    });
+    let as_of = body
+        .get("as_of")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "invalid mystique energy today payload".to_string())?
+        .to_string();
+    Ok(EnergyTodayOk {
+        tz,
+        day_start,
+        today_kwh,
+        partial,
+        since,
+        yesterday_kwh,
+        yesterday_partial,
+        as_of,
+    })
+}
+
 #[tauri::command]
 async fn fetch_sabretooth_sentinel_d1() -> Result<SentinelD1Ok, String> {
     load_env();
@@ -1609,6 +1712,7 @@ pub fn run() {
             fetch_mystique_current,
             fetch_mystique_frequency,
             fetch_mystique_energy,
+            fetch_mystique_energy_today,
             fetch_sabretooth_sentinel_d1,
             fetch_sabretooth_sentinel_d2,
             fetch_sabretooth_sentinel_d3,

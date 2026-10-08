@@ -625,6 +625,7 @@ async function load() {
   const currentEl = document.getElementById("current");
   const frequencyEl = document.getElementById("frequency");
   const energyEl = document.getElementById("energy");
+  const energyTodayEl = document.getElementById("energy-today");
   const d1El = document.getElementById("d1");
   const d2El = document.getElementById("d2");
   const d3El = document.getElementById("d3");
@@ -860,6 +861,34 @@ async function load() {
   } catch (e) {
     energyEl.className = errClass(e);
     energyEl.textContent = String(e);
+  }
+  })());
+
+  tasks.push((async () => {
+  try {
+    const v = await invoke("fetch_mystique_energy_today");
+    energyTodayEl.className = "watts";
+    energyTodayEl.replaceChildren();
+    const main = document.createElement("span");
+    main.textContent = "Today " + String(v.today_kwh) + " kWh";
+    energyTodayEl.appendChild(main);
+    if (v.yesterday_kwh != null) {
+      const y = document.createElement("span");
+      y.className = "unit";
+      let yt = " · yesterday " + String(v.yesterday_kwh) + " kWh";
+      if (v.yesterday_partial) yt += " (partial)";
+      y.textContent = yt;
+      energyTodayEl.appendChild(y);
+    }
+    if (v.partial && v.since) {
+      const s = document.createElement("span");
+      s.className = "unit";
+      s.textContent = " since " + String(v.since);
+      energyTodayEl.appendChild(s);
+    }
+  } catch (e) {
+    energyTodayEl.className = errClass(e);
+    energyTodayEl.textContent = String(e);
   }
   })());
 
