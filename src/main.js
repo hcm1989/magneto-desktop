@@ -866,16 +866,24 @@ async function load() {
   try {
     const v = await invoke("fetch_mystique_energy_today");
     energyTodayEl.className = "watts";
-    let html = `<span>today ${v.today_kwh} kWh</span>`;
+    energyTodayEl.replaceChildren();
+    const main = document.createElement("span");
+    main.textContent = "today " + String(v.today_kwh) + " kWh";
+    energyTodayEl.appendChild(main);
     if (v.yesterday_kwh != null) {
-      html += `<span class="unit"> · yesterday ${v.yesterday_kwh} kWh`;
-      if (v.yesterday_partial) html += " (partial)";
-      html += `</span>`;
+      const y = document.createElement("span");
+      y.className = "unit";
+      let yt = " · yesterday " + String(v.yesterday_kwh) + " kWh";
+      if (v.yesterday_partial) yt += " (partial)";
+      y.textContent = yt;
+      energyTodayEl.appendChild(y);
     }
     if (v.partial && v.since) {
-      html += `<span class="unit"> since ${v.since}</span>`;
+      const s = document.createElement("span");
+      s.className = "unit";
+      s.textContent = " since " + String(v.since);
+      energyTodayEl.appendChild(s);
     }
-    energyTodayEl.innerHTML = html;
   } catch (e) {
     energyTodayEl.className = errClass(e);
     energyTodayEl.textContent = String(e);

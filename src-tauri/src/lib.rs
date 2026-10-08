@@ -902,8 +902,7 @@ async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
     load_env();
     let tok = token()?;
     let base = base_url();
-    let client = reqwest::Client::new();
-    let res = client
+    let res = http()?
         .get(format!("{base}/telemetry/mystique/energy/today"))
         .header("Authorization", format!("Bearer {tok}"))
         .send()
