@@ -684,6 +684,18 @@ async function load() {
     powerEl.className = "watts";
     powerEl.innerHTML =
       `<span>${power.power_w}</span><span class="unit">W</span>`;
+    // v0.74: €/h via createElement/textContent (never extend W innerHTML)
+    const eurh = formatPowerEurPerHour(power.power_w);
+    if (eurh != null) {
+      const line = document.createElement("span");
+      line.className = "unit";
+      line.style.display = "block";
+      line.style.margin = "0.2rem 0 0";
+      line.style.fontSize = "0.95rem";
+      line.textContent = eurh;
+      line.title = powerEurPerHourTooltip();
+      powerEl.appendChild(line);
+    }
     setMissionLight("ms-myst", C_GREEN, "fresh", "fresh");
   } catch (e) {
     powerEl.className = errClass(e);
