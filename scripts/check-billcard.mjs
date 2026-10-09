@@ -95,5 +95,9 @@ assert(htmlV079.includes("Magneto — v0.79"), "title v0.79");
 assert(!htmlV079.includes("Magneto — v0.77"), "no v0.77 title");
 const mainV079 = fs.readFileSync(path.join(root, "src", "main.js"), "utf8");
 assert(mainV079.includes("Number(v.today_kwh).toFixed(1)"), "Today toFixed(1)");
+const rustV079 = fs.readFileSync(path.join(root, "src-tauri", "src", "lib.rs"), "utf8");
+assert(/today_kwh:\s*f64/.test(rustV079), "EnergyTodayOk.today_kwh f64");
+assert(/yesterday_kwh:\s*Option<f64>/.test(rustV079), "yesterday_kwh Option<f64>");
+assert(rustV079.includes("v.as_f64().or_else(|| v.as_i64().map(|i| i as f64))"), "today_kwh accepts JSON number");
 
 console.log(`check-billcard: ok (${n} asserts)`);

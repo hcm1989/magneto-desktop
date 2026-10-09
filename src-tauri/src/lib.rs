@@ -74,10 +74,10 @@ pub struct EnergyOk {
 pub struct EnergyTodayOk {
     pub tz: String,
     pub day_start: String,
-    pub today_kwh: i64,
+    pub today_kwh: f64,
     pub partial: bool,
     pub since: Option<String>,
-    pub yesterday_kwh: Option<i64>,
+    pub yesterday_kwh: Option<f64>,
     pub yesterday_partial: Option<bool>,
     pub as_of: String,
 }
@@ -948,7 +948,7 @@ async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
         .to_string();
     let today_kwh = body
         .get("today_kwh")
-        .and_then(|v| v.as_i64())
+        .and_then(|v| v.as_f64().or_else(|| v.as_i64().map(|i| i as f64)))
         .ok_or_else(|| "invalid mystique energy today payload".to_string())?;
     let partial = body
         .get("partial")
@@ -965,7 +965,7 @@ async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
         if v.is_null() {
             None
         } else {
-            v.as_i64()
+            v.as_f64().or_else(|| v.as_i64().map(|i| i as f64))
         }
     });
     let yesterday_partial = body.get("yesterday_partial").and_then(|v| {
