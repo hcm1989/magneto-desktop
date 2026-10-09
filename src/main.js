@@ -889,12 +889,12 @@ async function load() {
     energyTodayEl.className = "watts";
     energyTodayEl.replaceChildren();
     const main = document.createElement("span");
-    main.textContent = "Today " + String(v.today_kwh) + " kWh";
+    main.textContent = "Today " + Number(v.today_kwh).toFixed(1) + " kWh";
     energyTodayEl.appendChild(main);
     if (v.yesterday_kwh != null) {
       const y = document.createElement("span");
       y.className = "unit";
-      let yt = " · yesterday " + String(v.yesterday_kwh) + " kWh";
+      let yt = " · yesterday " + Number(v.yesterday_kwh).toFixed(1) + " kWh";
       if (v.yesterday_partial) yt += " (partial)";
       y.textContent = yt;
       energyTodayEl.appendChild(y);

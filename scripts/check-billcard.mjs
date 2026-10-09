@@ -85,4 +85,15 @@ assert(rust.includes("fetch_mystique_bill_check"), "rust invoke");
 assert(rust.includes("energy_eur_per_kwh"), "rust validates price numbers");
 assert(rust.includes("power_eur_per_day"), "rust validates power price");
 
+// v0.79
+assert(BC.formatKwh(0.1) === "0.1", "0.1 kWh");
+assert(BC.formatKwh(1) === "1", "1 kWh int");
+assert(BC.formatSignedKwh(0.1) === "+0.1", "+0.1");
+assert(BC.formatSignedKwh(-0.2) === BC.MINUS + "0.2", "−0.2");
+const htmlV079 = fs.readFileSync(path.join(root, "src", "index.html"), "utf8");
+assert(htmlV079.includes("Magneto — v0.79"), "title v0.79");
+assert(!htmlV079.includes("Magneto — v0.77"), "no v0.77 title");
+const mainV079 = fs.readFileSync(path.join(root, "src", "main.js"), "utf8");
+assert(mainV079.includes("Number(v.today_kwh).toFixed(1)"), "Today toFixed(1)");
+
 console.log(`check-billcard: ok (${n} asserts)`);

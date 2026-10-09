@@ -43,7 +43,7 @@
   function formatKwh(v) {
     if (typeof v !== "number" || !isFinite(v)) return null;
     if (Math.floor(v) === v) return String(v);
-    return String(v);
+    return v.toFixed(1);
   }
   function eurCents(v) { return Math.round(Number(v) * 100); }
   function formatEur(v) {
