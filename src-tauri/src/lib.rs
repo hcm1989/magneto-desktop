@@ -70,14 +70,21 @@ pub struct EnergyOk {
     pub energy_wh: f64,
 }
 
+
+/// Parse API kWh number (v0.79 tenths are JSON floats; whole kWh may be ints).
+fn json_kwh_number(v: &serde_json::Value) -> Option<f64> {
+    // serde_json exposes JSON numbers (int or float) via as_f64()
+    v.as_f64()
+}
+
 #[derive(Serialize)]
 pub struct EnergyTodayOk {
     pub tz: String,
     pub day_start: String,
-    pub today_kwh: i64,
+    pub today_kwh: f64,
     pub partial: bool,
     pub since: Option<String>,
-    pub yesterday_kwh: Option<i64>,
+    pub yesterday_kwh: Option<f64>,
     pub yesterday_partial: Option<bool>,
     pub as_of: String,
 }
@@ -948,7 +955,7 @@ async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
         .to_string();
     let today_kwh = body
         .get("today_kwh")
-        .and_then(|v| v.as_i64())
+        .and_then(json_kwh_number)
         .ok_or_else(|| "invalid mystique energy today payload".to_string())?;
     let partial = body
         .get("partial")
@@ -965,7 +972,7 @@ async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
         if v.is_null() {
             None
         } else {
-            v.as_i64()
+            json_kwh_number(v)
         }
     });
     let yesterday_partial = body.get("yesterday_partial").and_then(|v| {
@@ -1786,4 +1793,28 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
+}
+
+#[cfg(test)]
+mod energy_today_parse_tests {
+    use super::json_kwh_number;
+    use serde_json::json;
+
+    #[test]
+    fn accepts_tenth_kwh_float() {
+        assert_eq!(json_kwh_number(&json!(0.1)), Some(0.1));
+        assert_eq!(json_kwh_number(&json!(0.3)), Some(0.3));
+    }
+
+    #[test]
+    fn accepts_whole_kwh_int() {
+        assert_eq!(json_kwh_number(&json!(1)), Some(1.0));
+        assert_eq!(json_kwh_number(&json!(0)), Some(0.0));
+    }
+
+    #[test]
+    fn rejects_non_number() {
+        assert_eq!(json_kwh_number(&json!("0.1")), None);
+        assert_eq!(json_kwh_number(&json!(null)), None);
+    }
 }

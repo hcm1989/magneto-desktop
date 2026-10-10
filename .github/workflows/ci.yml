@@ -44,3 +44,6 @@ jobs:
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
+      - name: cargo test --locked (energy today 0.1 kWh parse)
+        working-directory: src-tauri
+        run: cargo test --locked energy_today_parse
