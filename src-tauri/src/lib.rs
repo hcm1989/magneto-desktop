@@ -73,7 +73,8 @@ pub struct EnergyOk {
 
 /// Parse API kWh number (v0.79 tenths are JSON floats; whole kWh may be ints).
 fn json_kwh_number(v: &serde_json::Value) -> Option<f64> {
-    v.as_f64().or_else(|| v.as_i64().map(|i| i as f64))
+    // serde_json exposes JSON numbers (int or float) via as_f64()
+    v.as_f64()
 }
 
 #[derive(Serialize)]
