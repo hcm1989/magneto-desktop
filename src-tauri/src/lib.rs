@@ -74,7 +74,7 @@ pub struct EnergyOk {
 /// Parse API kWh number (v0.79 tenths are JSON floats; whole kWh may be ints).
 fn json_kwh_number(v: &serde_json::Value) -> Option<f64> {
     // serde_json exposes JSON numbers (int or float) via as_f64()
-    v.as_f64()
+    v.as_f64().filter(|x| x.is_finite())
 }
 
 #[derive(Serialize)]
@@ -1000,6 +1000,179 @@ async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
 }
 
 
+
+#[derive(Serialize)]
+pub struct EnergyHoursBucket {
+    pub start: String,
+    pub kwh: f64,
+    pub wh: i64,
+    pub partial: bool,
+    pub in_progress: bool,
+}
+
+#[derive(Serialize)]
+pub struct EnergyHoursDay {
+    pub day: String,
+    pub day_start: String,
+    pub total: f64,
+    pub partial: bool,
+    pub since: Option<String>,
+    pub buckets: Vec<EnergyHoursBucket>,
+}
+
+#[derive(Serialize)]
+pub struct EnergyHoursOk {
+    pub tz: String,
+    pub as_of: String,
+    pub today: EnergyHoursDay,
+    pub yesterday: Option<EnergyHoursDay>,
+}
+
+fn parse_hours_day(v: &serde_json::Value, label: &str) -> Result<EnergyHoursDay, String> {
+    let day = v
+        .get("day")
+        .and_then(|x| x.as_str())
+        .ok_or_else(|| format!("invalid mystique energy hours {label}"))?
+        .to_string();
+    let day_start = v
+        .get("day_start")
+        .and_then(|x| x.as_str())
+        .ok_or_else(|| format!("invalid mystique energy hours {label}"))?
+        .to_string();
+    let total = v
+        .get("total")
+        .and_then(json_kwh_number)
+        .ok_or_else(|| format!("invalid mystique energy hours {label} total"))?;
+    let partial = v
+        .get("partial")
+        .and_then(|x| x.as_bool())
+        .ok_or_else(|| format!("invalid mystique energy hours {label} partial"))?;
+    let since = v.get("since").and_then(|x| {
+        if x.is_null() {
+            None
+        } else {
+            x.as_str().map(|s| s.to_string())
+        }
+    });
+    let arr = v
+        .get("buckets")
+        .and_then(|x| x.as_array())
+        .ok_or_else(|| format!("invalid mystique energy hours {label} buckets"))?;
+    let mut buckets = Vec::with_capacity(arr.len());
+    for item in arr {
+        let start = item
+            .get("start")
+            .and_then(|x| x.as_str())
+            .ok_or_else(|| format!("invalid mystique energy hours {label} bucket"))?
+            .to_string();
+        let kwh_raw = item
+            .get("kwh")
+            .and_then(json_kwh_number)
+            .ok_or_else(|| format!("invalid mystique energy hours {label} kwh"))?;
+        // Clamp negatives at the boundary (display strip never shows < 0).
+        let kwh = if kwh_raw < 0.0 { 0.0 } else { kwh_raw };
+        let wh = item
+            .get("wh")
+            .and_then(|x| x.as_i64().or_else(|| x.as_f64().filter(|f| f.is_finite()).map(|f| f.round() as i64)))
+            .ok_or_else(|| format!("invalid mystique energy hours {label} wh"))?;
+        if wh < 0 {
+            return Err(format!("invalid mystique energy hours {label} wh"));
+        }
+        let b_partial = item
+            .get("partial")
+            .and_then(|x| x.as_bool())
+            .ok_or_else(|| format!("invalid mystique energy hours {label} partial"))?;
+        let in_progress = item
+            .get("in_progress")
+            .and_then(|x| x.as_bool())
+            .ok_or_else(|| format!("invalid mystique energy hours {label} in_progress"))?;
+        buckets.push(EnergyHoursBucket {
+            start,
+            kwh,
+            wh,
+            partial: b_partial,
+            in_progress,
+        });
+    }
+    Ok(EnergyHoursDay {
+        day,
+        day_start,
+        total,
+        partial,
+        since,
+        buckets,
+    })
+}
+
+/// Parse /energy/hours JSON body (unit-tested).
+pub fn parse_energy_hours_body(body: &serde_json::Value) -> Result<EnergyHoursOk, String> {
+    let tz = body
+        .get("tz")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "invalid mystique energy hours payload".to_string())?
+        .to_string();
+    let as_of = body
+        .get("as_of")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "invalid mystique energy hours payload".to_string())?
+        .to_string();
+    let today_v = body
+        .get("today")
+        .ok_or_else(|| "invalid mystique energy hours payload".to_string())?;
+    let today = parse_hours_day(today_v, "today")?;
+    // Strip ignores yesterday; tolerate malformed yesterday without failing today.
+    let yesterday = match body.get("yesterday") {
+        None | Some(serde_json::Value::Null) => None,
+        Some(y) => match parse_hours_day(y, "yesterday") {
+            Ok(d) => Some(d),
+            Err(_) => None,
+        },
+    };
+    Ok(EnergyHoursOk {
+        tz,
+        as_of,
+        today,
+        yesterday,
+    })
+}
+
+#[tauri::command]
+async fn fetch_mystique_energy_hours() -> Result<EnergyHoursOk, String> {
+    load_env();
+    let tok = token()?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}/telemetry/mystique/energy/hours"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("mystique energy hours", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        let detail = res
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(|s| s.to_string()))
+            .unwrap_or_else(|| "no energy hours yet".to_string());
+        return Err(format!("{detail} (FastAPI 503)"));
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if status.as_u16() == 504 {
+        return Err(stale_text(res, "energy_wh").await);
+    }
+    if !status.is_success() {
+        return Err(format!("mystique energy hours HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("mystique energy hours", "JSON", e))?;
+    parse_energy_hours_body(&body)
+}
+
 #[tauri::command]
 async fn fetch_mystique_bill_check() -> Result<serde_json::Value, String> {
     load_env();
@@ -1769,6 +1942,7 @@ pub fn run() {
             fetch_mystique_frequency,
             fetch_mystique_energy,
             fetch_mystique_energy_today,
+            fetch_mystique_energy_hours,
             fetch_mystique_bill_check,
             fetch_sabretooth_sentinel_d1,
             fetch_sabretooth_sentinel_d2,
@@ -1816,5 +1990,121 @@ mod energy_today_parse_tests {
     fn rejects_non_number() {
         assert_eq!(json_kwh_number(&json!("0.1")), None);
         assert_eq!(json_kwh_number(&json!(null)), None);
+    }
+}
+
+
+#[cfg(test)]
+mod energy_hours_parse_tests {
+    use super::{json_kwh_number, parse_energy_hours_body};
+    use serde_json::json;
+
+    #[test]
+    fn happy_path_and_tenth_kwh() {
+        let body = json!({
+            "tz": "Europe/Lisbon",
+            "as_of": "2026-10-10T12:00:00+01:00",
+            "today": {
+                "day": "2026-10-10",
+                "day_start": "2026-10-10T00:00:00+01:00",
+                "total": 0.1,
+                "partial": true,
+                "since": "08:00",
+                "buckets": [{
+                    "start": "2026-10-10T08:00:00+01:00",
+                    "kwh": 0.1,
+                    "wh": 100,
+                    "partial": false,
+                    "in_progress": true
+                }]
+            },
+            "yesterday": null
+        });
+        let ok = parse_energy_hours_body(&body).expect("parse");
+        assert_eq!(ok.today.buckets[0].kwh, 0.1);
+        assert!(ok.today.buckets[0].in_progress);
+    }
+
+    #[test]
+    fn clamps_negative_kwh() {
+        let body = json!({
+            "tz": "Europe/Lisbon",
+            "as_of": "2026-10-10T12:00:00+01:00",
+            "today": {
+                "day": "2026-10-10",
+                "day_start": "2026-10-10T00:00:00+01:00",
+                "total": 0.0,
+                "partial": false,
+                "since": null,
+                "buckets": [{
+                    "start": "2026-10-10T08:00:00+01:00",
+                    "kwh": -0.5,
+                    "wh": 0,
+                    "partial": false,
+                    "in_progress": true
+                }]
+            },
+            "yesterday": null
+        });
+        let ok = parse_energy_hours_body(&body).expect("parse");
+        assert_eq!(ok.today.buckets[0].kwh, 0.0);
+    }
+
+    #[test]
+    fn tolerates_malformed_yesterday() {
+        let body = json!({
+            "tz": "Europe/Lisbon",
+            "as_of": "2026-10-10T12:00:00+01:00",
+            "today": {
+                "day": "2026-10-10",
+                "day_start": "2026-10-10T00:00:00+01:00",
+                "total": 0.1,
+                "partial": false,
+                "since": null,
+                "buckets": [{
+                    "start": "2026-10-10T08:00:00+01:00",
+                    "kwh": 0.1,
+                    "wh": 100,
+                    "partial": false,
+                    "in_progress": true
+                }]
+            },
+            "yesterday": { "bogus": true }
+        });
+        let ok = parse_energy_hours_body(&body).expect("today ok");
+        assert!(ok.yesterday.is_none());
+        assert_eq!(ok.today.buckets[0].kwh, 0.1);
+    }
+
+    #[test]
+    fn rejects_infinity_and_nan_kwh() {
+        // serde_json::Number cannot hold Inf/NaN (from_f64 → None).
+        assert!(serde_json::Number::from_f64(f64::INFINITY).is_none());
+        assert!(serde_json::Number::from_f64(f64::NAN).is_none());
+        // json_kwh_number's is_finite gate rejects non-finite f64s.
+        assert!(!f64::INFINITY.is_finite());
+        assert!(!f64::NAN.is_finite());
+        assert_eq!(json_kwh_number(&json!(null)), None);
+        assert_eq!(json_kwh_number(&json!("Infinity")), None);
+        let body = json!({
+            "tz": "Europe/Lisbon",
+            "as_of": "2026-10-10T12:00:00+01:00",
+            "today": {
+                "day": "2026-10-10",
+                "day_start": "2026-10-10T00:00:00+01:00",
+                "total": 0.0,
+                "partial": false,
+                "since": null,
+                "buckets": [{
+                    "start": "2026-10-10T08:00:00+01:00",
+                    "kwh": null,
+                    "wh": 0,
+                    "partial": false,
+                    "in_progress": false
+                }]
+            },
+            "yesterday": null
+        });
+        assert!(parse_energy_hours_body(&body).is_err());
     }
 }
