@@ -909,6 +909,21 @@ async function load() {
     energyTodayEl.className = errClass(e);
     energyTodayEl.textContent = String(e);
   }
+  // v0.81 hours strip — never breaks Energy today card
+  const hoursHost = document.getElementById("energy-hours");
+  try {
+    const h = await invoke("fetch_mystique_energy_hours");
+    if (window.HoursBars && hoursHost) {
+      window.HoursBars.renderStrip(hoursHost, window.HoursBars.buildBarModel(h));
+    }
+  } catch (he) {
+    if (window.HoursBars && hoursHost) {
+      window.HoursBars.renderStrip(
+        hoursHost,
+        window.HoursBars.buildBarModel(null, { message: "hours unavailable" }),
+      );
+    }
+  }
   })());
 
   tasks.push((async () => {

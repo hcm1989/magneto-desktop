@@ -41,9 +41,13 @@ jobs:
       - run: node scripts/check-eurh.mjs
       - run: node scripts/check-billcard.mjs
       - run: node scripts/check-groups.mjs
+      - run: node scripts/check-hours.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
       - name: cargo test --locked (energy today 0.1 kWh parse)
         working-directory: src-tauri
         run: cargo test --locked energy_today_parse
+      - name: cargo test --locked (energy hours parse)
+        working-directory: src-tauri
+        run: cargo test --locked energy_hours_parse
