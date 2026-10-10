@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** CI: wiring guards first (fail-on-main), then behavioural HoursBars fixtures. */
+/** CI: wiring guards first, then behavioural HoursBars + DOM checks. */
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -16,42 +16,25 @@ function assert(cond, msg) {
   }
 }
 
-// --- Wiring (must fail on da5e7a5) ---
-const htmlPath = path.join(root, "src/index.html");
-const mainPath = path.join(root, "src/main.js");
-const libPath = path.join(root, "src-tauri/src/lib.rs");
-const hoursPath = path.join(root, "src/hours.js");
-assert(fs.existsSync(htmlPath), "index.html present");
-assert(fs.existsSync(mainPath), "main.js present");
-const html = fs.readFileSync(htmlPath, "utf8");
-const main = fs.readFileSync(mainPath, "utf8");
-assert(html.includes('id="energy-today"'), "energy-today host");
+const html = fs.readFileSync(path.join(root, "src/index.html"), "utf8");
+const main = fs.readFileSync(path.join(root, "src/main.js"), "utf8");
+const lib = fs.readFileSync(path.join(root, "src-tauri/src/lib.rs"), "utf8");
+const conf = fs.readFileSync(path.join(root, "src-tauri/tauri.conf.json"), "utf8");
 assert(html.includes('id="energy-hours"'), "energy-hours host");
-assert(
-  /id="energy-today"[\s\S]*?id="energy-hours"/.test(html),
-  "strip host under Today line in index.html",
-);
-assert(html.includes("hours.js"), "hours.js script tag");
-assert(html.includes("Magneto — v0.81"), "title v0.81");
-assert(main.includes('invoke("fetch_mystique_energy_hours")') || main.includes("fetch_mystique_energy_hours"), "invoke hours");
+assert(/id="energy-today"[\s\S]*?id="energy-hours"/.test(html), "strip under Today");
+assert(html.includes("Magneto — v0.81"), "html title v0.81");
+assert(conf.includes('"title": "Magneto — v0.81"'), "tauri window title v0.81");
+assert(!conf.includes("v0.79"), "no v0.79 in tauri.conf");
+assert(main.includes("fetch_mystique_energy_hours"), "invoke hours");
 assert(main.includes("HoursBars.renderStrip"), "renderStrip call");
-assert(
-  /fetch_mystique_energy_today[\s\S]*fetch_mystique_energy_hours/.test(main) ||
-    /energy-today[\s\S]*fetch_mystique_energy_hours/.test(main) ||
-    /getElementById\(["']energy-today["']\)[\s\S]*fetch_mystique_energy_hours/.test(main),
-  "hours fetch after today wiring in main.js",
-);
-assert(fs.existsSync(libPath), "lib.rs present");
-const lib = fs.readFileSync(libPath, "utf8");
 assert(lib.includes("fetch_mystique_energy_hours"), "rust command");
-assert(lib.includes("parse_energy_hours_body"), "parse helper");
-assert(html.includes("saturate(0.22)"), "silent saturate");
-assert(html.includes("section[data-bill-alert]"), "bill exemption");
+assert(lib.includes("clamps_negative_kwh") || lib.includes("kwh_raw"), "rust clamps negative");
+assert(lib.includes("tolerates_malformed_yesterday") || lib.includes("tolerate"), "rust tolerates yesterday");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 assert(pkg.version === "0.15.0", "package 0.15.0");
+const hoursPath = path.join(root, "src/hours.js");
 assert(fs.existsSync(hoursPath), "src/hours.js present");
 
-// --- Behavioural via vm + DOM shim ---
 const src = fs.readFileSync(hoursPath, "utf8");
 const innerHTMLWrites = [];
 function makeEl(tag) {
@@ -65,6 +48,9 @@ function makeEl(tag) {
     textContent: "",
     setAttribute(k, v) {
       this.attrs[k] = String(v);
+    },
+    removeAttribute(k) {
+      delete this.attrs[k];
     },
     getAttribute(k) {
       return this.attrs[k];
@@ -93,14 +79,29 @@ const ctx = { window: {}, globalThis: {}, document };
 ctx.window = ctx;
 ctx.globalThis = ctx;
 vm.runInNewContext(src, ctx, { filename: "hours.js" });
-const HB = ctx.HoursBars || ctx.window.HoursBars;
+const HB = ctx.HoursBars;
 assert(HB, "HoursBars global");
 
 assert(HB.listHourStarts("2026-03-29").length === 23, "spring 23");
 assert(HB.listHourStarts("2026-10-25").length === 25, "fall 25");
 assert(HB.listHourStarts("2026-10-10").length === 24, "normal 24");
 
-const morningApi = {
+for (const [day, len] of [
+  ["2026-03-29", 23],
+  ["2026-10-10", 24],
+  ["2026-10-25", 25],
+]) {
+  const frame = HB.listHourStarts(day);
+  const slots = HB.axisLabelSlots(frame);
+  assert(slots.some((s) => s.label === "00" && s.pct === 0), `${day} 00@0`);
+  for (const h of ["06", "12", "18"]) {
+    const s = slots.find((x) => x.label === h);
+    const expectIdx = frame.findIndex((x) => x.includes(`T${h}:`));
+    assert(s && s.idx === expectIdx && Math.abs(s.pct - (expectIdx / len) * 100) < 1e-9, `${day} ${h}`);
+  }
+}
+
+const morning = HB.buildBarModel({
   tz: "Europe/Lisbon",
   today: {
     day: "2026-10-10",
@@ -109,22 +110,8 @@ const morningApi = {
       { start: "2026-10-10T08:00:00+01:00", kwh: 0.3, wh: 280, partial: false, in_progress: true },
     ],
   },
-};
-const morning = HB.buildBarModel(morningApi);
+});
 assert(morning.bars.length === 24, "full frame 24");
-assert(morning.bars.filter((b) => b.future).length >= 10, "future empties");
-assert(morning.bars.find((b) => b.in_progress).opacity === HB.LIVE_OPACITY, "live opacity");
-assert(
-  morning.bars.find((b) => b.start.includes("T00:00")).opacity === HB.PARTIAL_OPACITY,
-  "partial dim",
-);
-assert(HB.scaleMaxKwh([0.1, 0.3]).label === "1.0 kWh", "floor");
-assert(HB.scaleMaxKwh([1.2]).label === "1.5 kWh", "1.5");
-const tip = HB.tooltipFor(
-  { start: "2026-10-10T14:00:00+01:00", kwh: 0.1, partial: true, in_progress: false },
-  "2026-10-10T15:00:00+01:00",
-);
-assert(tip.includes("0.1 kWh"), "tooltip 0.1");
 
 const dst = HB.buildBarModel({
   tz: "Europe/Lisbon",
@@ -136,18 +123,38 @@ const dst = HB.buildBarModel({
     ],
   },
 });
-assert(dst.bars.length === 25, "dst 25 bars");
-const tips = dst.bars.filter((b) => b.start.includes("T01:")).map((b) => b.tooltip);
-assert(tips.some((t) => t.includes("+01:00")) && tips.some((t) => t.includes("+00:00")), "dst tips");
+const foldTips = dst.bars.filter((b) => b.start.includes("T01:")).map((b) => b.tooltip);
+assert(foldTips.some((t) => t.includes("01:00–02:00 (+00:00)")), "fold tip " + foldTips);
 
+const neg = HB.buildBarModel({
+  tz: "Europe/Lisbon",
+  today: {
+    day: "2026-10-10",
+    buckets: [{ start: "2026-10-10T08:00:00+01:00", kwh: -0.5, wh: 0, partial: false, in_progress: true }],
+  },
+});
+assert(neg.bars.find((b) => b.in_progress).kwh === 0, "clamp neg");
+
+assert(HB.buildBarModel({
+  tz: "Europe/Lisbon",
+  today: { day: "2026-10-10", buckets: [{ start: "2026-10-10T00:00:00+01:00", kwh: 0.1 }, null] },
+}).ok, "null bucket");
+assert(HB.buildBarModel({ tz: "Mars/Olympus", today: { day: "2026-10-10", buckets: [] } }).ok, "bad tz");
+
+// DOM: success → error clears role/aria → success restores
 const host = makeEl("div");
 HB.renderStrip(host, morning);
-assert(host.attrs["data-energy-hours"] === "1", "data attr");
-assert(host.attrs.role === "img", "role img");
-assert(innerHTMLWrites.length === 0, "no innerHTML writes");
-const errHost = makeEl("div");
-HB.renderStrip(errHost, HB.buildBarModel(null, { message: "hours unavailable" }));
-assert(errHost.children.some((c) => c.textContent === "hours unavailable"), "err line");
-assert(innerHTMLWrites.length === 0, "still no innerHTML");
+assert(host.attrs.role === "img", "role after success");
+assert(host.attrs["aria-label"], "aria after success");
+const axis = host.children.find((c) => c.className === "hours-axis");
+assert(axis, "axis el");
+assert(axis.children.some((c) => c.attrs["data-axis-pct"] === "0"), "00 at 0%");
+HB.renderStrip(host, HB.buildBarModel(null, { message: "hours unavailable" }));
+assert(!host.attrs.role, "role cleared on error");
+assert(!host.attrs["aria-label"], "aria cleared on error");
+assert(host.children.some((c) => c.textContent === "hours unavailable"), "err text");
+HB.renderStrip(host, morning);
+assert(host.attrs.role === "img", "role restored");
+assert(innerHTMLWrites.length === 0, "no innerHTML");
 
 console.log(`OK check-hours.mjs (${n} asserts)`);

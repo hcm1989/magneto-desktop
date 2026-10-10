@@ -1065,10 +1065,12 @@ fn parse_hours_day(v: &serde_json::Value, label: &str) -> Result<EnergyHoursDay,
             .and_then(|x| x.as_str())
             .ok_or_else(|| format!("invalid mystique energy hours {label} bucket"))?
             .to_string();
-        let kwh = item
+        let kwh_raw = item
             .get("kwh")
             .and_then(json_kwh_number)
             .ok_or_else(|| format!("invalid mystique energy hours {label} kwh"))?;
+        // Clamp negatives at the boundary (display strip never shows < 0).
+        let kwh = if kwh_raw < 0.0 { 0.0 } else { kwh_raw };
         let wh = item
             .get("wh")
             .and_then(|x| x.as_i64().or_else(|| x.as_f64().filter(|f| f.is_finite()).map(|f| f.round() as i64)))
@@ -1118,9 +1120,13 @@ pub fn parse_energy_hours_body(body: &serde_json::Value) -> Result<EnergyHoursOk
         .get("today")
         .ok_or_else(|| "invalid mystique energy hours payload".to_string())?;
     let today = parse_hours_day(today_v, "today")?;
+    // Strip ignores yesterday; tolerate malformed yesterday without failing today.
     let yesterday = match body.get("yesterday") {
         None | Some(serde_json::Value::Null) => None,
-        Some(y) => Some(parse_hours_day(y, "yesterday")?),
+        Some(y) => match parse_hours_day(y, "yesterday") {
+            Ok(d) => Some(d),
+            Err(_) => None,
+        },
     };
     Ok(EnergyHoursOk {
         tz,
@@ -2017,6 +2023,57 @@ mod energy_hours_parse_tests {
         let ok = parse_energy_hours_body(&body).expect("parse");
         assert_eq!(ok.today.buckets[0].kwh, 0.1);
         assert!(ok.today.buckets[0].in_progress);
+    }
+
+    #[test]
+    fn clamps_negative_kwh() {
+        let body = json!({
+            "tz": "Europe/Lisbon",
+            "as_of": "2026-10-10T12:00:00+01:00",
+            "today": {
+                "day": "2026-10-10",
+                "day_start": "2026-10-10T00:00:00+01:00",
+                "total": 0.0,
+                "partial": false,
+                "since": null,
+                "buckets": [{
+                    "start": "2026-10-10T08:00:00+01:00",
+                    "kwh": -0.5,
+                    "wh": 0,
+                    "partial": false,
+                    "in_progress": true
+                }]
+            },
+            "yesterday": null
+        });
+        let ok = parse_energy_hours_body(&body).expect("parse");
+        assert_eq!(ok.today.buckets[0].kwh, 0.0);
+    }
+
+    #[test]
+    fn tolerates_malformed_yesterday() {
+        let body = json!({
+            "tz": "Europe/Lisbon",
+            "as_of": "2026-10-10T12:00:00+01:00",
+            "today": {
+                "day": "2026-10-10",
+                "day_start": "2026-10-10T00:00:00+01:00",
+                "total": 0.1,
+                "partial": false,
+                "since": null,
+                "buckets": [{
+                    "start": "2026-10-10T08:00:00+01:00",
+                    "kwh": 0.1,
+                    "wh": 100,
+                    "partial": false,
+                    "in_progress": true
+                }]
+            },
+            "yesterday": { "bogus": true }
+        });
+        let ok = parse_energy_hours_body(&body).expect("today ok");
+        assert!(ok.yesterday.is_none());
+        assert_eq!(ok.today.buckets[0].kwh, 0.1);
     }
 
     #[test]

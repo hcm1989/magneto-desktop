@@ -59,6 +59,17 @@
     return out;
   }
 
+  function resolveTz(tz) {
+    if (typeof tz !== "string" || !tz) return TZ;
+    if (tz === TZ) return TZ;
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(new Date());
+      return tz;
+    } catch (e) {
+      return TZ;
+    }
+  }
+
   function scaleMaxKwh(kwhList) {
     var raw = 0;
     for (var i = 0; i < kwhList.length; i++) {
@@ -75,15 +86,45 @@
     return m ? m[1] : "";
   }
 
+  function axisLabelSlots(frame) {
+    var n = frame.length || 1;
+    var wanted = ["00", "06", "12", "18"];
+    var out = [];
+    for (var w = 0; w < wanted.length; w++) {
+      var h = wanted[w];
+      var idx = -1;
+      for (var i = 0; i < frame.length; i++) {
+        if (frame[i].indexOf("T" + h + ":") !== -1) {
+          idx = i;
+          break;
+        }
+      }
+      if (idx >= 0) out.push({ label: h, idx: idx, pct: (idx / n) * 100 });
+    }
+    return out;
+  }
+
   function tooltipFor(bar, nextStart) {
     var hh = hourLabelHH(bar.start);
-    var end = nextStart ? hourLabelHH(nextStart) : String((parseInt(hh, 10) + 1) % 24).padStart(2, "0");
+    var end = "??";
     var offM = String(bar.start).match(/([+-]\d{2}:\d{2})$/);
     var off = offM ? offM[1] : "";
+    if (nextStart) {
+      end = hourLabelHH(nextStart);
+      var nextOffM = String(nextStart).match(/([+-]\d{2}:\d{2})$/);
+      var nextOff = nextOffM ? nextOffM[1] : "";
+      if (end === hh && nextOff) {
+        end = String((parseInt(end, 10) + 1) % 24).padStart(2, "0");
+        off = nextOff;
+      }
+    } else {
+      end = String((parseInt(hh, 10) + 1) % 24).padStart(2, "0");
+    }
     var t = hh + ":00–" + end + ":00";
     if (off) t += " (" + off + ")";
-    var kShow =
-      typeof bar.kwh === "number" && isFinite(bar.kwh) ? Number(bar.kwh).toFixed(1) : "0.0";
+    var kRaw =
+      typeof bar.kwh === "number" && isFinite(bar.kwh) ? Math.max(0, bar.kwh) : 0;
+    var kShow = Number(kRaw).toFixed(1);
     var s = t + " · " + kShow + " kWh";
     if (bar.in_progress) s += " · in progress";
     else if (bar.partial) s += " · partial";
@@ -91,28 +132,41 @@
     return s;
   }
 
+  function errModel(message) {
+    return {
+      ok: false,
+      errorLine: message || "hours unavailable",
+      bars: [],
+      maxY: SCALE_FLOOR,
+      maxLabel: SCALE_FLOOR.toFixed(1) + " kWh",
+      day: null,
+      axisLabels: [
+        { label: "00", idx: 0, pct: 0 },
+        { label: "06", idx: 6, pct: 25 },
+        { label: "12", idx: 12, pct: 50 },
+        { label: "18", idx: 18, pct: 75 },
+      ],
+      ariaLabel: "Hourly energy unavailable",
+      textAlt: "Hourly energy unavailable.",
+    };
+  }
+
   function buildBarModel(api, err) {
-    if (err) {
-      return {
-        ok: false,
-        errorLine: err.message || "hours unavailable",
-        bars: [],
-        maxY: SCALE_FLOOR,
-        maxLabel: SCALE_FLOOR.toFixed(1) + " kWh",
-        day: null,
-        axisLabels: ["00", "06", "12", "18"],
-        ariaLabel: "Hourly energy unavailable",
-        textAlt: "Hourly energy unavailable.",
-      };
+    try {
+      return buildBarModelInner(api, err);
+    } catch (e) {
+      return errModel("hours unavailable");
     }
+  }
+
+  function buildBarModelInner(api, err) {
+    if (err) return errModel(err.message || "hours unavailable");
     if (!api || typeof api !== "object" || !api.today || !Array.isArray(api.today.buckets)) {
-      return buildBarModel(null, { message: "hours unavailable" });
+      return errModel("hours unavailable");
     }
     var day = String(api.today.day || "");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-      return buildBarModel(null, { message: "hours unavailable" });
-    }
-    var tz = typeof api.tz === "string" ? api.tz : TZ;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return errModel("hours unavailable");
+    var tz = resolveTz(typeof api.tz === "string" ? api.tz : TZ);
     var frame = listHourStarts(day, tz);
     var by = {};
     for (var i = 0; i < api.today.buckets.length; i++) {
@@ -121,12 +175,17 @@
     }
     var curStart = null;
     for (var j = 0; j < api.today.buckets.length; j++) {
-      if (api.today.buckets[j] && api.today.buckets[j].in_progress) {
-        curStart = api.today.buckets[j].start;
-      }
+      var bj = api.today.buckets[j];
+      if (bj && bj.in_progress && typeof bj.start === "string") curStart = bj.start;
     }
-    if (!curStart && api.today.buckets.length) {
-      curStart = api.today.buckets[api.today.buckets.length - 1].start;
+    if (!curStart) {
+      for (var r = api.today.buckets.length - 1; r >= 0; r--) {
+        var br = api.today.buckets[r];
+        if (br && typeof br.start === "string") {
+          curStart = br.start;
+          break;
+        }
+      }
     }
     var curIdx = curStart ? frame.indexOf(curStart) : -1;
     var bars = [];
@@ -149,6 +208,7 @@
         continue;
       }
       var kwh = typeof src.kwh === "number" && isFinite(src.kwh) ? src.kwh : 0;
+      if (kwh < 0) kwh = 0;
       var inProg = !!src.in_progress;
       var partial = !!src.partial && !inProg;
       bars.push({
@@ -163,13 +223,28 @@
         heightPct: 0,
       });
     }
-    var sc = scaleMaxKwh(bars.map(function (b) { return b.kwh; }));
+    var sc = scaleMaxKwh(
+      bars.map(function (x) {
+        return x.kwh;
+      }),
+    );
     for (var m = 0; m < bars.length; m++) {
       bars[m].heightPct = sc.maxY > 0 ? Math.min(100, (bars[m].kwh / sc.maxY) * 100) : 0;
       bars[m].tooltip = tooltipFor(bars[m], frame[m + 1]);
     }
-    var topped = bars.filter(function (b) { return b.kwh > 0; }).sort(function (a, b) { return b.kwh - a.kwh; }).slice(0, 3);
-    var peaks = topped.map(function (b) { return hourLabelHH(b.start) + ":00 " + Number(b.kwh).toFixed(1) + " kWh"; }).join(", ");
+    var topped = bars
+      .filter(function (x) {
+        return x.kwh > 0;
+      })
+      .sort(function (a, b) {
+        return b.kwh - a.kwh;
+      })
+      .slice(0, 3);
+    var peaks = topped
+      .map(function (x) {
+        return hourLabelHH(x.start) + ":00 " + Number(x.kwh).toFixed(1) + " kWh";
+      })
+      .join(", ");
     return {
       ok: true,
       errorLine: null,
@@ -177,10 +252,16 @@
       maxY: sc.maxY,
       maxLabel: sc.label,
       day: day,
-      axisLabels: ["00", "06", "12", "18"],
+      axisLabels: axisLabelSlots(frame),
       ariaLabel: "Today hourly energy, max " + sc.label + (peaks ? ", peaks " + peaks : ""),
       textAlt: topped.length
-        ? "Top hours: " + topped.map(function (b) { return hourLabelHH(b.start) + ":00 " + Number(b.kwh).toFixed(1) + " kWh"; }).join("; ") + "."
+        ? "Top hours: " +
+          topped
+            .map(function (x) {
+              return hourLabelHH(x.start) + ":00 " + Number(x.kwh).toFixed(1) + " kWh";
+            })
+            .join("; ") +
+          "."
         : "No hourly energy yet.",
     };
   }
@@ -191,14 +272,16 @@
     host.replaceChildren();
     host.setAttribute("data-energy-hours", "1");
     host.className = "energy-hours";
-    if (!model.ok) {
+    if (!model || !model.ok) {
+      host.removeAttribute("role");
+      host.removeAttribute("aria-label");
       var p = document.createElement("p");
       p.className = "hours-err";
       p.style.margin = "8px 0 0";
       p.style.fontSize = "0.8rem";
       p.style.opacity = "0.55";
       p.style.color = "#9ca3af";
-      p.textContent = model.errorLine || "hours unavailable";
+      p.textContent = (model && model.errorLine) || "hours unavailable";
       host.appendChild(p);
       return;
     }
@@ -254,16 +337,24 @@
     host.appendChild(track);
 
     var axis = document.createElement("div");
-    axis.style.display = "flex";
-    axis.style.justifyContent = "space-between";
+    axis.className = "hours-axis";
+    axis.style.position = "relative";
+    axis.style.height = "1.1em";
     axis.style.marginTop = "4px";
     axis.style.fontSize = "0.7rem";
     axis.style.opacity = "0.45";
     axis.style.fontVariantNumeric = "tabular-nums";
-    var labels = model.axisLabels || ["00", "06", "12", "18"];
+    var labels = model.axisLabels || [];
     for (var a = 0; a < labels.length; a++) {
+      var item = labels[a];
+      var lab = typeof item === "string" ? item : item.label;
+      var pct = typeof item === "string" ? 0 : item.pct;
       var sp = document.createElement("span");
-      sp.textContent = labels[a];
+      sp.textContent = lab;
+      sp.style.position = "absolute";
+      sp.style.left = pct + "%";
+      sp.setAttribute("data-axis-pct", String(pct));
+      sp.setAttribute("data-axis-label", lab);
       axis.appendChild(sp);
     }
     host.appendChild(axis);
@@ -283,9 +374,13 @@
     TZ: TZ,
     PARTIAL_OPACITY: PARTIAL_OPACITY,
     LIVE_OPACITY: LIVE_OPACITY,
+    EMPTY_OPACITY: EMPTY_OPACITY,
     SCALE_FLOOR: SCALE_FLOOR,
+    SCALE_STEP: SCALE_STEP,
     listHourStarts: listHourStarts,
+    resolveTz: resolveTz,
     scaleMaxKwh: scaleMaxKwh,
+    axisLabelSlots: axisLabelSlots,
     tooltipFor: tooltipFor,
     buildBarModel: buildBarModel,
     renderStrip: renderStrip,
