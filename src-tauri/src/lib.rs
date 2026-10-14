@@ -1173,6 +1173,130 @@ async fn fetch_mystique_energy_hours() -> Result<EnergyHoursOk, String> {
     parse_energy_hours_body(&body)
 }
 
+
+#[derive(Serialize)]
+pub struct IngestHealthOk {
+    pub boot_t: f64,
+    pub uptime_s: f64,
+    pub fine_seen: bool,
+    pub nonfinite_rejects: serde_json::Map<String, serde_json::Value>,
+    pub coarse_hold_messages: i64,
+    pub coarse_hold_episodes: i64,
+    pub coarse_hold_last_t: Option<f64>,
+    pub rebaseline_count: i64,
+    pub live_age_energy_wh: Option<f64>,
+    /// Original body for the UI line (numbers already validated via as_f64).
+    pub raw: serde_json::Value,
+}
+
+fn json_finite_f64(v: &serde_json::Value) -> Option<f64> {
+    // serde_json exposes JSON numbers (int or float) via as_f64()
+    v.as_f64().filter(|x| x.is_finite())
+}
+
+/// Parse GET /telemetry/mystique/ingest — every number via as_f64().
+pub fn parse_ingest_health_body(body: &serde_json::Value) -> Result<IngestHealthOk, String> {
+    let boot_t = body
+        .get("boot_t")
+        .and_then(json_finite_f64)
+        .ok_or_else(|| "invalid ingest boot_t".to_string())?;
+    let uptime_s = body
+        .get("uptime_s")
+        .and_then(json_finite_f64)
+        .ok_or_else(|| "invalid ingest uptime_s".to_string())?;
+    let fine_seen = body
+        .get("fine_seen")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+
+    let rejects_v = body
+        .get("nonfinite_rejects")
+        .and_then(|v| v.as_object())
+        .ok_or_else(|| "invalid ingest nonfinite_rejects".to_string())?;
+    let mut nonfinite_rejects = serde_json::Map::new();
+    for (k, v) in rejects_v {
+        let n = json_finite_f64(v).ok_or_else(|| format!("invalid ingest reject {k}"))?;
+        nonfinite_rejects.insert(k.clone(), serde_json::json!(n));
+    }
+
+    let coarse = body
+        .get("coarse_hold")
+        .and_then(|v| v.as_object())
+        .ok_or_else(|| "invalid ingest coarse_hold".to_string())?;
+    let coarse_hold_messages = coarse
+        .get("messages")
+        .and_then(json_finite_f64)
+        .map(|n| n as i64)
+        .ok_or_else(|| "invalid ingest coarse_hold.messages".to_string())?;
+    let coarse_hold_episodes = coarse
+        .get("episodes")
+        .and_then(json_finite_f64)
+        .map(|n| n as i64)
+        .ok_or_else(|| "invalid ingest coarse_hold.episodes".to_string())?;
+    let coarse_hold_last_t = coarse.get("last_t").and_then(json_finite_f64);
+
+    let reb = body
+        .get("rebaseline")
+        .and_then(|v| v.as_object())
+        .ok_or_else(|| "invalid ingest rebaseline".to_string())?;
+    let rebaseline_count = reb
+        .get("count")
+        .and_then(json_finite_f64)
+        .map(|n| n as i64)
+        .ok_or_else(|| "invalid ingest rebaseline.count".to_string())?;
+
+    let ages = body
+        .get("live_age_s")
+        .and_then(|v| v.as_object())
+        .ok_or_else(|| "invalid ingest live_age_s".to_string())?;
+    let live_age_energy_wh = ages.get("energy_wh").and_then(|v| {
+        if v.is_null() {
+            None
+        } else {
+            json_finite_f64(v)
+        }
+    });
+
+    Ok(IngestHealthOk {
+        boot_t,
+        uptime_s,
+        fine_seen,
+        nonfinite_rejects,
+        coarse_hold_messages,
+        coarse_hold_episodes,
+        coarse_hold_last_t,
+        rebaseline_count,
+        live_age_energy_wh,
+        raw: body.clone(),
+    })
+}
+
+#[tauri::command]
+async fn fetch_mystique_ingest() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = token()?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}/telemetry/mystique/ingest"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("mystique ingest", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("mystique ingest HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("mystique ingest", "JSON", e))?;
+    let parsed = parse_ingest_health_body(&body)?;
+    Ok(parsed.raw)
+}
+
 #[tauri::command]
 async fn fetch_mystique_bill_check() -> Result<serde_json::Value, String> {
     load_env();
@@ -1943,6 +2067,7 @@ pub fn run() {
             fetch_mystique_energy,
             fetch_mystique_energy_today,
             fetch_mystique_energy_hours,
+            fetch_mystique_ingest,
             fetch_mystique_bill_check,
             fetch_sabretooth_sentinel_d1,
             fetch_sabretooth_sentinel_d2,
@@ -2108,3 +2233,72 @@ mod energy_hours_parse_tests {
         assert!(parse_energy_hours_body(&body).is_err());
     }
 }
+
+#[cfg(test)]
+mod ingest_health_parse_tests {
+    use super::parse_ingest_health_body;
+    use serde_json::json;
+
+    #[test]
+    fn happy_path_as_f64_int_and_float() {
+        let body = json!({
+            "boot_t": 1700000000,
+            "uptime_s": 3661.5,
+            "fine_seen": true,
+            "nonfinite_rejects": {
+                "power_w": 0,
+                "voltage_v": 1,
+                "current_a": 0,
+                "frequency_hz": 0,
+                "energy_wh": 0,
+                "dht_temperature_c": 0,
+                "dht_humidity_pct": 0
+            },
+            "last_absorb": null,
+            "coarse_hold": { "messages": 5, "episodes": 1, "last_t": 1700000100.0 },
+            "rebaseline": { "count": 0, "last": null },
+            "live_age_s": {
+                "power_w": 1.0,
+                "voltage_v": 1.0,
+                "current_a": 1.0,
+                "frequency_hz": 1.0,
+                "energy_wh": 3,
+                "dht": null
+            }
+        });
+        let ok = parse_ingest_health_body(&body).expect("parse");
+        assert_eq!(ok.uptime_s, 3661.5);
+        assert_eq!(ok.coarse_hold_episodes, 1);
+        assert_eq!(ok.live_age_energy_wh, Some(3.0));
+        assert_eq!(ok.nonfinite_rejects.get("voltage_v").and_then(|v| v.as_f64()), Some(1.0));
+    }
+
+    #[test]
+    fn rejects_non_finite_uptime() {
+        let body = json!({
+            "boot_t": 1.0,
+            "uptime_s": null,
+            "fine_seen": false,
+            "nonfinite_rejects": {},
+            "coarse_hold": { "messages": 0, "episodes": 0, "last_t": null },
+            "rebaseline": { "count": 0, "last": null },
+            "live_age_s": { "energy_wh": null }
+        });
+        assert!(parse_ingest_health_body(&body).is_err());
+    }
+
+    #[test]
+    fn rejects_nan_reject_count() {
+        let body = json!({
+            "boot_t": 1.0,
+            "uptime_s": 1.0,
+            "fine_seen": false,
+            "nonfinite_rejects": { "power_w": "nan" },
+            "coarse_hold": { "messages": 0, "episodes": 0, "last_t": null },
+            "rebaseline": { "count": 0, "last": null },
+            "live_age_s": { "energy_wh": null }
+        });
+        assert!(parse_ingest_health_body(&body).is_err());
+    }
+}
+
