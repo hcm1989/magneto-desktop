@@ -28,10 +28,10 @@ const read = (p) => (fs.existsSync(path.join(root, p)) ? fs.readFileSync(path.jo
 const html = read("src/index.html");
 const main = read("src/main.js");
 const lib = read("src-tauri/src/lib.rs");
-assert(/id="energy-days"><\/div>\s*<p id="offline-banner" hidden><\/p>\s*<p id="ingest-health">/.test(html), "banner host directly above the ingest line");
+assert(/id="energy-days"><\/div>\s*<p id="ingest-health">/.test(html) && (html.match(/id="offline-banner"/g) || []).length === 1, "v0.88: in-card spot removed (ingest line alone), one banner host");
 assert(/<script src="ingest\.js"><\/script>\s*<script src="offline\.js"><\/script>\s*<script src="main\.js">/.test(html), "offline.js loaded before main.js");
-assert(html.includes("main.silent-cockpit #cockpit-cards .mg-grid > section[data-offline-alert] { filter: none; }"), "silent mode does not grey the banner");
-assert(html.includes("<title>Magneto — v0.87</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v0.87"'), "titles v0.87");
+assert(!html.includes("data-offline-alert"), "v0.88: card-level silent opt-out removed");
+assert(html.includes("<title>Magneto — v0.88</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v0.88"'), "titles v0.88");
 assert(/async fn fetch_offline_status\(\)/.test(lib) && /fetch_mystique_ingest,\s*fetch_offline_status,/.test(lib), "Tauri command fetch_offline_status registered");
 const rs = lib.slice(lib.indexOf("pub fn parse_offline_status"), lib.indexOf("async fn fetch_offline_status"));
 assert(rs.includes(".as_f64()") && rs.includes("is_finite()"), "Rust ages via as_f64 + finite check");
@@ -105,7 +105,7 @@ if (offSrc) {
     assert(host.children.filter((c) => c.style.color === "#f0d78c").map((c) => c.textContent).join("|") === "offline 5 min|offline 5 min", "only offline text amber");
     assert(host.children.every((c) => c.style.color === "#f0d78c" || c.style.color === "#9ca3af"), "never red in DOM");
     renderOfflineLine(host, buildOfflineLine(run([ok(ages(5))])));
-    assert(host.hidden && host.children.length === 0 && !host.hasAttribute("data-offline-banner"), "hidden while online");
+    assert(!host.hidden && host.children.length === 0 && host.getAttribute("data-empty") === "1" && host.style.height === "0", "v0.88: empty (not hidden) and zero height while online");
     assert(htmlWrites.length === 0, "no innerHTML writes");
   }
 }
@@ -154,15 +154,15 @@ await h.advance(30_000);
 assert(!banner.text.includes("offline") && h.mystiqueGroup.open === false, "main.js: 1 bad poll → no banner, group untouched");
 await h.advance(30_000);
 assert(banner.text === "Mystique offline 4 min", `main.js: banner after 2 bad polls (got '${banner.text}')`);
-assert(h.section.getAttribute("data-offline-alert") === "1", "main.js: card opts out of silent filter");
-assert(h.mystiqueGroup.open === true, "main.js: raise opens the Mystique group (collapse never hides it)");
+assert(h.section.getAttribute("data-offline-alert") === null, "v0.88 main.js: no card-level data-offline-alert");
+assert(h.mystiqueGroup.open === false, "v0.88 main.js: raise does NOT open the collapsed Mystique group");
 live.fail = true;
 await h.advance(30_000);
 assert(banner.text === "Mystique offline 4 min · status unavailable", "main.js: 401 → frozen + 'status unavailable'");
 live.fail = false;
 live.a = 30;
 await h.advance(30_000);
-assert(banner.hidden && banner.text === "" && h.section.getAttribute("data-offline-alert") === null, "main.js: clears on one fresh poll");
+assert(!banner.hidden && banner.text === "" && banner.getAttribute("data-empty") === "1", "main.js: clears on one fresh poll (empty, still mounted)");
 assert(h.htmlWrites.length === 0, "main.js run: no innerHTML writes into banner/strip DOM");
 
 if (fails.length) {

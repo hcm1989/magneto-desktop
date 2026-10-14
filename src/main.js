@@ -1394,7 +1394,6 @@ function scheduleEnergyDays() {
 let offlineTimer;
 let offlineApplyGate = null;
 let offlineState = null;
-let offlineShown = false;
 async function loadOffline() {
   const host = document.getElementById("offline-banner");
   if (!host || !window.OfflineBanner) return;
@@ -1415,21 +1414,6 @@ async function loadOffline() {
   offlineState = OB.stepOffline(offlineState, input);
   const line = OB.buildOfflineLine(offlineState);
   OB.renderOfflineLine(host, line);
-  // Rising edge: open the Mystique group (no scroll) so silent/collapse never hides the banner.
-  if (line.visible && !offlineShown) {
-    pinnedOpen.add("Mystique");
-    const g = document.querySelector('.mg-group[aria-label="Mystique"]');
-    if (g) {
-      g.open = true;
-      lastDesired.set("Mystique", true);
-    }
-  }
-  offlineShown = line.visible;
-  const sec = host.closest("section");
-  if (sec) {
-    if (line.visible) sec.setAttribute("data-offline-alert", "1");
-    else sec.removeAttribute("data-offline-alert");
-  }
 }
 
 function scheduleOffline() {

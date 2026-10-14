@@ -116,20 +116,34 @@
     return { tokens: tokens, visible: tokens.length > 0, text: text };
   }
 
-  /** Render one muted line; only "offline N min" is amber. Empty + hidden while all online. */
+  /**
+   * v0.88: render into the always-mounted live region (role=status, aria-live=polite).
+   * Empty → ZERO space (height/margin/padding 0). Identical text → no DOM write (no re-announce).
+   * Only "offline N min" is amber. textContent / createElement only.
+   */
   function renderOfflineLine(host, line) {
-    if (!host) return;
+    if (!host) return false;
+    var visible = !!(line && line.visible);
+    var text = visible ? line.text : "";
+    if (host.__offlineText === text) return false;
+    host.__offlineText = text;
     host.replaceChildren();
-    host.style.margin = "8px 0 0";
+    host.setAttribute("data-offline-banner", "1");
     host.style.fontSize = "0.8rem";
     host.style.fontVariantNumeric = "tabular-nums";
-    if (!line || !line.visible) {
-      host.removeAttribute("data-offline-banner");
-      host.hidden = true;
-      return;
+    host.style.padding = "0";
+    host.style.border = "0";
+    if (!visible) {
+      host.setAttribute("data-empty", "1");
+      host.style.margin = "0";
+      host.style.height = "0";
+      host.style.overflow = "hidden";
+      return true;
     }
-    host.hidden = false;
-    host.setAttribute("data-offline-banner", "1");
+    host.removeAttribute("data-empty");
+    host.style.margin = "-0.25rem 0 0.75rem";
+    host.style.height = "";
+    host.style.overflow = "";
     for (var i = 0; i < line.tokens.length; i++) {
       var t = line.tokens[i];
       var span = document.createElement("span");
@@ -138,6 +152,7 @@
       span.style.opacity = t.amber ? "1" : "0.55";
       host.appendChild(span);
     }
+    return true;
   }
 
   global.OfflineBanner = {

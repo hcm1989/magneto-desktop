@@ -50,7 +50,7 @@ export function makeEl(tag, log) {
     getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
     hasAttribute(k) { return k in this.attrs; },
     appendChild(c) { c.parent = this; this.children.push(c); return c; },
-    replaceChildren(...nodes) { this.children = nodes.slice(); this.textContent = ""; },
+    replaceChildren(...nodes) { this.writes = (this.writes || 0) + 1; this.children = nodes.slice(); this.textContent = ""; },
     closest(sel) {
       let p = this.parent;
       while (p) { if (p.tagName.toLowerCase() === sel) return p; p = p.parent; }
@@ -82,10 +82,27 @@ export async function loadRealMain(root, opts = {}) {
   const listeners = { window: {}, document: {} };
   const on = (bag) => (t, f) => { (bag[t] ||= []).push(f); };
   const els = {};
+  // Hosts follow the REAL index.html: initial attributes/inline style are parsed from the tag, and
+  // a host written before id="cockpit-cards" hangs off <main>, otherwise off the Mystique section.
+  const mainEl = makeEl("main", htmlWrites);
   const section = makeEl("section", htmlWrites);
+  const iCards = html.indexOf('id="cockpit-cards"');
   for (const id of ["offline-banner", "ingest-health", "energy-days"]) {
-    els[id] = makeEl(id === "energy-days" ? "div" : "p", htmlWrites);
-    section.appendChild(els[id]);
+    const m = html.match(new RegExp('<(p|div) id="' + id + '"([^>]*)>'));
+    const el = makeEl(m ? m[1] : "p", htmlWrites);
+    if (m) {
+      for (const a of m[2].matchAll(/([\w-]+)(?:="([^"]*)")?/g)) {
+        if (a[1] === "style") {
+          for (const decl of (a[2] || "").split(";")) {
+            const [k, v] = decl.split(":").map((x) => x && x.trim());
+            if (k) el.style[k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
+          }
+        } else if (a[1] === "hidden") el.hidden = true;
+        else el.attrs[a[1]] = a[2] ?? "";
+      }
+    }
+    els[id] = el;
+    (m && html.indexOf(m[0]) < iCards ? mainEl : section).appendChild(el);
   }
   const mystiqueGroup = { open: false, querySelector: () => null, addEventListener() {}, scrollIntoView() {} };
   const refreshBtn = makeEl("button", htmlWrites);
@@ -155,7 +172,9 @@ export async function loadRealMain(root, opts = {}) {
     ctx,
     els,
     section,
+    mainEl,
     mystiqueGroup,
+    html,
     calls,
     htmlWrites,
     scripts,
