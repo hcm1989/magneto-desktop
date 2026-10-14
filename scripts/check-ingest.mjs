@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** CI: v0.83 ingest health — wiring + DOM + floor/uptime/gate. */
+/** CI: v0.83 ingest health — wiring + DOM + floor/uptime/gate (restored coverage). */
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -24,6 +24,8 @@ const conf = fs.readFileSync(path.join(root, "src-tauri/tauri.conf.json"), "utf8
 assert(html.includes('id="ingest-health"'), "ingest-health host");
 assert(/id="energy-hours"[\s\S]*?id="ingest-health"/.test(html), "line under hours");
 assert(html.includes("Magneto — v0.83"), "html title v0.83");
+assert(!html.includes("Magneto — v0.81"), "no v0.81 html title");
+assert(!conf.includes("v0.81"), "no v0.81 in tauri.conf");
 assert(conf.includes('"title": "Magneto — v0.83"'), "tauri title v0.83");
 assert(html.includes("ingest.js"), "ingest.js script");
 assert(main.includes("fetch_mystique_ingest"), "invoke ingest");
@@ -31,15 +33,44 @@ assert(main.includes("loadIngestHealth"), "loadIngestHealth");
 assert(main.includes("createApplyGate"), "main uses apply gate");
 assert(main.includes("isCurrent"), "main ignores stale via isCurrent");
 assert(main.includes("scheduleIngestHealth"), "30s schedule");
+
+// Refresh-click, visibility, and DOMContentLoaded each chain load → schedule
+assert(
+  /addEventListener\("visibilitychange"[\s\S]*?loadIngestHealth\(\)\.then\(scheduleIngestHealth\)/.test(
+    main,
+  ),
+  "visibilitychange wires loadIngestHealth.then(scheduleIngestHealth)",
+);
+assert(
+  /getElementById\("refresh"\)[\s\S]*?loadIngestHealth\(\)\.then\(scheduleIngestHealth\)/.test(
+    main,
+  ),
+  "Refresh click wires loadIngestHealth.then(scheduleIngestHealth)",
+);
+assert(
+  /addEventListener\("DOMContentLoaded"[\s\S]*?loadIngestHealth\(\)\.then\(scheduleIngestHealth\)/.test(
+    main,
+  ),
+  "DOMContentLoaded wires loadIngestHealth.then(scheduleIngestHealth)",
+);
+{
+  const wires = [...main.matchAll(/loadIngestHealth\(\)\.then\(scheduleIngestHealth\)/g)];
+  assert(wires.length >= 3, "≥3 loadIngestHealth().then(scheduleIngestHealth) call sites");
+}
+
 assert(lib.includes("fetch_mystique_ingest"), "rust command");
 assert(lib.includes("parse_ingest_health_body"), "rust parse");
+assert(lib.includes("as_f64()"), "uses as_f64");
+assert(lib.includes("ingest_health_parse_tests"), "cargo tests module");
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 assert(pkg.version === "0.15.0", "package 0.15.0");
 
 const src = fs.readFileSync(path.join(root, "src/ingest.js"), "utf8");
 assert(!/innerHTML\s*=/.test(src), "ingest.js never assigns innerHTML");
+assert(!/insertAdjacentHTML/.test(src), "ingest.js never uses insertAdjacentHTML");
 
+const htmlWrites = [];
 function makeEl(tag) {
   const el = {
     tagName: String(tag).toUpperCase(),
@@ -58,10 +89,25 @@ function makeEl(tag) {
     replaceChildren(...nodes) {
       this.children = nodes.slice();
     },
+    insertAdjacentHTML() {
+      htmlWrites.push("insertAdjacentHTML");
+    },
   };
+  Object.defineProperty(el, "innerHTML", {
+    get() {
+      return this._ih || "";
+    },
+    set(v) {
+      htmlWrites.push(String(v));
+      this._ih = String(v);
+    },
+  });
   Object.defineProperty(el, "textContent", {
     get() {
-      return this._tc || "";
+      if (this._tc) return this._tc;
+      return this.children
+        .map((c) => c.textContent || c.text || c._tc || "")
+        .join("");
     },
     set(v) {
       this._tc = String(v);
@@ -101,6 +147,16 @@ assert(
   "plain " + model.plain,
 );
 
+const stale = IH.buildIngestLine({
+  uptime_s: 10,
+  nonfinite_rejects: {},
+  coarse_hold: { episodes: 0 },
+  rebaseline: { count: 0 },
+  live_age_s: { energy_wh: 45 },
+});
+assert(stale.tokens[0].amber, "stale amber");
+assert(stale.tokens[0].text === "live 45 s", "stale live 45 s text");
+
 const gate = IH.createApplyGate();
 const a = gate.start();
 const b = gate.start();
@@ -109,6 +165,16 @@ assert(!gate.isCurrent(a) && gate.isCurrent(b), "stale gate");
 const host = makeEl("p");
 IH.renderIngestLine(host, model);
 assert(host.attrs["data-ingest-health"] === "1", "marker");
+assert(htmlWrites.length === 0, "no innerHTML/insertAdjacentHTML writes");
 assert(host.children.length >= 5, "token spans");
+
+// Rendering unavailable clears the previous line
+IH.renderIngestLine(host, IH.buildIngestLine(null, { unavailable: true }));
+assert(
+  host.textContent === "health unavailable" || host._tc === "health unavailable",
+  "unavailable text",
+);
+assert(host.children.length === 0, "unavailable clears previous token children");
+assert(htmlWrites.length === 0, "unavailable path still no HTML injection");
 
 console.log(`ok ${n} checks`);

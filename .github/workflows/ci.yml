@@ -54,4 +54,7 @@ jobs:
         run: cargo test --locked energy_hours_parse
       - name: cargo test --locked (ingest health parse)
         working-directory: src-tauri
-        run: cargo test --locked ingest_health_parse
+        run: |
+          out=$(cargo test --locked ingest_health_parse 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in ingest_health_parse"; exit 1; }
