@@ -8,13 +8,20 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, "..");
 let n = 0;
+const fails = [];
 function assert(cond, msg) {
   n++;
   if (!cond) {
+    fails.push(msg);
     console.error("FAIL:", msg);
-    process.exit(1);
   }
 }
+process.on("beforeExit", () => {
+  if (fails.length) {
+    console.error(`check-days: ${fails.length} of ${n} asserts FAILED`);
+    process.exit(1);
+  }
+});
 
 const html = fs.readFileSync(path.join(root, "src/index.html"), "utf8");
 const main = fs.readFileSync(path.join(root, "src/main.js"), "utf8");
@@ -27,8 +34,8 @@ assert(
   "days after hours before ingest",
 );
 assert(html.includes("days.js"), "days.js script");
-assert(html.includes("Magneto — v0.86"), "html title v0.86");
-assert(conf.includes('"title": "Magneto — v0.86"'), "tauri window title v0.86");
+assert(html.includes("Magneto — v0.87"), "html title v0.87");
+assert(conf.includes('"title": "Magneto — v0.87"'), "tauri window title v0.87");
 assert(main.includes("fetch_mystique_energy_days"), "invoke days");
 assert(main.includes("loadEnergyDays"), "loadEnergyDays");
 assert(main.includes("scheduleEnergyDays"), "scheduleEnergyDays");
@@ -111,6 +118,16 @@ assert(DB.SCALE_STEP === 2.5, "step 2.5");
 assert(DB.DAYS_POLL_MS === 300000, "cadence: DAYS_POLL_MS is 300000 not 12000");
 assert(DB.weekdayShort("2026-10-12") === "Mon", "Mon");
 assert(DB.weekdayShort("2026-10-14") === "Wed", "Wed");
+// v0.87 riders (Benje): weekday from getUTCDay on the date string; impossible dates → em dash
+assert(DB.weekdayShort("2026-02-30") === "—", "rider: impossible 2026-02-30 → —");
+assert(DB.weekdayShort("2026-13-01") === "—", "rider: impossible month 13 → —");
+assert(DB.weekdayShort("2025-02-29") === "—", "rider: non-leap 02-29 → —");
+assert(DB.weekdayShort("2024-02-29") === "Thu", "rider: leap 2024-02-29 Thu");
+assert(DB.weekdayShort("2026-03-29") === "Sun" && DB.weekdayShort("2026-10-25") === "Sun", "rider: DST days Sun");
+{
+  const body = src.slice(src.indexOf("function weekdayShort"), src.indexOf("function tooltipFor"));
+  assert(body.includes("getUTCDay") && !body.includes("Intl.DateTimeFormat"), "rider: weekday via getUTCDay, no Intl");
+}
 
 const sc = DB.scaleMaxKwh([0.3]);
 assert(sc.maxY === 5.0, "floor when under");
@@ -151,64 +168,31 @@ assert(host.children.some((c) => c.textContent === "days unavailable"), "err tex
 assert(innerHTMLWrites.length === 0, "no innerHTML writes");
 assert(insertAdjWrites.length === 0, "no insertAdjacentHTML writes");
 
-// Fake-timer cadence via ingest poller pattern mirrored in main — unit: DaysBars.DAYS_POLL_MS
-// Simulate poll chain independently (same algorithm as createIngestPoller)
+// v0.87 rider (Benje): cadence on the REAL main.js (index.html script order) with fake timers —
+// no rebuilt scheduler. Days: boot, 5 min, 10 min; never on the 12 s tick; visible + Refresh.
 {
-  const hits = [];
-  let now = 0;
-  const timers = [];
-  const setTimeoutFn = (fn, ms) => {
-    const id = timers.length;
-    timers.push({ fn, at: now + ms, id });
-    return id;
-  };
-  const clearTimeoutFn = (id) => {
-    if (typeof id === "number" && timers[id]) timers[id] = null;
-  };
-  // Inline minimal poller matching ingest createIngestPoller
-  const intervalMs = DB.DAYS_POLL_MS;
-  let stopped = false;
-  let timer;
-  const schedule = () => {
-    clearTimeoutFn(timer);
-    if (stopped) return;
-    timer = setTimeoutFn(async () => {
-      if (stopped) return;
-      hits.push(now);
-      schedule();
-    }, intervalMs);
-  };
-  // start: fetch at 0 then schedule
-  hits.push(now);
-  schedule();
-  async function advance(ms) {
-    const target = now + ms;
-    while (true) {
-      const due = timers.filter((t) => t && t.at <= target).sort((a, b) => a.at - b.at);
-      if (!due.length) {
-        now = target;
-        break;
-      }
-      const next = due[0];
-      now = next.at;
-      timers[next.id] = null;
-      await next.fn();
-    }
-  }
-  assert(hits.length === 1 && hits[0] === 0, "cadence: fetch at t=0");
-  await advance(12_000);
-  assert(hits.length === 1, "cadence: no fetch at 12 s");
-  await advance(300_000 - 12_000);
-  assert(hits.length === 2 && hits[1] === 300_000, "cadence: fetch at 5 min");
-  await advance(300_000);
-  assert(hits.length === 3 && hits[2] === 600_000, "cadence: fetch at 10 min");
-  assert(DB.DAYS_POLL_MS === 300000 && DB.DAYS_POLL_MS !== 12000, "cadence: interval not 12s");
-  stopped = true;
-  clearTimeoutFn(timer);
+  const { loadRealMain } = await import("./main-harness.mjs");
+  const h = await loadRealMain(root, { invoke: async (cmd) => { throw new Error(cmd + " (FastAPI 503)"); } });
+  const D = "fetch_mystique_energy_days";
+  await h.boot();
+  assert(h.count(D) === 1, "cadence(main.js): days fetch at t=0");
+  await h.advance(12_000);
+  assert(h.count(D) === 1 && h.count("fetch_health") >= 2, "cadence(main.js): no days fetch on the 12 s tick");
+  await h.advance(300_000 - 12_000);
+  assert(h.count(D) === 2 && h.callTimes(D)[1] === 300_000, "cadence(main.js): days at 5 min");
+  await h.advance(300_000);
+  assert(h.count(D) === 3 && h.callTimes(D)[2] === 600_000, "cadence(main.js): days at 10 min");
+  await h.setHidden(true);
+  await h.advance(900_000);
+  assert(h.count(D) === 3, "cadence(main.js): paused while hidden");
+  await h.setHidden(false);
+  assert(h.count(D) === 4, "cadence(main.js): one days fetch on visible");
+  await h.clickRefresh();
+  assert(h.count(D) === 5, "cadence(main.js): one days fetch on Refresh");
 }
 
 // Mutation-check key wiring
 assert(main.includes("loadEnergyDays().then(scheduleEnergyDays)"), "mutation: DOMContentLoaded days");
 assert(lib.includes('energy/days?days=7'), "mutation: rust hits ?days=7");
 
-console.log(`OK check-days.mjs (${n} asserts)`);
+if (!fails.length) console.log(`OK check-days.mjs (${n} asserts)`);

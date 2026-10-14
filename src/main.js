@@ -1390,6 +1390,59 @@ function scheduleEnergyDays() {
 }
 
 
+// v0.87: calm offline banner — its own 30 s chain (never the 12 s tick), like v0.86 days.
+let offlineTimer;
+let offlineApplyGate = null;
+let offlineState = null;
+let offlineShown = false;
+async function loadOffline() {
+  const host = document.getElementById("offline-banner");
+  if (!host || !window.OfflineBanner) return;
+  const OB = window.OfflineBanner;
+  if (!offlineState) offlineState = OB.createOfflineState();
+  if (!offlineApplyGate) offlineApplyGate = window.IngestHealth
+    ? window.IngestHealth.createApplyGate()
+    : { start: () => 0, isCurrent: () => true };
+  const id = offlineApplyGate.start();
+  let input;
+  try {
+    const r = await invoke("fetch_offline_status");
+    input = { ok: true, live_age_s: r.live_age_s, sabretooth_status: r.sabretooth_status };
+  } catch (e) {
+    input = { ok: false }; // any error / 401 → "status unavailable", state frozen
+  }
+  if (!offlineApplyGate.isCurrent(id)) return;
+  offlineState = OB.stepOffline(offlineState, input);
+  const line = OB.buildOfflineLine(offlineState);
+  OB.renderOfflineLine(host, line);
+  // Rising edge: open the Mystique group (no scroll) so silent/collapse never hides the banner.
+  if (line.visible && !offlineShown) {
+    pinnedOpen.add("Mystique");
+    const g = document.querySelector('.mg-group[aria-label="Mystique"]');
+    if (g) {
+      g.open = true;
+      lastDesired.set("Mystique", true);
+    }
+  }
+  offlineShown = line.visible;
+  const sec = host.closest("section");
+  if (sec) {
+    if (line.visible) sec.setAttribute("data-offline-alert", "1");
+    else sec.removeAttribute("data-offline-alert");
+  }
+}
+
+function scheduleOffline() {
+  clearTimeout(offlineTimer);
+  if (document.hidden) return;
+  const ms = window.OfflineBanner ? window.OfflineBanner.OFFLINE_POLL_MS : 30000;
+  offlineTimer = setTimeout(async () => {
+    if (document.hidden) return;
+    await loadOffline();
+    scheduleOffline();
+  }, ms);
+}
+
 // v0.52: auto-refresh. One load at a time: a Refresh click or a timer tick during a load is
 // ignored (that load is already fetching fresh data). The next automatic load starts
 // AUTO_REFRESH_MS after the previous one finished (setTimeout chain, never overlapping).
@@ -1415,11 +1468,13 @@ document.addEventListener("visibilitychange", () => {
   clearTimeout(billTimer);
   clearTimeout(ingestTimer);
   clearTimeout(daysTimer);
+  clearTimeout(offlineTimer);
   if (!document.hidden) {
     refresh();
     loadBillCheck().then(scheduleBillCheck);
     loadIngestHealth().then(scheduleIngestHealth);
     loadEnergyDays().then(scheduleEnergyDays);
+    loadOffline().then(scheduleOffline);
   }
 });
 document.getElementById("refresh").addEventListener("click", () => {
@@ -1433,6 +1488,9 @@ document.getElementById("refresh").addEventListener("click", () => {
   // v0.86: Refresh also fetches days
   clearTimeout(daysTimer);
   loadEnergyDays().then(scheduleEnergyDays);
+  // v0.87: Refresh also fetches the offline banner and resets its chain
+  clearTimeout(offlineTimer);
+  loadOffline().then(scheduleOffline);
 });
 window.addEventListener("DOMContentLoaded", () => {
   wireStripClicks(); // v0.63: strip → force-open group + scroll
@@ -1440,4 +1498,5 @@ window.addEventListener("DOMContentLoaded", () => {
   loadBillCheck().then(scheduleBillCheck);
   loadIngestHealth().then(scheduleIngestHealth);
   loadEnergyDays().then(scheduleEnergyDays);
+  loadOffline().then(scheduleOffline);
 });

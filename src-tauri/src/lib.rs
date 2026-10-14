@@ -1437,6 +1437,90 @@ async fn fetch_mystique_ingest() -> Result<serde_json::Value, String> {
     Ok(parsed.raw)
 }
 
+/// v0.87 offline banner leaves (Mystique five + Sabretooth dht) read from ingest live_age_s.
+pub const OFFLINE_AGE_LEAVES: [&str; 6] =
+    ["power_w", "voltage_v", "current_a", "frequency_hz", "energy_wh", "dht"];
+
+/// v0.87: build the banner input from existing route bodies. Every age via as_f64() with a
+/// finite check (non-finite / missing / non-number → null). status None = Sabretooth 503.
+pub fn parse_offline_status(
+    ingest: &serde_json::Value,
+    status: Option<&serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    let ages = ingest
+        .get("live_age_s")
+        .and_then(|v| v.as_object())
+        .ok_or_else(|| "invalid ingest live_age_s".to_string())?;
+    let mut out = serde_json::Map::new();
+    for leaf in OFFLINE_AGE_LEAVES {
+        let age = ages
+            .get(leaf)
+            .and_then(|v| v.as_f64())
+            .filter(|x| x.is_finite());
+        out.insert(leaf.to_string(), serde_json::json!(age));
+    }
+    let sabretooth_status = match status {
+        None => serde_json::Value::Null,
+        Some(v) => match v.get("status").and_then(|s| s.as_str()) {
+            Some("online") => serde_json::json!("online"),
+            Some("offline") => serde_json::json!("offline"),
+            _ => return Err("invalid sabretooth status payload".to_string()),
+        },
+    };
+    Ok(serde_json::json!({
+        "live_age_s": serde_json::Value::Object(out),
+        "sabretooth_status": sabretooth_status,
+    }))
+}
+
+/// v0.87: GET /telemetry/mystique/ingest + GET /telemetry/sabretooth/status (existing routes,
+/// no API change). 401 / non-2xx → Err (banner shows "status unavailable", state frozen).
+#[tauri::command]
+async fn fetch_offline_status() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = token()?;
+    let base = base_url();
+    let client = http()?;
+    let ing = client
+        .get(format!("{base}/telemetry/mystique/ingest"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("offline ingest", "fetch failed", e))?;
+    if ing.status().as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if !ing.status().is_success() {
+        return Err(format!("offline ingest HTTP {}", ing.status().as_u16()));
+    }
+    let ing_body: serde_json::Value = ing
+        .json()
+        .await
+        .map_err(|e| net_err("offline ingest", "JSON", e))?;
+    let st = client
+        .get(format!("{base}/telemetry/sabretooth/status"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("offline status", "fetch failed", e))?;
+    let code = st.status().as_u16();
+    if code == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    let st_body: Option<serde_json::Value> = if code == 503 {
+        None
+    } else if !st.status().is_success() {
+        return Err(format!("offline status HTTP {code}"));
+    } else {
+        Some(
+            st.json()
+                .await
+                .map_err(|e| net_err("offline status", "JSON", e))?,
+        )
+    };
+    parse_offline_status(&ing_body, st_body.as_ref())
+}
+
 #[tauri::command]
 async fn fetch_mystique_bill_check() -> Result<serde_json::Value, String> {
     load_env();
@@ -2209,6 +2293,7 @@ pub fn run() {
             fetch_mystique_energy_hours,
             fetch_mystique_energy_days,
             fetch_mystique_ingest,
+            fetch_offline_status,
             fetch_mystique_bill_check,
             fetch_sabretooth_sentinel_d1,
             fetch_sabretooth_sentinel_d2,
@@ -2529,5 +2614,41 @@ mod energy_days_parse_tests {
             "days_requested": 7
         });
         assert!(parse_energy_days_body(&body).is_err());
+    }
+}
+
+#[cfg(test)]
+mod offline_status_parse_tests {
+    use super::parse_offline_status;
+    use serde_json::json;
+
+    #[test]
+    fn ages_via_as_f64_int_and_float_and_null() {
+        let ing = json!({"live_age_s": {"power_w": 3, "voltage_v": 4.5, "current_a": null,
+            "frequency_hz": "x", "dht": 130.25}});
+        let st = json!({"status": "offline"});
+        let v = parse_offline_status(&ing, Some(&st)).expect("parse");
+        let a = &v["live_age_s"];
+        assert_eq!(a["power_w"].as_f64(), Some(3.0));
+        assert_eq!(a["voltage_v"].as_f64(), Some(4.5));
+        assert!(a["current_a"].is_null());
+        assert!(a["frequency_hz"].is_null());
+        assert!(a["energy_wh"].is_null());
+        assert_eq!(a["dht"].as_f64(), Some(130.25));
+        assert_eq!(v["sabretooth_status"], json!("offline"));
+    }
+
+    #[test]
+    fn status_503_is_null_and_bad_status_errs() {
+        let ing = json!({"live_age_s": {}});
+        let v = parse_offline_status(&ing, None).expect("parse");
+        assert!(v["sabretooth_status"].is_null());
+        assert!(parse_offline_status(&ing, Some(&json!({"status": "weird"}))).is_err());
+    }
+
+    #[test]
+    fn missing_live_age_s_errs() {
+        assert!(parse_offline_status(&json!({"uptime_s": 1}), None).is_err());
+        assert!(parse_offline_status(&json!({"live_age_s": 5}), None).is_err());
     }
 }
