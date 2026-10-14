@@ -32,21 +32,15 @@
     return { maxY: maxY, label: maxY.toFixed(1) + " kWh" };
   }
 
+  /**
+   * v0.87 (Benje rider): weekday from getUTCDay on the YYYY-MM-DD string itself (already a Lisbon
+   * calendar day — no tz conversion). Impossible dates (2026-02-30) → "—". timeZone ignored.
+   */
   function weekdayShort(dayIso, timeZone) {
     if (typeof dayIso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dayIso)) return "—";
-    var tz = resolveTz(timeZone || TZ);
-    try {
-      var dtf = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short" });
-      var parts = dtf.formatToParts(new Date(dayIso + "T12:00:00Z"));
-      for (var i = 0; i < parts.length; i++) {
-        if (parts[i].type === "weekday" && parts[i].value) {
-          var s = String(parts[i].value);
-          return s.charAt(0).toUpperCase() + s.slice(1, 3);
-        }
-      }
-    } catch (e) {}
-    var dow = new Date(dayIso + "T12:00:00Z").getUTCDay();
-    return WEEKDAY_SHORT[dow] || "—";
+    var d = new Date(dayIso + "T00:00:00Z");
+    if (!isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== dayIso) return "—";
+    return WEEKDAY_SHORT[d.getUTCDay()] || "—";
   }
 
   function tooltipFor(bar) {
