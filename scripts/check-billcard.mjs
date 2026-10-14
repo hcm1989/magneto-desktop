@@ -120,7 +120,7 @@ assert(
   "today_kwh accepts JSON number 0.1",
 );
 const htmlV079 = fs.readFileSync(path.join(root, "src", "index.html"), "utf8");
-assert(htmlV079.includes("Magneto — v0.83"), "title v0.83");
+assert(htmlV079.includes("Magneto — v0.86"), "title v0.86");
 assert(!htmlV079.includes("Magneto — v0.79"), "no v0.79 title");
 assert(!htmlV079.includes("Magneto — v0.77"), "no v0.77 title");
 

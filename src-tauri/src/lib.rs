@@ -1175,6 +1175,146 @@ async fn fetch_mystique_energy_hours() -> Result<EnergyHoursOk, String> {
 
 
 #[derive(Serialize)]
+pub struct EnergyDayRow {
+    pub day: String,
+    pub day_start: String,
+    pub wh: Option<i64>,
+    pub kwh: Option<f64>,
+    pub partial: bool,
+    pub dst_hours: i64,
+    pub today: bool,
+    pub in_progress: bool,
+}
+
+#[derive(Serialize)]
+pub struct EnergyDaysOk {
+    pub tz: String,
+    pub as_of: String,
+    pub days_requested: i64,
+    pub days: Vec<EnergyDayRow>,
+}
+
+/// Parse GET /telemetry/mystique/energy/days — numbers via as_f64().
+pub fn parse_energy_days_body(body: &serde_json::Value) -> Result<EnergyDaysOk, String> {
+    let tz = body
+        .get("tz")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "invalid mystique energy days payload".to_string())?
+        .to_string();
+    let as_of = body
+        .get("as_of")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "invalid mystique energy days payload".to_string())?
+        .to_string();
+    let days_requested = body
+        .get("days_requested")
+        .and_then(|v| v.as_i64().or_else(|| v.as_f64().filter(|f| f.is_finite()).map(|f| f.round() as i64)))
+        .ok_or_else(|| "invalid mystique energy days payload".to_string())?;
+    let arr = body
+        .get("days")
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| "invalid mystique energy days payload".to_string())?;
+    let mut days = Vec::with_capacity(arr.len());
+    for item in arr {
+        let day = item
+            .get("day")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| "invalid mystique energy days row".to_string())?
+            .to_string();
+        let day_start = item
+            .get("day_start")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| "invalid mystique energy days row".to_string())?
+            .to_string();
+        let wh = match item.get("wh") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(v) => Some(
+                v.as_i64()
+                    .or_else(|| v.as_f64().filter(|f| f.is_finite()).map(|f| f.round() as i64))
+                    .ok_or_else(|| "invalid mystique energy days wh".to_string())?,
+            ),
+        };
+        let kwh = match item.get("kwh") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(v) => {
+                let raw = json_kwh_number(v)
+                    .ok_or_else(|| "invalid mystique energy days kwh".to_string())?;
+                Some(if raw < 0.0 { 0.0 } else { raw })
+            }
+        };
+        let partial = item
+            .get("partial")
+            .and_then(|v| v.as_bool())
+            .ok_or_else(|| "invalid mystique energy days partial".to_string())?;
+        let dst_hours = item
+            .get("dst_hours")
+            .and_then(|v| v.as_i64().or_else(|| v.as_f64().filter(|f| f.is_finite()).map(|f| f.round() as i64)))
+            .ok_or_else(|| "invalid mystique energy days dst_hours".to_string())?;
+        let today = item
+            .get("today")
+            .and_then(|v| v.as_bool())
+            .ok_or_else(|| "invalid mystique energy days today".to_string())?;
+        let in_progress = item
+            .get("in_progress")
+            .and_then(|v| v.as_bool())
+            .ok_or_else(|| "invalid mystique energy days in_progress".to_string())?;
+        days.push(EnergyDayRow {
+            day,
+            day_start,
+            wh,
+            kwh,
+            partial,
+            dst_hours,
+            today,
+            in_progress,
+        });
+    }
+    Ok(EnergyDaysOk {
+        tz,
+        as_of,
+        days_requested,
+        days,
+    })
+}
+
+#[tauri::command]
+async fn fetch_mystique_energy_days() -> Result<EnergyDaysOk, String> {
+    load_env();
+    let tok = token()?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}/telemetry/mystique/energy/days?days=7"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("mystique energy days", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        let detail = res
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(|s| s.to_string()))
+            .unwrap_or_else(|| "no energy days yet".to_string());
+        return Err(format!("{detail} (FastAPI 503)"));
+    }
+    if status.as_u16() == 401 {
+        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
+    }
+    if status.as_u16() == 504 {
+        return Err(stale_text(res, "energy_wh").await);
+    }
+    if !status.is_success() {
+        return Err(format!("mystique energy days HTTP {}", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("mystique energy days", "JSON", e))?;
+    parse_energy_days_body(&body)
+}
+
+#[derive(Serialize)]
 pub struct IngestHealthOk {
     pub boot_t: f64,
     pub uptime_s: f64,
@@ -2067,6 +2207,7 @@ pub fn run() {
             fetch_mystique_energy,
             fetch_mystique_energy_today,
             fetch_mystique_energy_hours,
+            fetch_mystique_energy_days,
             fetch_mystique_ingest,
             fetch_mystique_bill_check,
             fetch_sabretooth_sentinel_d1,
@@ -2302,3 +2443,91 @@ mod ingest_health_parse_tests {
     }
 }
 
+
+#[cfg(test)]
+mod energy_days_parse_tests {
+    use super::{json_kwh_number, parse_energy_days_body};
+    use serde_json::json;
+
+    #[test]
+    fn happy_path_null_and_tenth_kwh() {
+        let body = json!({
+            "tz": "Europe/Lisbon",
+            "as_of": "2026-10-14T19:00:00+01:00",
+            "days_requested": 7,
+            "days": [
+                {
+                    "day": "2026-10-08",
+                    "day_start": "2026-10-08T00:00:00+01:00",
+                    "wh": 12000,
+                    "kwh": 12.0,
+                    "partial": false,
+                    "dst_hours": 24,
+                    "today": false,
+                    "in_progress": false
+                },
+                {
+                    "day": "2026-10-09",
+                    "day_start": "2026-10-09T00:00:00+01:00",
+                    "wh": null,
+                    "kwh": null,
+                    "partial": true,
+                    "dst_hours": 24,
+                    "today": false,
+                    "in_progress": false
+                },
+                {
+                    "day": "2026-10-14",
+                    "day_start": "2026-10-14T00:00:00+01:00",
+                    "wh": 1500,
+                    "kwh": 1.5,
+                    "partial": true,
+                    "dst_hours": 24,
+                    "today": true,
+                    "in_progress": true
+                }
+            ]
+        });
+        let ok = parse_energy_days_body(&body).expect("parse");
+        assert_eq!(ok.days_requested, 7);
+        assert_eq!(ok.days.len(), 3);
+        assert_eq!(ok.days[0].kwh, Some(12.0));
+        assert_eq!(ok.days[1].kwh, None);
+        assert_eq!(ok.days[1].wh, None);
+        assert!(ok.days[2].in_progress);
+        assert_eq!(ok.days[2].kwh, Some(1.5));
+        // as_f64 path for int kwh
+        assert_eq!(json_kwh_number(&json!(12)), Some(12.0));
+    }
+
+    #[test]
+    fn clamps_negative_kwh() {
+        let body = json!({
+            "tz": "Europe/Lisbon",
+            "as_of": "2026-10-14T19:00:00+01:00",
+            "days_requested": 1,
+            "days": [{
+                "day": "2026-10-14",
+                "day_start": "2026-10-14T00:00:00+01:00",
+                "wh": 0,
+                "kwh": -0.5,
+                "partial": false,
+                "dst_hours": 24,
+                "today": true,
+                "in_progress": true
+            }]
+        });
+        let ok = parse_energy_days_body(&body).expect("parse");
+        assert_eq!(ok.days[0].kwh, Some(0.0));
+    }
+
+    #[test]
+    fn rejects_missing_days_array() {
+        let body = json!({
+            "tz": "Europe/Lisbon",
+            "as_of": "2026-10-14T19:00:00+01:00",
+            "days_requested": 7
+        });
+        assert!(parse_energy_days_body(&body).is_err());
+    }
+}
