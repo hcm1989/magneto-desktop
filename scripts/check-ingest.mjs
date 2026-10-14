@@ -170,11 +170,11 @@ assert(host.children.length >= 5, "token spans");
 
 // Rendering unavailable clears the previous line
 IH.renderIngestLine(host, IH.buildIngestLine(null, { unavailable: true }));
+assert(host.children.length === 0, "unavailable clears previous token children");
 assert(
   host.textContent === "health unavailable" || host._tc === "health unavailable",
   "unavailable text",
 );
-assert(host.children.length === 0, "unavailable clears previous token children");
 assert(htmlWrites.length === 0, "unavailable path still no HTML injection");
 
 console.log(`ok ${n} checks`);
