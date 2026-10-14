@@ -108,7 +108,7 @@ const DB = ctx.DaysBars;
 assert(DB, "DaysBars global");
 assert(DB.SCALE_FLOOR === 5.0, "floor 5");
 assert(DB.SCALE_STEP === 2.5, "step 2.5");
-assert(DB.DAYS_POLL_MS === 300000, "poll 5 min");
+assert(DB.DAYS_POLL_MS === 300000, "cadence: DAYS_POLL_MS is 300000 not 12000");
 assert(DB.weekdayShort("2026-10-12") === "Mon", "Mon");
 assert(DB.weekdayShort("2026-10-14") === "Wed", "Wed");
 
@@ -195,13 +195,14 @@ assert(insertAdjWrites.length === 0, "no insertAdjacentHTML writes");
       await next.fn();
     }
   }
-  assert(hits.length === 1 && hits[0] === 0, "fetch at t=0");
+  assert(hits.length === 1 && hits[0] === 0, "cadence: fetch at t=0");
   await advance(12_000);
-  assert(hits.length === 1, "no fetch at 12 s");
+  assert(hits.length === 1, "cadence: no fetch at 12 s");
   await advance(300_000 - 12_000);
-  assert(hits.length === 2 && hits[1] === 300_000, "fetch at 5 min");
+  assert(hits.length === 2 && hits[1] === 300_000, "cadence: fetch at 5 min");
   await advance(300_000);
-  assert(hits.length === 3 && hits[2] === 600_000, "fetch at 10 min");
+  assert(hits.length === 3 && hits[2] === 600_000, "cadence: fetch at 10 min");
+  assert(DB.DAYS_POLL_MS === 300000 && DB.DAYS_POLL_MS !== 12000, "cadence: interval not 12s");
   stopped = true;
   clearTimeoutFn(timer);
 }
