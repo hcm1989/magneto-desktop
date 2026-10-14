@@ -88,7 +88,8 @@
       state.sabretooth,
       sAge,
       st === "offline" || (sAge != null && sAge >= RAISE_S),
-      st === "online" && (sAge == null || sAge < CLEAR_S),
+      (st === "online" && (sAge == null || sAge < CLEAR_S)) ||
+        (st !== "offline" && sAge != null && sAge < CLEAR_S),
     );
     return { mystique: m, sabretooth: s, unavailable: false, seen: true };
   }

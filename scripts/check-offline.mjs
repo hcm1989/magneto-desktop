@@ -83,6 +83,13 @@ if (offSrc) {
     assert(text(sOff) === "Sabretooth offline 5 min", "Sabretooth offline 5 min");
     assert(!run([ok(ages(5, 5), "offline")]).sabretooth.offline, "status offline ×1 → no banner");
     assert(!run([ok(ages(5, 5))], sOff).sabretooth.offline, "online + fresh dht clears");
+    // Fix (Benje): raised by stale DHT while status is 503 (null) must clear on a fresh DHT
+    {
+      const s503 = run([ok(ages(5, 200), null), ok(ages(5, 230), null)]);
+      assert(s503.sabretooth.offline, "st null: stale DHT x2 raises");
+      assert(!run([ok(ages(5, 10), null)], s503).sabretooth.offline, "st null: fresh DHT (<60) clears");
+      assert(run([ok(ages(5, 90), null)], s503).sabretooth.offline, "st null: DHT 90 s holds");
+    }
     assert(formatOfflineFor(3600) === "offline 1 h" && formatOfflineFor(3599) === "offline 59 min", "hours from 60 min");
     const both = run([ok(ages(300, 300), "offline"), ok(ages(300, 300), "offline")]);
     assert(text(both) === "Mystique offline 5 min · Sabretooth offline 5 min", "both joined by ' · '");
