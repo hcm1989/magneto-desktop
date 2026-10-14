@@ -4,6 +4,7 @@
 (function (global) {
   var INGEST_POLL_MS = 30000;
   var LIVE_STALE_S = 30;
+  var UPTIME_CAP_DAYS = 9999;
   var C_AMBER = "#f0d78c";
   var C_MUTED = "#9ca3af";
   var UNAVAILABLE = "health unavailable";
@@ -13,9 +14,11 @@
       return { text: "live —", amber: false };
     }
     var a = Math.max(0, age);
-    var amber = a > LIVE_STALE_S;
-    if (a < 60) return { text: "live " + Math.round(a) + " s", amber: amber };
-    return { text: "live " + Math.floor(a / 60) + " m", amber: amber };
+    if (a < 60) {
+      var sec = Math.floor(a);
+      return { text: "live " + sec + " s", amber: sec > LIVE_STALE_S };
+    }
+    return { text: "live " + Math.floor(a / 60) + " m", amber: true };
   }
 
   function formatRejects(rejects) {
@@ -46,8 +49,12 @@
   function formatUptime(uptimeS) {
     var s =
       typeof uptimeS === "number" && isFinite(uptimeS) ? Math.max(0, uptimeS) : 0;
+    var daysTotal = Math.floor(s / 86400);
+    if (daysTotal > UPTIME_CAP_DAYS) {
+      return { text: "up —", amber: false };
+    }
     if (s < 3600) return { text: "up " + Math.floor(s / 60) + " m", amber: false };
-    var days = Math.floor(s / 86400);
+    var days = daysTotal;
     var hours = Math.floor((s % 86400) / 3600);
     if (days > 0) {
       if (hours > 0) return { text: "up " + days + " d " + hours + " h", amber: false };
@@ -91,29 +98,51 @@
     };
   }
 
+  function createApplyGate() {
+    var seq = 0;
+    return {
+      start: function () {
+        seq += 1;
+        return seq;
+      },
+      isCurrent: function (id) {
+        return id === seq;
+      },
+    };
+  }
+
   /** Render into host using textContent / createElement only (no innerHTML). */
   function renderIngestLine(host, model) {
     if (!host) return;
     host.setAttribute("data-ingest-health", "1");
     host.style.margin = "8px 0 0";
     host.style.fontSize = "0.8rem";
-    host.style.opacity = "0.55";
     host.style.fontVariantNumeric = "tabular-nums";
-    host.style.color = C_MUTED;
+    host.style.opacity = "";
+    host.style.color = "";
     host.replaceChildren();
     if (!model || !model.ok) {
+      host.style.color = C_MUTED;
+      host.style.opacity = "0.55";
       host.textContent = (model && model.plain) || UNAVAILABLE;
       return;
     }
     model.tokens.forEach(function (t, i) {
       if (i > 0) {
-        host.appendChild(document.createTextNode(" · "));
+        var sep = document.createElement("span");
+        sep.textContent = " · ";
+        sep.style.color = C_MUTED;
+        sep.style.opacity = "0.55";
+        host.appendChild(sep);
       }
       var span = document.createElement("span");
       span.textContent = t.text;
       if (t.amber) {
         span.style.color = C_AMBER;
         span.style.opacity = "1";
+      } else {
+        span.style.color = C_MUTED;
+        span.style.opacity = "0.55";
       }
       host.appendChild(span);
     });
@@ -122,11 +151,13 @@
   global.IngestHealth = {
     INGEST_POLL_MS: INGEST_POLL_MS,
     LIVE_STALE_S: LIVE_STALE_S,
+    UPTIME_CAP_DAYS: UPTIME_CAP_DAYS,
     UNAVAILABLE: UNAVAILABLE,
     C_AMBER: C_AMBER,
     buildIngestLine: buildIngestLine,
     formatLiveAge: formatLiveAge,
     formatUptime: formatUptime,
+    createApplyGate: createApplyGate,
     renderIngestLine: renderIngestLine,
   };
 })(typeof window !== "undefined" ? window : globalThis);

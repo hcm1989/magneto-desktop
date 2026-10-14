@@ -1318,16 +1318,21 @@ function scheduleBillCheck() {
 }
 
 
+let ingestApplyGate = null;
 async function loadIngestHealth() {
   const host = document.getElementById("ingest-health");
   if (!host || !window.IngestHealth) return;
+  if (!ingestApplyGate) ingestApplyGate = window.IngestHealth.createApplyGate();
+  const id = ingestApplyGate.start();
   try {
     const body = await invoke("fetch_mystique_ingest");
+    if (!ingestApplyGate.isCurrent(id)) return;
     window.IngestHealth.renderIngestLine(
       host,
       window.IngestHealth.buildIngestLine(body),
     );
   } catch (e) {
+    if (!ingestApplyGate.isCurrent(id)) return;
     window.IngestHealth.renderIngestLine(
       host,
       window.IngestHealth.buildIngestLine(null, { unavailable: true }),

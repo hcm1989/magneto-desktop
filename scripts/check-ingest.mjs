@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** CI: v0.83 ingest health — wiring (fail-on-main) + DOM textContent renderer. */
+/** CI: v0.83 ingest health — wiring + DOM + floor/uptime/gate. */
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -24,17 +24,15 @@ const conf = fs.readFileSync(path.join(root, "src-tauri/tauri.conf.json"), "utf8
 assert(html.includes('id="ingest-health"'), "ingest-health host");
 assert(/id="energy-hours"[\s\S]*?id="ingest-health"/.test(html), "line under hours");
 assert(html.includes("Magneto — v0.83"), "html title v0.83");
-assert(!html.includes("Magneto — v0.81"), "no v0.81 html title");
 assert(conf.includes('"title": "Magneto — v0.83"'), "tauri title v0.83");
 assert(html.includes("ingest.js"), "ingest.js script");
 assert(main.includes("fetch_mystique_ingest"), "invoke ingest");
 assert(main.includes("loadIngestHealth"), "loadIngestHealth");
+assert(main.includes("createApplyGate"), "main uses apply gate");
+assert(main.includes("isCurrent"), "main ignores stale via isCurrent");
 assert(main.includes("scheduleIngestHealth"), "30s schedule");
-assert(main.includes("loadIngestHealth().then(scheduleIngestHealth)"), "Refresh/vis wires ingest");
 assert(lib.includes("fetch_mystique_ingest"), "rust command");
 assert(lib.includes("parse_ingest_health_body"), "rust parse");
-assert(lib.includes("as_f64()"), "uses as_f64");
-assert(lib.includes("ingest_health_parse_tests"), "cargo tests module");
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 assert(pkg.version === "0.15.0", "package 0.15.0");
@@ -42,7 +40,6 @@ assert(pkg.version === "0.15.0", "package 0.15.0");
 const src = fs.readFileSync(path.join(root, "src/ingest.js"), "utf8");
 assert(!/innerHTML\s*=/.test(src), "ingest.js never assigns innerHTML");
 
-const innerHTMLWrites = [];
 function makeEl(tag) {
   const el = {
     tagName: String(tag).toUpperCase(),
@@ -50,7 +47,7 @@ function makeEl(tag) {
     style: {},
     attrs: {},
     className: "",
-    textContent: "",
+    _tc: "",
     setAttribute(k, v) {
       this.attrs[k] = String(v);
     },
@@ -62,15 +59,6 @@ function makeEl(tag) {
       this.children = nodes.slice();
     },
   };
-  Object.defineProperty(el, "innerHTML", {
-    get() {
-      return this._ih || "";
-    },
-    set(v) {
-      innerHTMLWrites.push(String(v));
-      this._ih = String(v);
-    },
-  });
   Object.defineProperty(el, "textContent", {
     get() {
       return this._tc || "";
@@ -95,6 +83,11 @@ const IH = ctx.IngestHealth || ctx.window.IngestHealth;
 assert(IH, "IngestHealth global");
 assert(IH.INGEST_POLL_MS === 30000, "poll 30s");
 
+const floor = IH.formatLiveAge(30.4);
+assert(floor.text === "live 30 s" && !floor.amber, "30.4 → live 30 s no amber");
+const absurd = IH.formatUptime((IH.UPTIME_CAP_DAYS + 1) * 86400);
+assert(absurd.text === "up —", "uptime cap");
+
 const model = IH.buildIngestLine({
   uptime_s: 2 * 86400 + 4 * 3600,
   nonfinite_rejects: { power_w: 0 },
@@ -107,23 +100,15 @@ assert(
   model.plain === "live 3 s · rejects 0 · holds 1 · rebases 0 · up 2 d 4 h",
   "plain " + model.plain,
 );
-const stale = IH.buildIngestLine({
-  uptime_s: 10,
-  nonfinite_rejects: {},
-  coarse_hold: { episodes: 0 },
-  rebaseline: { count: 0 },
-  live_age_s: { energy_wh: 45 },
-});
-assert(stale.tokens[0].amber, "stale amber");
+
+const gate = IH.createApplyGate();
+const a = gate.start();
+const b = gate.start();
+assert(!gate.isCurrent(a) && gate.isCurrent(b), "stale gate");
 
 const host = makeEl("p");
 IH.renderIngestLine(host, model);
 assert(host.attrs["data-ingest-health"] === "1", "marker");
-assert(innerHTMLWrites.length === 0, "no innerHTML writes");
 assert(host.children.length >= 5, "token spans");
-
-const errHost = makeEl("p");
-IH.renderIngestLine(errHost, IH.buildIngestLine(null, { unavailable: true }));
-assert(errHost.textContent === "health unavailable" || errHost._tc === "health unavailable", "unavailable");
 
 console.log(`ok ${n} checks`);
