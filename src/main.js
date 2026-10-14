@@ -1317,6 +1317,36 @@ function scheduleBillCheck() {
   }, window.BillCard.BILL_CHECK_MS);
 }
 
+
+async function loadIngestHealth() {
+  const host = document.getElementById("ingest-health");
+  if (!host || !window.IngestHealth) return;
+  try {
+    const body = await invoke("fetch_mystique_ingest");
+    window.IngestHealth.renderIngestLine(
+      host,
+      window.IngestHealth.buildIngestLine(body),
+    );
+  } catch (e) {
+    window.IngestHealth.renderIngestLine(
+      host,
+      window.IngestHealth.buildIngestLine(null, { unavailable: true }),
+    );
+  }
+}
+
+let ingestTimer;
+function scheduleIngestHealth() {
+  clearTimeout(ingestTimer);
+  if (document.hidden) return;
+  ingestTimer = setTimeout(async () => {
+    if (!document.hidden) {
+      await loadIngestHealth();
+      scheduleIngestHealth();
+    }
+  }, window.IngestHealth ? window.IngestHealth.INGEST_POLL_MS : 30000);
+}
+
 // v0.52: auto-refresh. One load at a time: a Refresh click or a timer tick during a load is
 // ignored (that load is already fetching fresh data). The next automatic load starts
 // AUTO_REFRESH_MS after the previous one finished (setTimeout chain, never overlapping).
@@ -1340,9 +1370,11 @@ async function refresh() {
 document.addEventListener("visibilitychange", () => {
   clearTimeout(timer);
   clearTimeout(billTimer);
+  clearTimeout(ingestTimer);
   if (!document.hidden) {
     refresh();
     loadBillCheck().then(scheduleBillCheck);
+    loadIngestHealth().then(scheduleIngestHealth);
   }
 });
 document.getElementById("refresh").addEventListener("click", () => {
@@ -1350,9 +1382,13 @@ document.getElementById("refresh").addEventListener("click", () => {
   // v0.76: re-fetch bill card; reset the single 5-min chain (no second timer)
   clearTimeout(billTimer);
   loadBillCheck().then(scheduleBillCheck);
+  // v0.83 Benje: Refresh also fetches ingest
+  clearTimeout(ingestTimer);
+  loadIngestHealth().then(scheduleIngestHealth);
 });
 window.addEventListener("DOMContentLoaded", () => {
   wireStripClicks(); // v0.63: strip → force-open group + scroll
   refresh();
   loadBillCheck().then(scheduleBillCheck);
+  loadIngestHealth().then(scheduleIngestHealth);
 });

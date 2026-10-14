@@ -42,6 +42,7 @@ jobs:
       - run: node scripts/check-billcard.mjs
       - run: node scripts/check-groups.mjs
       - run: node scripts/check-hours.mjs
+      - run: node scripts/check-ingest.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -51,3 +52,6 @@ jobs:
       - name: cargo test --locked (energy hours parse)
         working-directory: src-tauri
         run: cargo test --locked energy_hours_parse
+      - name: cargo test --locked (ingest health parse)
+        working-directory: src-tauri
+        run: cargo test --locked ingest_health_parse
