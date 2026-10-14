@@ -43,6 +43,7 @@ jobs:
       - run: node scripts/check-groups.mjs
       - run: node scripts/check-hours.mjs
       - run: node scripts/check-ingest.mjs
+      - run: node scripts/check-days.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -58,3 +59,10 @@ jobs:
           out=$(cargo test --locked ingest_health_parse 2>&1)
           echo "$out"
           echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in ingest_health_parse"; exit 1; }
+      - name: cargo test --locked (energy days parse)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked energy_days_parse 2>&1)
+          echo "$out"
+          echo "$out" | grep -E '([1-9][0-9]* passed)' || { echo "FAIL: cargo ran 0 energy_days_parse tests"; exit 1; }
+          echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in energy_days_parse"; exit 1; }

@@ -1,0 +1,213 @@
+#!/usr/bin/env node
+/** CI: v0.86 7-day bars — wiring (fail-on-main) + DaysBars + innerHTML trap + 5 min poll. */
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(__dirname, "..");
+let n = 0;
+function assert(cond, msg) {
+  n++;
+  if (!cond) {
+    console.error("FAIL:", msg);
+    process.exit(1);
+  }
+}
+
+const html = fs.readFileSync(path.join(root, "src/index.html"), "utf8");
+const main = fs.readFileSync(path.join(root, "src/main.js"), "utf8");
+const lib = fs.readFileSync(path.join(root, "src-tauri/src/lib.rs"), "utf8");
+const conf = fs.readFileSync(path.join(root, "src-tauri/tauri.conf.json"), "utf8");
+
+assert(html.includes('id="energy-days"'), "energy-days host");
+assert(
+  /id="energy-hours"[\s\S]*?id="energy-days"[\s\S]*?id="ingest-health"/.test(html),
+  "days after hours before ingest",
+);
+assert(html.includes("days.js"), "days.js script");
+assert(html.includes("Magneto — v0.86"), "html title v0.86");
+assert(conf.includes('"title": "Magneto — v0.86"'), "tauri window title v0.86");
+assert(main.includes("fetch_mystique_energy_days"), "invoke days");
+assert(main.includes("loadEnergyDays"), "loadEnergyDays");
+assert(main.includes("scheduleEnergyDays"), "scheduleEnergyDays");
+assert(main.includes("DaysBars.renderStrip"), "renderStrip call");
+assert(main.includes("DAYS_POLL_MS") || main.includes("300000"), "5 min poll");
+// Refresh wires days
+assert(/refresh"\)\.addEventListener[\s\S]*?loadEnergyDays/.test(main), "Refresh loads days");
+// Must NOT call fetch_mystique_energy_days inside the 12s load()/refresh body exclusively —
+// ensure daysTimer is separate from AUTO_REFRESH_MS chain
+assert(main.includes("AUTO_REFRESH_MS = 12000") || main.includes("AUTO_REFRESH_MS = 12_000") || main.includes("const AUTO_REFRESH_MS = 12000"), "12s still present for cockpit");
+assert(main.includes("clearTimeout(daysTimer)"), "days timer cleared on visibility");
+assert(lib.includes("fetch_mystique_energy_days"), "rust command");
+assert(lib.includes("parse_energy_days_body"), "rust parse");
+assert(lib.includes("as_f64()"), "as_f64 present");
+assert(lib.includes("mod energy_days_parse_tests"), "cargo days tests module");
+
+const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+assert(pkg.version === "0.15.0", "package 0.15.0");
+
+const daysPath = path.join(root, "src/days.js");
+assert(fs.existsSync(daysPath), "src/days.js present");
+const src = fs.readFileSync(daysPath, "utf8");
+assert(!/\.innerHTML\s*=/.test(src), "days.js source has no innerHTML assign");
+assert(!/\.insertAdjacentHTML\s*\(/.test(src), "days.js source has no insertAdjacentHTML call");
+assert(/SCALE_FLOOR\s*=\s*5/.test(src), "mutation: SCALE_FLOOR=5");
+assert(/SCALE_STEP\s*=\s*2\.5/.test(src), "mutation: SCALE_STEP=2.5");
+assert(/DAYS_POLL_MS\s*=\s*300000/.test(src), "mutation: DAYS_POLL_MS");
+
+const innerHTMLWrites = [];
+const insertAdjWrites = [];
+function makeEl(tag) {
+  const el = {
+    tagName: String(tag).toUpperCase(),
+    children: [],
+    style: {},
+    attrs: {},
+    className: "",
+    title: "",
+    textContent: "",
+    setAttribute(k, v) {
+      this.attrs[k] = String(v);
+    },
+    removeAttribute(k) {
+      delete this.attrs[k];
+    },
+    getAttribute(k) {
+      return this.attrs[k];
+    },
+    appendChild(c) {
+      this.children.push(c);
+      return c;
+    },
+    replaceChildren(...nodes) {
+      this.children = nodes.slice();
+    },
+    insertAdjacentHTML(pos, html) {
+      insertAdjWrites.push({ pos, html: String(html) });
+    },
+  };
+  Object.defineProperty(el, "innerHTML", {
+    get() {
+      return this._ih || "";
+    },
+    set(v) {
+      innerHTMLWrites.push(String(v));
+      this._ih = String(v);
+    },
+  });
+  return el;
+}
+const document = { createElement: (tag) => makeEl(tag), getElementById: () => null };
+const ctx = { window: {}, globalThis: {}, document };
+ctx.window = ctx;
+ctx.globalThis = ctx;
+vm.runInNewContext(src, ctx, { filename: "days.js" });
+const DB = ctx.DaysBars;
+assert(DB, "DaysBars global");
+assert(DB.SCALE_FLOOR === 5.0, "floor 5");
+assert(DB.SCALE_STEP === 2.5, "step 2.5");
+assert(DB.DAYS_POLL_MS === 300000, "poll 5 min");
+assert(DB.weekdayShort("2026-10-12") === "Mon", "Mon");
+assert(DB.weekdayShort("2026-10-14") === "Wed", "Wed");
+
+const sc = DB.scaleMaxKwh([0.3]);
+assert(sc.maxY === 5.0, "floor when under");
+assert(DB.scaleMaxKwh([6.1]).maxY === 7.5, "step 2.5");
+
+const sample = {
+  tz: "Europe/Lisbon",
+  as_of: "2026-10-14T19:00:00+01:00",
+  days_requested: 7,
+  days: [
+    { day: "2026-10-08", day_start: "x", wh: 12000, kwh: 12.0, partial: false, dst_hours: 24, today: false, in_progress: false },
+    { day: "2026-10-09", day_start: "x", wh: null, kwh: null, partial: true, dst_hours: 24, today: false, in_progress: false },
+    { day: "2026-10-10", day_start: "x", wh: 5000, kwh: 5.0, partial: true, dst_hours: 24, today: false, in_progress: false },
+    { day: "2026-10-11", day_start: "x", wh: 8000, kwh: 8.0, partial: false, dst_hours: 24, today: false, in_progress: false },
+    { day: "2026-10-12", day_start: "x", wh: 9000, kwh: 9.0, partial: false, dst_hours: 24, today: false, in_progress: false },
+    { day: "2026-10-13", day_start: "x", wh: 7000, kwh: 7.0, partial: false, dst_hours: 25, today: false, in_progress: false },
+    { day: "2026-10-14", day_start: "x", wh: 3000, kwh: 3.0, partial: true, dst_hours: 24, today: true, in_progress: true },
+  ],
+};
+const m = DB.buildDayBarModel(sample);
+assert(m.ok && m.bars.length === 7, "7 bars");
+assert(m.bars[1].empty, "null empty");
+assert(m.bars[2].partial && m.bars[2].marker && m.bars[2].opacity === 0.4, "partial");
+assert(m.bars[6].in_progress && m.bars[6].opacity === 1, "today bright");
+assert(m.bars[5].tooltip.includes("25 h day"), "DST tip");
+assert(m.bars[2].tooltip.includes("2026-10-10") && m.bars[2].tooltip.includes("5.0 kWh"), "date+kWh tip");
+
+const host = makeEl("div");
+DB.renderStrip(host, m);
+assert(host.attrs["data-energy-days"] === "1", "marker");
+assert(host.attrs.role === "img", "role");
+const track = host.children.find((c) => c.className === "days-track");
+assert(track && track.children.length === 7, "7 DOM bars");
+assert(track.children.some((c) => c.children.some((x) => x.attrs["data-partial-marker"] === "1")), "marker el");
+DB.renderStrip(host, DB.buildDayBarModel(null, { message: "days unavailable" }));
+assert(!host.attrs.role, "role cleared");
+assert(host.children.some((c) => c.textContent === "days unavailable"), "err text");
+assert(innerHTMLWrites.length === 0, "no innerHTML writes");
+assert(insertAdjWrites.length === 0, "no insertAdjacentHTML writes");
+
+// Fake-timer cadence via ingest poller pattern mirrored in main — unit: DaysBars.DAYS_POLL_MS
+// Simulate poll chain independently (same algorithm as createIngestPoller)
+{
+  const hits = [];
+  let now = 0;
+  const timers = [];
+  const setTimeoutFn = (fn, ms) => {
+    const id = timers.length;
+    timers.push({ fn, at: now + ms, id });
+    return id;
+  };
+  const clearTimeoutFn = (id) => {
+    if (typeof id === "number" && timers[id]) timers[id] = null;
+  };
+  // Inline minimal poller matching ingest createIngestPoller
+  const intervalMs = DB.DAYS_POLL_MS;
+  let stopped = false;
+  let timer;
+  const schedule = () => {
+    clearTimeoutFn(timer);
+    if (stopped) return;
+    timer = setTimeoutFn(async () => {
+      if (stopped) return;
+      hits.push(now);
+      schedule();
+    }, intervalMs);
+  };
+  // start: fetch at 0 then schedule
+  hits.push(now);
+  schedule();
+  async function advance(ms) {
+    const target = now + ms;
+    while (true) {
+      const due = timers.filter((t) => t && t.at <= target).sort((a, b) => a.at - b.at);
+      if (!due.length) {
+        now = target;
+        break;
+      }
+      const next = due[0];
+      now = next.at;
+      timers[next.id] = null;
+      await next.fn();
+    }
+  }
+  assert(hits.length === 1 && hits[0] === 0, "fetch at t=0");
+  await advance(12_000);
+  assert(hits.length === 1, "no fetch at 12 s");
+  await advance(300_000 - 12_000);
+  assert(hits.length === 2 && hits[1] === 300_000, "fetch at 5 min");
+  await advance(300_000);
+  assert(hits.length === 3 && hits[2] === 600_000, "fetch at 10 min");
+  stopped = true;
+  clearTimeoutFn(timer);
+}
+
+// Mutation-check key wiring
+assert(main.includes("loadEnergyDays().then(scheduleEnergyDays)"), "mutation: DOMContentLoaded days");
+assert(lib.includes('energy/days?days=7'), "mutation: rust hits ?days=7");
+
+console.log(`OK check-days.mjs (${n} asserts)`);

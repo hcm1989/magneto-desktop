@@ -1,0 +1,348 @@
+/** v0.86 — 7-day energy bars (Europe/Lisbon). DOM APIs only — never innerHTML. */
+(function (global) {
+  var TZ = "Europe/Lisbon";
+  var PARTIAL_OPACITY = 0.4;
+  var LIVE_OPACITY = 1;
+  var EMPTY_OPACITY = 0.25;
+  var SCALE_FLOOR = 5.0;
+  var SCALE_STEP = 2.5;
+  var DAYS_POLL_MS = 300000;
+  var UNAVAILABLE = "days unavailable";
+  var WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  function resolveTz(tz) {
+    if (typeof tz !== "string" || !tz) return TZ;
+    if (tz === TZ) return TZ;
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(new Date());
+      return tz;
+    } catch (e) {
+      return TZ;
+    }
+  }
+
+  function scaleMaxKwh(kwhList) {
+    var raw = 0;
+    for (var i = 0; i < kwhList.length; i++) {
+      var k = kwhList[i];
+      if (typeof k === "number" && Number.isFinite(k) && k > raw) raw = k;
+    }
+    var stepped = Math.ceil(raw / SCALE_STEP - 1e-12) * SCALE_STEP;
+    var maxY = Math.max(SCALE_FLOOR, stepped || 0);
+    return { maxY: maxY, label: maxY.toFixed(1) + " kWh" };
+  }
+
+  function weekdayShort(dayIso, timeZone) {
+    if (typeof dayIso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dayIso)) return "—";
+    var tz = resolveTz(timeZone || TZ);
+    try {
+      var dtf = new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short" });
+      var parts = dtf.formatToParts(new Date(dayIso + "T12:00:00Z"));
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].type === "weekday" && parts[i].value) {
+          var s = String(parts[i].value);
+          return s.charAt(0).toUpperCase() + s.slice(1, 3);
+        }
+      }
+    } catch (e) {}
+    var dow = new Date(dayIso + "T12:00:00Z").getUTCDay();
+    return WEEKDAY_SHORT[dow] || "—";
+  }
+
+  function tooltipFor(bar) {
+    var day = typeof bar.day === "string" ? bar.day : "—";
+    if (bar.empty || bar.kwh == null || !Number.isFinite(bar.kwh)) {
+      var t = day + " · — kWh";
+      if (bar.dst_hours === 23 || bar.dst_hours === 25) t += " · " + bar.dst_hours + " h day";
+      return t;
+    }
+    var kShow = Number(bar.kwh).toFixed(1);
+    var s = day + " · " + kShow + " kWh";
+    if (bar.in_progress) s += " · in progress";
+    else if (bar.partial) s += " · partial";
+    if (bar.dst_hours === 23 || bar.dst_hours === 25) s += " · " + bar.dst_hours + " h day";
+    return s;
+  }
+
+  function errorModel(message) {
+    return {
+      ok: false,
+      errorLine: message || UNAVAILABLE,
+      bars: [],
+      maxY: SCALE_FLOOR,
+      maxLabel: SCALE_FLOOR.toFixed(1) + " kWh",
+      axisLabels: [],
+      ariaLabel: "Weekly energy unavailable",
+      textAlt: "Weekly energy unavailable.",
+    };
+  }
+
+  function buildDayBarModel(api, err) {
+    try {
+      return buildDayBarModelInner(api, err);
+    } catch (e) {
+      return errorModel(err && err.message ? err.message : UNAVAILABLE);
+    }
+  }
+
+  function buildDayBarModelInner(api, err) {
+    if (err) return errorModel(err.message || UNAVAILABLE);
+    if (!api || typeof api !== "object" || !Array.isArray(api.days)) {
+      return errorModel(UNAVAILABLE);
+    }
+    var tz = resolveTz(typeof api.tz === "string" ? api.tz : TZ);
+    var rows = api.days;
+    if (!rows.length) return errorModel(UNAVAILABLE);
+
+    var bars = [];
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      if (!row || typeof row !== "object") {
+        bars.push({
+          day: "unknown-" + i,
+          kwh: null,
+          wh: null,
+          partial: true,
+          in_progress: false,
+          today: false,
+          empty: true,
+          dst_hours: 24,
+          opacity: EMPTY_OPACITY,
+          heightPct: 0,
+          marker: false,
+          label: "—",
+          tooltip: "— · — kWh",
+        });
+        continue;
+      }
+      var day = typeof row.day === "string" ? row.day : "unknown-" + i;
+      var dst_hours =
+        typeof row.dst_hours === "number" && Number.isFinite(row.dst_hours)
+          ? Math.trunc(row.dst_hours)
+          : 24;
+      var in_progress = Boolean(row.in_progress || row.today);
+      var kwh =
+        typeof row.kwh === "number" && Number.isFinite(row.kwh) ? row.kwh : null;
+      if (kwh != null && kwh < 0) kwh = 0;
+      var empty = kwh == null;
+      var partial = Boolean(row.partial) && !in_progress && !empty;
+      var bar = {
+        day: day,
+        kwh: kwh,
+        wh: typeof row.wh === "number" && Number.isFinite(row.wh) ? row.wh : null,
+        partial: partial,
+        in_progress: in_progress,
+        today: Boolean(row.today),
+        empty: empty,
+        dst_hours: dst_hours,
+        opacity: empty
+          ? EMPTY_OPACITY
+          : in_progress
+            ? LIVE_OPACITY
+            : partial
+              ? PARTIAL_OPACITY
+              : LIVE_OPACITY,
+        heightPct: 0,
+        marker: partial,
+        label: weekdayShort(day, tz),
+        tooltip: "",
+      };
+      bar.tooltip = tooltipFor(bar);
+      bars.push(bar);
+    }
+
+    var sc = scaleMaxKwh(
+      bars.map(function (b) {
+        return typeof b.kwh === "number" && Number.isFinite(b.kwh) ? b.kwh : 0;
+      }),
+    );
+    for (var j = 0; j < bars.length; j++) {
+      var kk = typeof bars[j].kwh === "number" && Number.isFinite(bars[j].kwh) ? bars[j].kwh : 0;
+      bars[j].heightPct = sc.maxY > 0 ? Math.min(100, (kk / sc.maxY) * 100) : 0;
+    }
+
+    var axisLabels = bars.map(function (b, idx) {
+      return {
+        label: b.label,
+        idx: idx,
+        pct: bars.length > 0 ? ((idx + 0.5) / bars.length) * 100 : 0,
+      };
+    });
+
+    var topped = bars
+      .filter(function (b) {
+        return typeof b.kwh === "number" && b.kwh > 0;
+      })
+      .sort(function (a, b) {
+        return b.kwh - a.kwh;
+      })
+      .slice(0, 3);
+
+    return {
+      ok: true,
+      errorLine: null,
+      bars: bars,
+      maxY: sc.maxY,
+      maxLabel: sc.label,
+      axisLabels: axisLabels,
+      ariaLabel:
+        "Last " +
+        bars.length +
+        " days energy, max " +
+        sc.label +
+        (topped.length
+          ? ", peaks " +
+            topped
+              .map(function (b) {
+                return b.label + " " + Number(b.kwh).toFixed(1) + " kWh";
+              })
+              .join(", ")
+          : ""),
+      textAlt: topped.length
+        ? "Top days: " +
+          topped
+            .map(function (b) {
+              return b.day + " " + Number(b.kwh).toFixed(1) + " kWh";
+            })
+            .join("; ") +
+          "."
+        : "No daily energy yet.",
+    };
+  }
+
+  /** DOM APIs only — never innerHTML / insertAdjacentHTML. */
+  function renderStrip(host, model) {
+    if (!host) return;
+    host.replaceChildren();
+    host.setAttribute("data-energy-days", "1");
+    host.className = "energy-days";
+    if (!model || !model.ok) {
+      host.removeAttribute("role");
+      host.removeAttribute("aria-label");
+      var p = document.createElement("p");
+      p.className = "days-err";
+      p.style.margin = "8px 0 0";
+      p.style.fontSize = "0.8rem";
+      p.style.opacity = "0.55";
+      p.style.color = "#9ca3af";
+      p.textContent = (model && model.errorLine) || UNAVAILABLE;
+      host.appendChild(p);
+      return;
+    }
+    host.setAttribute("role", "img");
+    host.setAttribute("aria-label", model.ariaLabel || "");
+    host.style.position = "relative";
+    host.style.marginTop = "10px";
+
+    var maxEl = document.createElement("span");
+    maxEl.className = "days-max";
+    maxEl.style.position = "absolute";
+    maxEl.style.top = "0";
+    maxEl.style.right = "0";
+    maxEl.style.fontSize = "0.65rem";
+    maxEl.style.opacity = "0.5";
+    maxEl.style.fontVariantNumeric = "tabular-nums";
+    maxEl.textContent = model.maxLabel;
+    host.appendChild(maxEl);
+
+    var track = document.createElement("div");
+    track.className = "days-track";
+    track.style.display = "flex";
+    track.style.alignItems = "flex-end";
+    track.style.gap = "4px";
+    track.style.height = "56px";
+    track.style.borderBottom = "1px solid rgba(255,255,255,0.12)";
+    track.style.paddingTop = "14px";
+
+    for (var i = 0; i < model.bars.length; i++) {
+      var b = model.bars[i];
+      var bar = document.createElement("div");
+      bar.title = b.tooltip || "";
+      bar.setAttribute("aria-label", b.tooltip || "");
+      bar.setAttribute("data-day", b.day);
+      bar.setAttribute("data-partial", b.partial ? "1" : "0");
+      bar.setAttribute("data-today", b.today || b.in_progress ? "1" : "0");
+      bar.style.flex = "1";
+      bar.style.minWidth = "0";
+      bar.style.alignSelf = "flex-end";
+      bar.style.borderRadius = "2px 2px 0 0";
+      bar.style.opacity = String(b.opacity);
+      bar.style.position = "relative";
+      var isSlot = b.empty;
+      if (isSlot) {
+        bar.style.height = "2px";
+        bar.style.background = "transparent";
+        bar.style.boxShadow = "inset 0 0 0 1px rgba(255,255,255,0.08)";
+      } else {
+        var h = Math.max(b.heightPct, b.kwh > 0 || b.in_progress ? 4 : 0);
+        bar.style.height = h + "%";
+        bar.style.background = b.in_progress
+          ? "rgba(110, 231, 168, 0.85)"
+          : "rgba(110, 231, 168, 0.55)";
+      }
+      if (b.marker) {
+        var mk = document.createElement("span");
+        mk.setAttribute("data-partial-marker", "1");
+        mk.style.position = "absolute";
+        mk.style.top = "-6px";
+        mk.style.left = "50%";
+        mk.style.transform = "translateX(-50%)";
+        mk.style.width = "4px";
+        mk.style.height = "4px";
+        mk.style.borderRadius = "50%";
+        mk.style.background = "#9ca3af";
+        mk.style.opacity = "0.85";
+        bar.appendChild(mk);
+      }
+      track.appendChild(bar);
+    }
+    host.appendChild(track);
+
+    var axis = document.createElement("div");
+    axis.className = "days-axis";
+    axis.style.display = "flex";
+    axis.style.gap = "4px";
+    axis.style.marginTop = "4px";
+    axis.style.fontSize = "0.7rem";
+    axis.style.opacity = "0.45";
+    axis.style.fontVariantNumeric = "tabular-nums";
+    for (var a = 0; a < model.bars.length; a++) {
+      var sp = document.createElement("span");
+      sp.textContent = model.bars[a].label;
+      sp.setAttribute("data-axis-label", model.bars[a].label);
+      sp.setAttribute("data-day", model.bars[a].day);
+      sp.style.flex = "1";
+      sp.style.textAlign = "center";
+      sp.style.minWidth = "0";
+      axis.appendChild(sp);
+    }
+    host.appendChild(axis);
+
+    var alt = document.createElement("p");
+    alt.className = "sr-only";
+    alt.style.position = "absolute";
+    alt.style.width = "1px";
+    alt.style.height = "1px";
+    alt.style.overflow = "hidden";
+    alt.style.clip = "rect(0,0,0,0)";
+    alt.textContent = model.textAlt || "";
+    host.appendChild(alt);
+  }
+
+  global.DaysBars = {
+    TZ: TZ,
+    PARTIAL_OPACITY: PARTIAL_OPACITY,
+    LIVE_OPACITY: LIVE_OPACITY,
+    EMPTY_OPACITY: EMPTY_OPACITY,
+    SCALE_FLOOR: SCALE_FLOOR,
+    SCALE_STEP: SCALE_STEP,
+    DAYS_POLL_MS: DAYS_POLL_MS,
+    UNAVAILABLE: UNAVAILABLE,
+    resolveTz: resolveTz,
+    scaleMaxKwh: scaleMaxKwh,
+    weekdayShort: weekdayShort,
+    tooltipFor: tooltipFor,
+    buildDayBarModel: buildDayBarModel,
+    renderStrip: renderStrip,
+  };
+})(typeof window !== "undefined" ? window : globalThis);

@@ -1352,6 +1352,44 @@ function scheduleIngestHealth() {
   }, window.IngestHealth ? window.IngestHealth.INGEST_POLL_MS : 30000);
 }
 
+
+// v0.86: 7-day energy bars — own 5 min chain (not 12 s cockpit tick)
+let daysTimer;
+let daysApplyGate = null;
+
+async function loadEnergyDays() {
+  const host = document.getElementById("energy-days");
+  if (!host || !window.DaysBars) return;
+  if (!daysApplyGate) daysApplyGate = window.IngestHealth
+    ? window.IngestHealth.createApplyGate()
+    : { _n: 0, start() { this._n += 1; return this._n; }, isCurrent(id) { return id === this._n; } };
+  const id = daysApplyGate.start();
+  try {
+    const d = await invoke("fetch_mystique_energy_days");
+    if (!daysApplyGate.isCurrent(id)) return;
+    window.DaysBars.renderStrip(host, window.DaysBars.buildDayBarModel(d));
+  } catch (e) {
+    if (!daysApplyGate.isCurrent(id)) return;
+    window.DaysBars.renderStrip(
+      host,
+      window.DaysBars.buildDayBarModel(null, { message: "days unavailable" }),
+    );
+  }
+}
+
+function scheduleEnergyDays() {
+  clearTimeout(daysTimer);
+  if (document.hidden) return;
+  const ms = window.DaysBars ? window.DaysBars.DAYS_POLL_MS : 300000;
+  daysTimer = setTimeout(async () => {
+    if (!document.hidden) {
+      await loadEnergyDays();
+      scheduleEnergyDays();
+    }
+  }, ms);
+}
+
+
 // v0.52: auto-refresh. One load at a time: a Refresh click or a timer tick during a load is
 // ignored (that load is already fetching fresh data). The next automatic load starts
 // AUTO_REFRESH_MS after the previous one finished (setTimeout chain, never overlapping).
@@ -1376,10 +1414,12 @@ document.addEventListener("visibilitychange", () => {
   clearTimeout(timer);
   clearTimeout(billTimer);
   clearTimeout(ingestTimer);
+  clearTimeout(daysTimer);
   if (!document.hidden) {
     refresh();
     loadBillCheck().then(scheduleBillCheck);
     loadIngestHealth().then(scheduleIngestHealth);
+    loadEnergyDays().then(scheduleEnergyDays);
   }
 });
 document.getElementById("refresh").addEventListener("click", () => {
@@ -1390,10 +1430,14 @@ document.getElementById("refresh").addEventListener("click", () => {
   // v0.83 Benje: Refresh also fetches ingest
   clearTimeout(ingestTimer);
   loadIngestHealth().then(scheduleIngestHealth);
+  // v0.86: Refresh also fetches days
+  clearTimeout(daysTimer);
+  loadEnergyDays().then(scheduleEnergyDays);
 });
 window.addEventListener("DOMContentLoaded", () => {
   wireStripClicks(); // v0.63: strip → force-open group + scroll
   refresh();
   loadBillCheck().then(scheduleBillCheck);
   loadIngestHealth().then(scheduleIngestHealth);
+  loadEnergyDays().then(scheduleEnergyDays);
 });
