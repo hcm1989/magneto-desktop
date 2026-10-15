@@ -50,6 +50,7 @@ jobs:
       - run: node scripts/check-nearlimit.mjs
       - run: node scripts/check-inputs.mjs
       - run: node scripts/check-bus.mjs
+      - run: node scripts/check-energy-polish.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked

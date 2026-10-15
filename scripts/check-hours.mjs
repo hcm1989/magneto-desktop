@@ -22,8 +22,8 @@ const lib = fs.readFileSync(path.join(root, "src-tauri/src/lib.rs"), "utf8");
 const conf = fs.readFileSync(path.join(root, "src-tauri/tauri.conf.json"), "utf8");
 assert(html.includes('id="energy-hours"'), "energy-hours host");
 assert(/id="energy-today"[\s\S]*?id="energy-hours"/.test(html), "strip under Today");
-assert(html.includes("Magneto — v0.94"), "html title v0.94");
-assert(conf.includes('"title": "Magneto — v0.94"'), "tauri window title v0.94");
+assert(html.includes("Magneto — v0.95"), "html title v0.95");
+assert(conf.includes('"title": "Magneto — v0.95"'), "tauri window title v0.95");
 assert(!conf.includes("v0.79"), "no v0.79 in tauri.conf");
 assert(main.includes("fetch_mystique_energy_hours"), "invoke hours");
 assert(main.includes("HoursBars.renderStrip"), "renderStrip call");
@@ -144,7 +144,7 @@ assert(HB.buildBarModel({ tz: "Mars/Olympus", today: { day: "2026-10-10", bucket
 // DOM: success → error clears role/aria → success restores
 const host = makeEl("div");
 HB.renderStrip(host, morning);
-assert(host.attrs.role === "img", "role after success");
+assert(host.attrs.role === "group", "role after success (v0.95 group)");
 assert(host.attrs["aria-label"], "aria after success");
 const axis = host.children.find((c) => c.className === "hours-axis");
 assert(axis, "axis el");
@@ -154,7 +154,7 @@ assert(!host.attrs.role, "role cleared on error");
 assert(!host.attrs["aria-label"], "aria cleared on error");
 assert(host.children.some((c) => c.textContent === "hours unavailable"), "err text");
 HB.renderStrip(host, morning);
-assert(host.attrs.role === "img", "role restored");
+assert(host.attrs.role === "group", "role restored (v0.95 group)");
 assert(innerHTMLWrites.length === 0, "no innerHTML");
 
 console.log(`OK check-hours.mjs (${n} asserts)`);

@@ -9,6 +9,10 @@
   var DAYS_POLL_MS = 300000;
   var UNAVAILABLE = "days unavailable";
   var WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var CAPTION = "Last 7 days";
+  var LIVE_EDGE = "inset 0 1px 0 rgba(229, 231, 235, 0.6)";
+  var GAP_BORDER = "1px dashed rgba(255, 255, 255, 0.18)";
 
   function resolveTz(tz) {
     if (typeof tz !== "string" || !tz) return TZ;
@@ -43,19 +47,21 @@
     return WEEKDAY_SHORT[d.getUTCDay()] || "—";
   }
 
+  /** v0.95: "Sun 11 Oct" for a YYYY-MM-DD Lisbon calendar day (same no-TZ rule as weekdayShort). */
+  function dayLabel(dayIso) {
+    var wd = weekdayShort(dayIso);
+    if (wd === "—") return "—";
+    return wd + " " + Number(dayIso.slice(8, 10)) + " " + MONTH_SHORT[Number(dayIso.slice(5, 7)) - 1];
+  }
+
+  /** v0.95 tooltip (also the per-bar screen-reader label): "Sun 11 Oct · 12.4 kWh" (+ flags). */
   function tooltipFor(bar) {
-    var day = typeof bar.day === "string" ? bar.day : "—";
-    if (bar.empty || bar.kwh == null || !Number.isFinite(bar.kwh)) {
-      var t = day + " · — kWh";
-      if (bar.dst_hours === 23 || bar.dst_hours === 25) t += " · " + bar.dst_hours + " h day";
-      return t;
-    }
+    var day = dayLabel(typeof bar.day === "string" ? bar.day : "");
+    var dst = bar.dst_hours === 23 || bar.dst_hours === 25 ? " · " + bar.dst_hours + " h day" : "";
+    if (bar.empty || bar.kwh == null || !Number.isFinite(bar.kwh)) return day + " · no data" + dst;
     var kShow = Number(bar.kwh).toFixed(1);
-    var s = day + " · " + kShow + " kWh";
-    if (bar.in_progress) s += " · in progress";
-    else if (bar.partial) s += " · partial";
-    if (bar.dst_hours === 23 || bar.dst_hours === 25) s += " · " + bar.dst_hours + " h day";
-    return s;
+    if (bar.in_progress) return day + " · " + kShow + " kWh so far" + dst;
+    return day + " · " + kShow + " kWh" + (bar.partial ? " · partial" : "") + dst;
   }
 
   function errorModel(message) {
@@ -105,7 +111,8 @@
           heightPct: 0,
           marker: false,
           label: "—",
-          tooltip: "— · — kWh",
+          state: "gap",
+          tooltip: "— · no data",
         });
         continue;
       }
@@ -139,6 +146,7 @@
         heightPct: 0,
         marker: partial,
         label: weekdayShort(day, tz),
+        state: empty ? "gap" : in_progress ? "live" : partial ? "partial" : "value",
         tooltip: "",
       };
       bar.tooltip = tooltipFor(bar);
@@ -182,7 +190,7 @@
       ariaLabel:
         "Last " +
         bars.length +
-        " days energy, max " +
+        " days, max " +
         sc.label +
         (topped.length
           ? ", peaks " +
@@ -223,10 +231,23 @@
       host.appendChild(p);
       return;
     }
-    host.setAttribute("role", "img");
+    // v0.95: a labelled group whose bars stay reachable (list/listitem), not role=img
+    host.setAttribute("role", "group");
     host.setAttribute("aria-label", model.ariaLabel || "");
     host.style.position = "relative";
     host.style.marginTop = "10px";
+
+    var capEl = document.createElement("span");
+    capEl.className = "days-caption";
+    capEl.setAttribute("data-caption", "1");
+    capEl.setAttribute("aria-hidden", "true");
+    capEl.style.position = "absolute";
+    capEl.style.top = "0";
+    capEl.style.left = "0";
+    capEl.style.fontSize = "0.65rem";
+    capEl.style.opacity = "0.5";
+    capEl.textContent = CAPTION;
+    host.appendChild(capEl);
 
     var maxEl = document.createElement("span");
     maxEl.className = "days-max";
@@ -236,7 +257,8 @@
     maxEl.style.fontSize = "0.65rem";
     maxEl.style.opacity = "0.5";
     maxEl.style.fontVariantNumeric = "tabular-nums";
-    maxEl.textContent = model.maxLabel;
+    maxEl.setAttribute("aria-hidden", "true");
+    maxEl.textContent = "max " + model.maxLabel;
     host.appendChild(maxEl);
 
     var track = document.createElement("div");
@@ -247,12 +269,15 @@
     track.style.height = "56px";
     track.style.borderBottom = "1px solid rgba(255,255,255,0.12)";
     track.style.paddingTop = "14px";
+    track.setAttribute("role", "list");
 
     for (var i = 0; i < model.bars.length; i++) {
       var b = model.bars[i];
       var bar = document.createElement("div");
+      bar.setAttribute("role", "listitem");
       bar.title = b.tooltip || "";
       bar.setAttribute("aria-label", b.tooltip || "");
+      bar.setAttribute("data-state", b.state || "");
       bar.setAttribute("data-day", b.day);
       bar.setAttribute("data-partial", b.partial ? "1" : "0");
       bar.setAttribute("data-today", b.today || b.in_progress ? "1" : "0");
@@ -262,8 +287,14 @@
       bar.style.borderRadius = "2px 2px 0 0";
       bar.style.opacity = String(b.opacity);
       bar.style.position = "relative";
+      var isGap = b.state === "gap";
       var isSlot = b.empty;
-      if (isSlot) {
+      if (isGap) {
+        bar.style.height = "6px";
+        bar.style.boxSizing = "border-box";
+        bar.style.background = "transparent";
+        bar.style.border = GAP_BORDER;
+      } else if (isSlot) {
         bar.style.height = "2px";
         bar.style.background = "transparent";
         bar.style.boxShadow = "inset 0 0 0 1px rgba(255,255,255,0.08)";
@@ -273,6 +304,7 @@
         bar.style.background = b.in_progress
           ? "rgba(110, 231, 168, 0.85)"
           : "rgba(110, 231, 168, 0.55)";
+        if (b.in_progress) bar.style.boxShadow = LIVE_EDGE;
       }
       if (b.marker) {
         var mk = document.createElement("span");
@@ -325,6 +357,8 @@
 
   global.DaysBars = {
     TZ: TZ,
+    CAPTION: CAPTION,
+    dayLabel: dayLabel,
     PARTIAL_OPACITY: PARTIAL_OPACITY,
     LIVE_OPACITY: LIVE_OPACITY,
     EMPTY_OPACITY: EMPTY_OPACITY,

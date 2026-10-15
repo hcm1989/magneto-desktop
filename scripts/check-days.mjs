@@ -34,8 +34,8 @@ assert(
   "days after hours before ingest",
 );
 assert(html.includes("days.js"), "days.js script");
-assert(html.includes("Magneto — v0.94"), "html title v0.94");
-assert(conf.includes('"title": "Magneto — v0.94"'), "tauri window title v0.94");
+assert(html.includes("Magneto — v0.95"), "html title v0.95");
+assert(conf.includes('"title": "Magneto — v0.95"'), "tauri window title v0.95");
 assert(main.includes("fetch_mystique_energy_days"), "invoke days");
 assert(main.includes("loadEnergyDays"), "loadEnergyDays");
 assert(main.includes("scheduleEnergyDays"), "scheduleEnergyDays");
@@ -153,12 +153,12 @@ assert(m.bars[1].empty, "null empty");
 assert(m.bars[2].partial && m.bars[2].marker && m.bars[2].opacity === 0.4, "partial");
 assert(m.bars[6].in_progress && m.bars[6].opacity === 1, "today bright");
 assert(m.bars[5].tooltip.includes("25 h day"), "DST tip");
-assert(m.bars[2].tooltip.includes("2026-10-10") && m.bars[2].tooltip.includes("5.0 kWh"), "date+kWh tip");
+assert(m.bars[2].tooltip === "Sat 10 Oct · 5.0 kWh · partial", "date+kWh tip (v0.95 Sat 10 Oct)");
 
 const host = makeEl("div");
 DB.renderStrip(host, m);
 assert(host.attrs["data-energy-days"] === "1", "marker");
-assert(host.attrs.role === "img", "role");
+assert(host.attrs.role === "group", "role (v0.95 group)");
 const track = host.children.find((c) => c.className === "days-track");
 assert(track && track.children.length === 7, "7 DOM bars");
 assert(track.children.some((c) => c.children.some((x) => x.attrs["data-partial-marker"] === "1")), "marker el");
