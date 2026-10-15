@@ -936,3 +936,24 @@ API changes, MQTT in client, new topics, writes, web changes, OpenClaw / Frigate
 ## Out of scope (v0.21)
 
 Other 20 Sentinel leaves, new API routes, MQTT in client, HA, firmware, web changes, Apocalypse, bot Windows install.
+
+## v0.99 — read-only load-shed dry-run line
+
+A grey line, **`Load-shed (dry run) · …`**, now sits directly under the v0.93 Inputs line in the Sentinel group (`#sentinel-loadshed`, `src/loadshed.js`, `window.SentinelLoadshed`). The model and wording are the same as magneto-web v0.99. It reads the existing magneto-api `GET /loadshed/dryrun` (v0.98a) through the new GET-only Rust command `fetch_loadshed_dryrun`.
+
+- **Display only:** no button or toggle, no write, no command path. live16 on Sabretooth is unconfirmed.
+- **Polling:** its own 5 s `setTimeout` chain, which matches the API's 5 s events tick. It never runs on the 12 s tick or the Refresh button. It pauses while hidden and fetches once on visible.
+- **Rendering:** textContent only; innerHTML is never used.
+- **Colours:** greys only.
+- **Wording:**
+  - `off (MAGNETO_LOADSHED off)`
+  - `held: <reason>` (flap_cap is inferred from `raised && sheds_last_hour >= 6`)
+  - `ready · nothing would shed`
+  - `would shed K3, K5 · by W 3,240 W · 2 this hour`
+  - `would restore K5`: shown for 30 s or until the next state change.
+- **Connection states:**
+  - stale: `· last update N s ago`, from 15 s to 60 s without a reply
+  - offline after 60 s
+  - 401 / 503 / 500 each have their own wording.
+- **Unchanged:** API, package 0.15.0, no new deps.
+- **CI:** `scripts/check-loadshed.mjs` (state-to-text, cadence, innerHTML ban, no-command-path grep, no-red) and `cargo test loadshed_result_parse`.

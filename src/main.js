@@ -1531,6 +1531,27 @@ function startSentinelInputs() {
   void inputsCtrl.start();
 }
 
+// v0.99: read-only load-shed DRY-RUN line — own 5 s chain (never the 12 s tick, never the
+// Refresh button). GET /loadshed/dryrun via the Rust command; display only, textContent renderer.
+let loadshedCtrl = null;
+function startSentinelLoadshed() {
+  const host = document.getElementById("sentinel-loadshed");
+  if (!host || !window.SentinelLoadshed || loadshedCtrl) return;
+  const SL = window.SentinelLoadshed;
+  loadshedCtrl = SL.createLoadshedController({
+    fetchFn: async () => {
+      try {
+        return await invoke("fetch_loadshed_dryrun");
+      } catch (e) {
+        return { ok: false, kind: "offline" };
+      }
+    },
+    onLine: (line) => SL.renderLoadshedLine(host, line),
+    doc: document,
+  });
+  void loadshedCtrl.start();
+}
+
 // v0.94: Mystique bus health verdict — own 30 s chain (never the 12 s cockpit tick); reuses the
 // existing fetch_mystique_ingest command (no Rust / API change). Refresh fetches it once.
 let busCtrl = null;
@@ -1620,5 +1641,6 @@ window.addEventListener("DOMContentLoaded", () => {
   loadOffline().then(scheduleOffline);
   loadPowerPeak().then(schedulePowerPeak);
   startSentinelInputs();
+  startSentinelLoadshed();
   startBusHealth();
 });
