@@ -1514,6 +1514,44 @@ async fn get_input(path: String) -> Result<(u16, Option<serde_json::Value>), Str
     Ok((code, None))
 }
 
+// v0.99: read-only load-shed DRY-RUN snapshot (existing GET /loadshed/dryrun, magneto-api v0.98a).
+// Always Ok: {"ok":true,"body":…} or {"ok":false,"kind":"offline"|"unauthorized"|"token"|"waiting"}.
+// GET only — no write, no command path.
+pub fn loadshed_result(code: Option<u16>, body: Option<serde_json::Value>) -> serde_json::Value {
+    match (code, body) {
+        (Some(200), Some(b)) => serde_json::json!({ "ok": true, "body": b }),
+        (Some(401), _) => serde_json::json!({ "ok": false, "kind": "unauthorized" }),
+        (Some(500), _) => serde_json::json!({ "ok": false, "kind": "token" }),
+        (Some(503), _) => serde_json::json!({ "ok": false, "kind": "waiting" }),
+        _ => serde_json::json!({ "ok": false, "kind": "offline" }),
+    }
+}
+
+#[tauri::command]
+async fn fetch_loadshed_dryrun() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = match token() {
+        Ok(t) => t,
+        Err(_) => return Ok(serde_json::json!({ "ok": false, "kind": "token" })),
+    };
+    let client = match http() {
+        Ok(c) => c,
+        Err(_) => return Ok(loadshed_result(None, None)),
+    };
+    let res = match client
+        .get(format!("{}/loadshed/dryrun", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(_) => return Ok(loadshed_result(None, None)),
+    };
+    let code = res.status().as_u16();
+    let body = if code == 200 { res.json::<serde_json::Value>().await.ok() } else { None };
+    Ok(loadshed_result(Some(code), body))
+}
+
 #[tauri::command]
 async fn fetch_sentinel_inputs() -> Result<SentinelInputsOk, String> {
     load_env();
@@ -2434,6 +2472,7 @@ pub fn run() {
             fetch_mystique_power_peak,
             fetch_offline_status,
             fetch_sentinel_inputs,
+            fetch_loadshed_dryrun,
             fetch_mystique_bill_check,
             fetch_sabretooth_sentinel_d1,
             fetch_sabretooth_sentinel_d2,
@@ -2856,5 +2895,21 @@ mod inputs_parse_tests {
     fn inputs_leaves_are_exactly_k1_k9_manual_auto() {
         assert_eq!(INPUT_LEAVES.len(), 11);
         assert!(!INPUT_LEAVES.iter().any(|n| n.starts_with('d') || *n == "kb" || *n == "id1" || *n == "cmd-230v"));
+    }
+}
+
+#[cfg(test)]
+mod loadshed_result_parse {
+    use super::loadshed_result;
+
+    #[test]
+    fn maps_status_codes_to_kinds() {
+        let b = serde_json::json!({ "mode": "off" });
+        assert_eq!(loadshed_result(Some(200), Some(b.clone()))["body"], b);
+        assert_eq!(loadshed_result(Some(401), None)["kind"], "unauthorized");
+        assert_eq!(loadshed_result(Some(500), None)["kind"], "token");
+        assert_eq!(loadshed_result(Some(503), None)["kind"], "waiting");
+        assert_eq!(loadshed_result(None, None)["kind"], "offline");
+        assert_eq!(loadshed_result(Some(200), None)["kind"], "offline");
     }
 }
