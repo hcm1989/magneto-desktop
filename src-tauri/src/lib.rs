@@ -1466,6 +1466,89 @@ async fn fetch_mystique_power_peak() -> Result<PowerPeakOk, String> {
     parse_power_peak(&body)
 }
 
+// v0.93: read-only Sentinel inputs (K1–K9 + manual/auto) for the 5 s line. Existing routes only:
+// GET /telemetry/sabretooth/status + /telemetry/sabretooth/sentinel/{k1..k9,manual,auto}.
+// Payloads are strings → exact "ON"/"OFF" (and "online"/"offline") via as_str; anything else → None.
+// 401 / network error → Err ("inputs unavailable"); 503 → None; 504 → named in link_down.
+// GET only — never relay/{nn}, never /set, never a write.
+const INPUT_LEAVES: [&str; 11] = ["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "manual", "auto"];
+
+#[derive(Serialize)]
+pub struct SentinelInputsOk {
+    pub status: Option<String>,
+    pub status_link_down: bool,
+    pub leaves: std::collections::BTreeMap<String, Option<String>>,
+    pub link_down: Vec<String>,
+}
+
+fn parse_input_leaf(body: &serde_json::Value, key: &str) -> Option<String> {
+    body.get(key)
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "ON" || *s == "OFF")
+        .map(|s| s.to_string())
+}
+
+fn parse_input_status(body: &serde_json::Value) -> Option<String> {
+    body.get("status")
+        .and_then(|v| v.as_str())
+        .filter(|s| *s == "online" || *s == "offline")
+        .map(|s| s.to_string())
+}
+
+async fn get_input(path: String) -> Result<(u16, Option<serde_json::Value>), String> {
+    let tok = token()?;
+    let res = http()?
+        .get(format!("{}{path}", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("sentinel inputs", "fetch failed", e))?;
+    let code = res.status().as_u16();
+    if code == 200 {
+        let body: serde_json::Value = res
+            .json()
+            .await
+            .map_err(|e| net_err("sentinel inputs", "JSON", e))?;
+        return Ok((code, Some(body)));
+    }
+    Ok((code, None))
+}
+
+#[tauri::command]
+async fn fetch_sentinel_inputs() -> Result<SentinelInputsOk, String> {
+    load_env();
+    token()?;
+    let st = tokio::spawn(get_input("/telemetry/sabretooth/status".to_string()));
+    let hs: Vec<_> = INPUT_LEAVES
+        .iter()
+        .map(|n| tokio::spawn(get_input(format!("/telemetry/sabretooth/sentinel/{n}"))))
+        .collect();
+    let unavailable = || "inputs unavailable".to_string();
+    let (sc, sb) = st.await.map_err(|_| unavailable())?.map_err(|_| unavailable())?;
+    let mut leaves = std::collections::BTreeMap::new();
+    let mut link_down = Vec::new();
+    let mut any_401 = sc == 401;
+    for (n, h) in INPUT_LEAVES.iter().zip(hs) {
+        let (code, body) = h.await.map_err(|_| unavailable())?.map_err(|_| unavailable())?;
+        if code == 401 {
+            any_401 = true;
+        }
+        if code == 504 {
+            link_down.push(n.to_string());
+        }
+        leaves.insert(n.to_string(), body.as_ref().and_then(|b| parse_input_leaf(b, n)));
+    }
+    if any_401 {
+        return Err(unavailable());
+    }
+    Ok(SentinelInputsOk {
+        status: sb.as_ref().and_then(parse_input_status),
+        status_link_down: sc == 504,
+        leaves,
+        link_down,
+    })
+}
+
 #[tauri::command]
 async fn fetch_mystique_ingest() -> Result<serde_json::Value, String> {
     load_env();
@@ -2350,6 +2433,7 @@ pub fn run() {
             fetch_mystique_ingest,
             fetch_mystique_power_peak,
             fetch_offline_status,
+            fetch_sentinel_inputs,
             fetch_mystique_bill_check,
             fetch_sabretooth_sentinel_d1,
             fetch_sabretooth_sentinel_d2,
@@ -2737,5 +2821,40 @@ mod power_peak_parse_tests {
         assert!(parse_power_peak(&json!({"peak_w": 1.0, "hhmm": "7:41"})).is_err());
         assert!(parse_power_peak(&json!({"peak_w": 1.0, "hhmm": "19-41"})).is_err());
         assert!(parse_power_peak(&json!({"peak_w": 1.0})).is_err());
+    }
+}
+
+#[cfg(test)]
+mod inputs_parse_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn inputs_parse_on_off_exact() {
+        assert_eq!(parse_input_leaf(&json!({"k3": "ON"}), "k3").as_deref(), Some("ON"));
+        assert_eq!(parse_input_leaf(&json!({"manual": "OFF"}), "manual").as_deref(), Some("OFF"));
+    }
+
+    #[test]
+    fn inputs_parse_rejects_junk_and_missing() {
+        assert_eq!(parse_input_leaf(&json!({"k3": "on"}), "k3"), None);
+        assert_eq!(parse_input_leaf(&json!({"k3": true}), "k3"), None);
+        assert_eq!(parse_input_leaf(&json!({"k3": 1}), "k3"), None);
+        assert_eq!(parse_input_leaf(&json!({"k3": "CLOSED"}), "k3"), None);
+        assert_eq!(parse_input_leaf(&json!({"k4": "ON"}), "k3"), None);
+    }
+
+    #[test]
+    fn inputs_parse_status() {
+        assert_eq!(parse_input_status(&json!({"status": "online"})).as_deref(), Some("online"));
+        assert_eq!(parse_input_status(&json!({"status": "offline"})).as_deref(), Some("offline"));
+        assert_eq!(parse_input_status(&json!({"status": "ON"})), None);
+        assert_eq!(parse_input_status(&json!({})), None);
+    }
+
+    #[test]
+    fn inputs_leaves_are_exactly_k1_k9_manual_auto() {
+        assert_eq!(INPUT_LEAVES.len(), 11);
+        assert!(!INPUT_LEAVES.iter().any(|n| n.starts_with('d') || *n == "kb" || *n == "id1" || *n == "cmd-230v"));
     }
 }

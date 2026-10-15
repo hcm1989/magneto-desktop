@@ -1500,6 +1500,28 @@ function scheduleOffline() {
   }, ms);
 }
 
+// v0.93: read-only Sentinel inputs — own 5 s chain (never the 12 s tick). The controller pauses
+// while hidden and fetches once on visible; Refresh fetches now. GET only, never a write.
+let inputsCtrl = null;
+function startSentinelInputs() {
+  const host = document.getElementById("sentinel-inputs");
+  if (!host || !window.SentinelInputs || inputsCtrl) return;
+  const SI = window.SentinelInputs;
+  inputsCtrl = SI.createInputsController({
+    fetchFn: async () => {
+      try {
+        const r = await invoke("fetch_sentinel_inputs");
+        return Object.assign({ ok: true }, r);
+      } catch (e) {
+        return { ok: false }; // 401 / network → "inputs unavailable"
+      }
+    },
+    onLine: (line) => SI.renderInputsLine(host, line),
+    doc: document,
+  });
+  void inputsCtrl.start();
+}
+
 // v0.52: auto-refresh. One load at a time: a Refresh click or a timer tick during a load is
 // ignored (that load is already fetching fresh data). The next automatic load starts
 // AUTO_REFRESH_MS after the previous one finished (setTimeout chain, never overlapping).
@@ -1552,7 +1574,8 @@ document.getElementById("refresh").addEventListener("click", () => {
   loadOffline().then(scheduleOffline);
   // v0.91: Refresh also fetches today's peak and resets its 60 s chain
   clearTimeout(peakTimer);
-  loadPowerPeak().then(schedulePowerPeak);
+  loadPowerPeak().then(schedulePowerPeak);  // v0.93: Refresh also fetches the inputs line now (its chain resets)
+  if (inputsCtrl) void inputsCtrl.refresh();
 });
 window.addEventListener("DOMContentLoaded", () => {
   wireStripClicks(); // v0.63: strip → force-open group + scroll
@@ -1562,4 +1585,5 @@ window.addEventListener("DOMContentLoaded", () => {
   loadEnergyDays().then(scheduleEnergyDays);
   loadOffline().then(scheduleOffline);
   loadPowerPeak().then(schedulePowerPeak);
+  startSentinelInputs();
 });
