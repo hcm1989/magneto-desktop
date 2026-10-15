@@ -52,6 +52,7 @@ jobs:
       - run: node scripts/check-bus.mjs
       - run: node scripts/check-energy-polish.mjs
       - run: node scripts/check-dst-offset.mjs
+      - run: node scripts/check-sr-dst.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked

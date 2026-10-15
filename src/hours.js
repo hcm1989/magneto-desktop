@@ -114,6 +114,13 @@
     return out;
   }
 
+  /** v0.97: hour named in the screen-reader summary; its own offset only on a DST day (23/25 slots). */
+  function hourName(start, showOffset) {
+    var offM = String(start).match(/([+-]\d{2}:\d{2})$/);
+    var off = offM ? offM[1] : "";
+    return hourLabelHH(start) + ":00" + (showOffset && off ? " (" + off + ")" : "");
+  }
+
   /**
    * v0.96 tooltip (also the per-bar screen-reader label). One rule for every hour: the hour is
    * shown in its OWN UTC offset and ends 1 h later in that same offset. Offset only on a DST day.
@@ -257,7 +264,7 @@
       .slice(0, 3);
     var peaks = topped
       .map(function (x) {
-        return hourLabelHH(x.start) + ":00 " + formatEnergyWh(x.wh);
+        return hourName(x.start, frame.length !== 24) + " " + formatEnergyWh(x.wh);
       })
       .join(", ");
     return {
@@ -273,7 +280,7 @@
         ? "Top hours: " +
           topped
             .map(function (x) {
-              return hourLabelHH(x.start) + ":00 " + formatEnergyWh(x.wh);
+              return hourName(x.start, frame.length !== 24) + " " + formatEnergyWh(x.wh);
             })
             .join("; ") +
           "."
