@@ -114,23 +114,15 @@
     return out;
   }
 
-  /** v0.95 tooltip (also the per-bar screen-reader label); offset only on a DST day. */
-  function tooltipFor(bar, nextStart, showOffset) {
+  /**
+   * v0.96 tooltip (also the per-bar screen-reader label). One rule for every hour: the hour is
+   * shown in its OWN UTC offset and ends 1 h later in that same offset. Offset only on a DST day.
+   */
+  function tooltipFor(bar, showOffset) {
     var hh = hourLabelHH(bar.start);
-    var end = "??";
     var offM = String(bar.start).match(/([+-]\d{2}:\d{2})$/);
     var off = offM ? offM[1] : "";
-    if (nextStart) {
-      end = hourLabelHH(nextStart);
-      var nextOffM = String(nextStart).match(/([+-]\d{2}:\d{2})$/);
-      var nextOff = nextOffM ? nextOffM[1] : "";
-      if (end === hh && nextOff) {
-        end = String((parseInt(end, 10) + 1) % 24).padStart(2, "0");
-        off = nextOff;
-      }
-    } else {
-      end = String((parseInt(hh, 10) + 1) % 24).padStart(2, "0");
-    }
+    var end = String((parseInt(hh, 10) + 1) % 24).padStart(2, "0");
     var t = hh + ":00–" + end + ":00";
     if (showOffset && off) t += " (" + off + ")";
     if (bar.future) return t + " · later today";
@@ -253,7 +245,7 @@
     );
     for (var m = 0; m < bars.length; m++) {
       bars[m].heightPct = sc.maxY > 0 ? Math.min(100, (bars[m].kwh / sc.maxY) * 100) : 0;
-      bars[m].tooltip = tooltipFor(bars[m], frame[m + 1], frame.length !== 24);
+      bars[m].tooltip = tooltipFor(bars[m], frame.length !== 24);
     }
     var topped = bars
       .filter(function (x) {
