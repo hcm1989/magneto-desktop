@@ -957,3 +957,23 @@ A grey line, **`Load-shed (dry run) · …`**, now sits directly under the v0.93
   - 401 / 503 / 500 each have their own wording.
 - **Unchanged:** API, package 0.15.0, no new deps.
 - **CI:** `scripts/check-loadshed.mjs` (state-to-text, cadence, innerHTML ban, no-command-path grep, no-red) and `cargo test loadshed_result_parse`.
+
+## v1.01 — read-only load-shed dry-run summary line
+
+A grey text line, **`Load-shed summary (dry run) · Today: …`**, sits directly under the v0.99 dry-run line in the Sentinel group (`src/loadshed-summary.js`, `#sentinel-loadshed-summary`). It reads the existing magneto-api `GET /loadshed/dryrun/summary` (v0.100) through the GET-only Rust command `fetch_loadshed_summary`. That command uses the same status mapping as `loadshed_result`, plus 404 → `unavailable (summary needs magneto-api v0.100)`.
+
+The line is display only: rendering is textContent only, there is nothing to press, and there is no command path. The API is unchanged and there are no new deps.
+
+- **Wording:** same as web v1.01.
+  - Today: shed/restore counts, the last K and its local time (taken as-is from the API, plus the offset on 23 h / 25 h days), and total held time.
+  - Yesterday: shown only when non-empty, with ` (partial)` when coverage is short.
+  - Flags: `partial (clock reset)`, `off now`.
+- **Tooltip:** per-reason held time, per-K counts and coverage.
+- **Cadence:** its own 60 s chain. It is not the 12 s tick, not Refresh and not the 5 s dry-run chain. It pauses while hidden.
+- **Transport:**
+  - a failed poll keeps the last text up to 180 s;
+  - then it shows ` · last update N min ago` (greyed) up to 12 min;
+  - then it shows offline.
+  - 401, 500, 503 and 404 show at once.
+- **Colours:** greys only.
+- **CI:** `scripts/check-loadshed-summary.mjs` and `cargo test loadshed_summary_result_parse`.

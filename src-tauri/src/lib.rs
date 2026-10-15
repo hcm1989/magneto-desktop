@@ -1587,6 +1587,40 @@ async fn fetch_sentinel_inputs() -> Result<SentinelInputsOk, String> {
     })
 }
 
+// v1.01: read-only load-shed dry-run SUMMARY (existing GET /loadshed/dryrun/summary, magneto-api v0.100).
+// Same mapping as loadshed_result, plus 404 -> "notfound" (API older than v0.100). GET only.
+pub fn summary_result(code: Option<u16>, body: Option<serde_json::Value>) -> serde_json::Value {
+    if code == Some(404) {
+        return serde_json::json!({ "ok": false, "kind": "notfound" });
+    }
+    loadshed_result(code, body)
+}
+
+#[tauri::command]
+async fn fetch_loadshed_summary() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = match token() {
+        Ok(t) => t,
+        Err(_) => return Ok(serde_json::json!({ "ok": false, "kind": "token" })),
+    };
+    let client = match http() {
+        Ok(c) => c,
+        Err(_) => return Ok(summary_result(None, None)),
+    };
+    let res = match client
+        .get(format!("{}/loadshed/dryrun/summary", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(_) => return Ok(summary_result(None, None)),
+    };
+    let code = res.status().as_u16();
+    let body = if code == 200 { res.json::<serde_json::Value>().await.ok() } else { None };
+    Ok(summary_result(Some(code), body))
+}
+
 #[tauri::command]
 async fn fetch_mystique_ingest() -> Result<serde_json::Value, String> {
     load_env();
@@ -2473,6 +2507,7 @@ pub fn run() {
             fetch_offline_status,
             fetch_sentinel_inputs,
             fetch_loadshed_dryrun,
+            fetch_loadshed_summary,
             fetch_mystique_bill_check,
             fetch_sabretooth_sentinel_d1,
             fetch_sabretooth_sentinel_d2,
@@ -2911,5 +2946,22 @@ mod loadshed_result_parse {
         assert_eq!(loadshed_result(Some(503), None)["kind"], "waiting");
         assert_eq!(loadshed_result(None, None)["kind"], "offline");
         assert_eq!(loadshed_result(Some(200), None)["kind"], "offline");
+    }
+}
+
+#[cfg(test)]
+mod loadshed_summary_result_parse {
+    use super::summary_result;
+
+    #[test]
+    fn maps_status_codes_to_kinds_with_notfound() {
+        let b = serde_json::json!({ "tz": "Europe/Lisbon", "days": [] });
+        assert_eq!(summary_result(Some(200), Some(b.clone()))["body"], b);
+        assert_eq!(summary_result(Some(404), None)["kind"], "notfound");
+        assert_eq!(summary_result(Some(401), None)["kind"], "unauthorized");
+        assert_eq!(summary_result(Some(500), None)["kind"], "token");
+        assert_eq!(summary_result(Some(503), None)["kind"], "waiting");
+        assert_eq!(summary_result(None, None)["kind"], "offline");
+        assert_eq!(summary_result(Some(502), None)["kind"], "offline");
     }
 }

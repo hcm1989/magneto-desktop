@@ -1642,5 +1642,28 @@ window.addEventListener("DOMContentLoaded", () => {
   loadPowerPeak().then(schedulePowerPeak);
   startSentinelInputs();
   startSentinelLoadshed();
+  startSentinelLoadshedSummary();
   startBusHealth();
 });
+
+// v1.01: read-only load-shed dry-run SUMMARY line — own 60 s chain (never the 12 s tick, never the
+// Refresh button, never the 5 s dry-run chain). GET /loadshed/dryrun/summary via the Rust command;
+// display only, textContent renderer.
+let summaryCtrl = null;
+function startSentinelLoadshedSummary() {
+  const host = document.getElementById("sentinel-loadshed-summary");
+  if (!host || !window.SentinelLoadshedSummary || summaryCtrl) return;
+  const SS = window.SentinelLoadshedSummary;
+  summaryCtrl = SS.createSummaryController({
+    fetchFn: async () => {
+      try {
+        return await invoke("fetch_loadshed_summary");
+      } catch (e) {
+        return { ok: false, kind: "offline" };
+      }
+    },
+    onLine: (line) => SS.renderSummaryLine(host, line),
+    doc: document,
+  });
+  void summaryCtrl.start();
+}
