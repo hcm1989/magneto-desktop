@@ -717,6 +717,9 @@ async function load() {
       setMissionLight("ms-myst", C_RED, "err", String(e));
     }
   }
+  // v0.91: peak line follows the power card's muted state (re-render only, no fetch)
+  peakMuted = powerMuted;
+  renderPowerPeak();
   // v0.69: sparkline after power so muted matches the power card (display-only)
   const trendLbl = document.getElementById("power-trend-lbl");
   try {
@@ -1353,6 +1356,47 @@ function scheduleIngestHealth() {
 }
 
 
+// v0.91: today's peak power — own 60 s chain (never the 12 s cockpit tick); Refresh fetches it.
+let peakTimer;
+let peakApplyGate = null;
+let peakLast = null;
+let peakMuted = true;
+
+function renderPowerPeak() {
+  const host = document.getElementById("power-peak");
+  if (!host || !window.PowerPeak) return;
+  window.PowerPeak.renderPeak(host, window.PowerPeak.buildPeakLine(peakLast, { muted: peakMuted }));
+}
+
+async function loadPowerPeak() {
+  if (!window.PowerPeak) return;
+  if (!peakApplyGate) peakApplyGate = window.IngestHealth
+    ? window.IngestHealth.createApplyGate()
+    : { _n: 0, start() { this._n += 1; return this._n; }, isCurrent(id) { return id === this._n; } };
+  const id = peakApplyGate.start();
+  try {
+    const d = await invoke("fetch_mystique_power_peak");
+    if (!peakApplyGate.isCurrent(id)) return;
+    peakLast = { ok: true, data: d };
+  } catch (e) {
+    if (!peakApplyGate.isCurrent(id)) return;
+    peakLast = { ok: false, error: String(e) };
+  }
+  renderPowerPeak();
+}
+
+function schedulePowerPeak() {
+  clearTimeout(peakTimer);
+  if (document.hidden) return;
+  const ms = window.PowerPeak ? window.PowerPeak.PEAK_POLL_MS : 60000;
+  peakTimer = setTimeout(async () => {
+    if (!document.hidden) {
+      await loadPowerPeak();
+      schedulePowerPeak();
+    }
+  }, ms);
+}
+
 // v0.86: 7-day energy bars — own 5 min chain (not 12 s cockpit tick)
 let daysTimer;
 let daysApplyGate = null;
@@ -1453,12 +1497,14 @@ document.addEventListener("visibilitychange", () => {
   clearTimeout(ingestTimer);
   clearTimeout(daysTimer);
   clearTimeout(offlineTimer);
+  clearTimeout(peakTimer);
   if (!document.hidden) {
     refresh();
     loadBillCheck().then(scheduleBillCheck);
     loadIngestHealth().then(scheduleIngestHealth);
     loadEnergyDays().then(scheduleEnergyDays);
     loadOffline().then(scheduleOffline);
+    loadPowerPeak().then(schedulePowerPeak);
   }
 });
 document.getElementById("refresh").addEventListener("click", () => {
@@ -1475,6 +1521,9 @@ document.getElementById("refresh").addEventListener("click", () => {
   // v0.87: Refresh also fetches the offline banner and resets its chain
   clearTimeout(offlineTimer);
   loadOffline().then(scheduleOffline);
+  // v0.91: Refresh also fetches today's peak and resets its 60 s chain
+  clearTimeout(peakTimer);
+  loadPowerPeak().then(schedulePowerPeak);
 });
 window.addEventListener("DOMContentLoaded", () => {
   wireStripClicks(); // v0.63: strip → force-open group + scroll
@@ -1483,4 +1532,5 @@ window.addEventListener("DOMContentLoaded", () => {
   loadIngestHealth().then(scheduleIngestHealth);
   loadEnergyDays().then(scheduleEnergyDays);
   loadOffline().then(scheduleOffline);
+  loadPowerPeak().then(schedulePowerPeak);
 });

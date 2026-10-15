@@ -46,6 +46,7 @@ jobs:
       - run: node scripts/check-days.mjs
       - run: node scripts/check-offline.mjs
       - run: node scripts/check-banner-top.mjs
+      - run: node scripts/check-peak.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -68,6 +69,12 @@ jobs:
           echo "$out"
           echo "$out" | grep -E '([1-9][0-9]* passed)' || { echo "FAIL: cargo ran 0 energy_days_parse tests"; exit 1; }
           echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in energy_days_parse"; exit 1; }
+      - name: cargo test --locked (power peak parse)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked power_peak_parse 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in power_peak_parse"; exit 1; }
       - name: cargo test --locked (offline status parse)
         working-directory: src-tauri
         run: |

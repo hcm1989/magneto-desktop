@@ -1411,6 +1411,61 @@ pub fn parse_ingest_health_body(body: &serde_json::Value) -> Result<IngestHealth
     })
 }
 
+/// v0.91: today's peak from /telemetry/mystique/power/peak. peak_w via as_f64() + finite
+/// (JSON ints too); hhmm must be HH:MM; day / peak_at strings. Anything else → error.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct PowerPeakOk {
+    pub peak_w: f64,
+    pub hhmm: String,
+    pub day: String,
+    pub peak_at: String,
+}
+
+pub fn parse_power_peak(body: &serde_json::Value) -> Result<PowerPeakOk, String> {
+    let bad = || "peak unavailable (invalid payload)".to_string();
+    let peak_w = body
+        .get("peak_w")
+        .and_then(|v| v.as_f64())
+        .filter(|x| x.is_finite() && *x >= 0.0)
+        .ok_or_else(bad)?;
+    let hhmm = body.get("hhmm").and_then(|v| v.as_str()).ok_or_else(bad)?;
+    let b = hhmm.as_bytes();
+    if !(b.len() == 5 && b[2] == b':' && [0, 1, 3, 4].iter().all(|&i| b[i].is_ascii_digit())) {
+        return Err(bad());
+    }
+    let day = body.get("day").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let peak_at = body.get("peak_at").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    Ok(PowerPeakOk { peak_w, hhmm: hhmm.to_string(), day, peak_at })
+}
+
+#[tauri::command]
+async fn fetch_mystique_power_peak() -> Result<PowerPeakOk, String> {
+    load_env();
+    let tok = token()?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}/telemetry/mystique/power/peak"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("power peak", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        return Err("no peak yet".to_string());
+    }
+    if status.as_u16() == 401 {
+        return Err("peak unavailable (unauthorized)".to_string());
+    }
+    if !status.is_success() {
+        return Err(format!("peak unavailable (HTTP {})", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("power peak", "JSON", e))?;
+    parse_power_peak(&body)
+}
+
 #[tauri::command]
 async fn fetch_mystique_ingest() -> Result<serde_json::Value, String> {
     load_env();
@@ -2293,6 +2348,7 @@ pub fn run() {
             fetch_mystique_energy_hours,
             fetch_mystique_energy_days,
             fetch_mystique_ingest,
+            fetch_mystique_power_peak,
             fetch_offline_status,
             fetch_mystique_bill_check,
             fetch_sabretooth_sentinel_d1,
@@ -2650,5 +2706,36 @@ mod offline_status_parse_tests {
     fn missing_live_age_s_errs() {
         assert!(parse_offline_status(&json!({"uptime_s": 1}), None).is_err());
         assert!(parse_offline_status(&json!({"live_age_s": 5}), None).is_err());
+    }
+}
+
+#[cfg(test)]
+mod power_peak_parse_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn power_peak_parse_ok_float_and_int() {
+        let a = parse_power_peak(&json!({"peak_w": 3184.0, "hhmm": "19:41", "day": "2026-10-15",
+            "peak_at": "2026-10-15T19:41:05+01:00"})).unwrap();
+        assert_eq!(a.peak_w, 3184.0);
+        assert_eq!(a.hhmm, "19:41");
+        let b = parse_power_peak(&json!({"peak_w": 845, "hhmm": "07:12"})).unwrap();
+        assert_eq!(b.peak_w, 845.0);
+    }
+
+    #[test]
+    fn power_peak_parse_rejects_bad_numbers() {
+        assert!(parse_power_peak(&json!({"peak_w": "3184", "hhmm": "19:41"})).is_err());
+        assert!(parse_power_peak(&json!({"peak_w": -1.0, "hhmm": "19:41"})).is_err());
+        assert!(parse_power_peak(&json!({"peak_w": null, "hhmm": "19:41"})).is_err());
+        assert!(parse_power_peak(&json!({"hhmm": "19:41"})).is_err());
+    }
+
+    #[test]
+    fn power_peak_parse_rejects_bad_hhmm() {
+        assert!(parse_power_peak(&json!({"peak_w": 1.0, "hhmm": "7:41"})).is_err());
+        assert!(parse_power_peak(&json!({"peak_w": 1.0, "hhmm": "19-41"})).is_err());
+        assert!(parse_power_peak(&json!({"peak_w": 1.0})).is_err());
     }
 }
