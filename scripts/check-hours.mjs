@@ -22,8 +22,8 @@ const lib = fs.readFileSync(path.join(root, "src-tauri/src/lib.rs"), "utf8");
 const conf = fs.readFileSync(path.join(root, "src-tauri/tauri.conf.json"), "utf8");
 assert(html.includes('id="energy-hours"'), "energy-hours host");
 assert(/id="energy-today"[\s\S]*?id="energy-hours"/.test(html), "strip under Today");
-assert(html.includes("Magneto — v0.95"), "html title v0.95");
-assert(conf.includes('"title": "Magneto — v0.95"'), "tauri window title v0.95");
+assert(html.includes("Magneto — v0.96"), "html title v0.96");
+assert(conf.includes('"title": "Magneto — v0.96"'), "tauri window title v0.96");
 assert(!conf.includes("v0.79"), "no v0.79 in tauri.conf");
 assert(main.includes("fetch_mystique_energy_hours"), "invoke hours");
 assert(main.includes("HoursBars.renderStrip"), "renderStrip call");
@@ -124,7 +124,7 @@ const dst = HB.buildBarModel({
   },
 });
 const foldTips = dst.bars.filter((b) => b.start.includes("T01:")).map((b) => b.tooltip);
-assert(foldTips.some((t) => t.includes("01:00–02:00 (+00:00)")), "fold tip " + foldTips);
+assert(JSON.stringify(foldTips) === JSON.stringify(["01:00–02:00 (+01:00) · 200 Wh", "01:00–02:00 (+00:00) · 100 Wh so far"]), "v0.96 fold tips exact (own offset each) " + JSON.stringify(foldTips));
 
 const neg = HB.buildBarModel({
   tz: "Europe/Lisbon",
