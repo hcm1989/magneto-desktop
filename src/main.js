@@ -1522,6 +1522,30 @@ function startSentinelInputs() {
   void inputsCtrl.start();
 }
 
+// v0.94: Mystique bus health verdict — own 30 s chain (never the 12 s cockpit tick); reuses the
+// existing fetch_mystique_ingest command (no Rust / API change). Refresh fetches it once.
+let busCtrl = null;
+function startBusHealth() {
+  const host = document.getElementById("bus-health");
+  if (!host || !window.MystiqueBus || busCtrl) return;
+  const MB = window.MystiqueBus;
+  busCtrl = MB.createBusController({
+    fetchFn: async () => {
+      try {
+        return { ok: true, data: await invoke("fetch_mystique_ingest") };
+      } catch (e) {
+        const msg = String(e);
+        // 401 / HTTP n / invalid body → unavailable; network / timeout → unreachable (last known)
+        const unavailable = /unauthorized|HTTP \d+|invalid ingest|JSON:/.test(msg);
+        return { ok: false, status: unavailable ? 400 : 0 };
+      }
+    },
+    onLine: (line) => MB.renderBusLine(host, line),
+    doc: document,
+  });
+  void busCtrl.start();
+}
+
 // v0.52: auto-refresh. One load at a time: a Refresh click or a timer tick during a load is
 // ignored (that load is already fetching fresh data). The next automatic load starts
 // AUTO_REFRESH_MS after the previous one finished (setTimeout chain, never overlapping).
@@ -1576,6 +1600,7 @@ document.getElementById("refresh").addEventListener("click", () => {
   clearTimeout(peakTimer);
   loadPowerPeak().then(schedulePowerPeak);  // v0.93: Refresh also fetches the inputs line now (its chain resets)
   if (inputsCtrl) void inputsCtrl.refresh();
+  if (busCtrl) void busCtrl.refresh(); // v0.94: Refresh also fetches the bus line now (its chain resets)
 });
 window.addEventListener("DOMContentLoaded", () => {
   wireStripClicks(); // v0.63: strip → force-open group + scroll
@@ -1586,4 +1611,5 @@ window.addEventListener("DOMContentLoaded", () => {
   loadOffline().then(scheduleOffline);
   loadPowerPeak().then(schedulePowerPeak);
   startSentinelInputs();
+  startBusHealth();
 });
