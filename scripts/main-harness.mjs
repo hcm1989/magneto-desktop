@@ -87,7 +87,7 @@ export async function loadRealMain(root, opts = {}) {
   const mainEl = makeEl("main", htmlWrites);
   const section = makeEl("section", htmlWrites);
   const iCards = html.indexOf('id="cockpit-cards"');
-  for (const id of ["offline-banner", "ingest-health", "energy-days"]) {
+  for (const id of ["offline-banner", "ingest-health", "energy-days", "power-peak"]) {
     const m = html.match(new RegExp('<(p|div) id="' + id + '"([^>]*)>'));
     const el = makeEl(m ? m[1] : "p", htmlWrites);
     if (m) {
