@@ -9,6 +9,16 @@
   var EMPTY_OPACITY = 0.25;
   var SCALE_FLOOR = 1.0;
   var SCALE_STEP = 0.5;
+  var CAPTION = "Today by hour";
+  var WH_KWH_BOUNDARY = 1000;
+  var LIVE_EDGE = "inset 0 1px 0 rgba(229, 231, 235, 0.6)";
+  var GAP_BORDER = "1px dashed rgba(255, 255, 255, 0.18)";
+
+  /** v0.95: exact Wh below 1 kWh, 2-decimal kWh from 1 kWh up. */
+  function formatEnergyWh(wh) {
+    var w = typeof wh === "number" && isFinite(wh) ? Math.max(0, Math.round(wh)) : 0;
+    return w < WH_KWH_BOUNDARY ? w + " Wh" : (w / 1000).toFixed(2) + " kWh";
+  }
 
   function listHourStarts(dayIso, timeZone) {
     timeZone = timeZone || TZ;
@@ -104,7 +114,8 @@
     return out;
   }
 
-  function tooltipFor(bar, nextStart) {
+  /** v0.95 tooltip (also the per-bar screen-reader label); offset only on a DST day. */
+  function tooltipFor(bar, nextStart, showOffset) {
     var hh = hourLabelHH(bar.start);
     var end = "??";
     var offM = String(bar.start).match(/([+-]\d{2}:\d{2})$/);
@@ -121,15 +132,17 @@
       end = String((parseInt(hh, 10) + 1) % 24).padStart(2, "0");
     }
     var t = hh + ":00–" + end + ":00";
-    if (off) t += " (" + off + ")";
-    var kRaw =
-      typeof bar.kwh === "number" && isFinite(bar.kwh) ? Math.max(0, bar.kwh) : 0;
-    var kShow = Number(kRaw).toFixed(1);
-    var s = t + " · " + kShow + " kWh";
-    if (bar.in_progress) s += " · in progress";
-    else if (bar.partial) s += " · partial";
-    if (bar.future) s += " · future";
-    return s;
+    if (showOffset && off) t += " (" + off + ")";
+    if (bar.future) return t + " · later today";
+    if (bar.gap) return t + " · no data";
+    var wh =
+      typeof bar.wh === "number" && isFinite(bar.wh)
+        ? bar.wh
+        : typeof bar.kwh === "number" && isFinite(bar.kwh)
+          ? bar.kwh * 1000
+          : 0;
+    if (bar.in_progress) return t + " · " + formatEnergyWh(wh) + " so far";
+    return t + " · " + formatEnergyWh(wh) + (bar.partial ? " · partial" : "");
   }
 
   function errModel(message) {
@@ -202,23 +215,33 @@
           in_progress: false,
           empty: true,
           future: future,
+          gap: !future,
+          state: future ? "future" : "gap",
           opacity: EMPTY_OPACITY,
           heightPct: 0,
         });
         continue;
       }
-      var kwh = typeof src.kwh === "number" && isFinite(src.kwh) ? src.kwh : 0;
-      if (kwh < 0) kwh = 0;
+      // v0.95: exact Wh when present (API kwh is rounded to tenths)
+      var kwhApi = typeof src.kwh === "number" && isFinite(src.kwh) ? src.kwh : 0;
+      if (kwhApi < 0) kwhApi = 0;
+      var whOk = typeof src.wh === "number" && isFinite(src.wh);
+      var wh = whOk ? Math.max(0, src.wh) : kwhApi * 1000;
+      var kwh = wh / 1000;
       var inProg = !!src.in_progress;
       var partial = !!src.partial && !inProg;
+      var empty = wh <= 0 && !inProg;
+      var gap = partial && wh <= 0;
       bars.push({
         start: start,
         kwh: kwh,
-        wh: typeof src.wh === "number" ? src.wh : 0,
+        wh: wh,
         partial: partial,
         in_progress: inProg,
-        empty: kwh <= 0 && !inProg,
+        empty: empty,
         future: false,
+        gap: gap,
+        state: inProg ? "live" : gap ? "gap" : empty ? "zero" : partial ? "partial" : "value",
         opacity: inProg ? LIVE_OPACITY : partial ? PARTIAL_OPACITY : LIVE_OPACITY,
         heightPct: 0,
       });
@@ -230,7 +253,7 @@
     );
     for (var m = 0; m < bars.length; m++) {
       bars[m].heightPct = sc.maxY > 0 ? Math.min(100, (bars[m].kwh / sc.maxY) * 100) : 0;
-      bars[m].tooltip = tooltipFor(bars[m], frame[m + 1]);
+      bars[m].tooltip = tooltipFor(bars[m], frame[m + 1], frame.length !== 24);
     }
     var topped = bars
       .filter(function (x) {
@@ -242,7 +265,7 @@
       .slice(0, 3);
     var peaks = topped
       .map(function (x) {
-        return hourLabelHH(x.start) + ":00 " + Number(x.kwh).toFixed(1) + " kWh";
+        return hourLabelHH(x.start) + ":00 " + formatEnergyWh(x.wh);
       })
       .join(", ");
     return {
@@ -253,12 +276,12 @@
       maxLabel: sc.label,
       day: day,
       axisLabels: axisLabelSlots(frame),
-      ariaLabel: "Today hourly energy, max " + sc.label + (peaks ? ", peaks " + peaks : ""),
+      ariaLabel: CAPTION + ", max " + sc.label + (peaks ? ", peaks " + peaks : ""),
       textAlt: topped.length
         ? "Top hours: " +
           topped
             .map(function (x) {
-              return hourLabelHH(x.start) + ":00 " + Number(x.kwh).toFixed(1) + " kWh";
+              return hourLabelHH(x.start) + ":00 " + formatEnergyWh(x.wh);
             })
             .join("; ") +
           "."
@@ -285,10 +308,23 @@
       host.appendChild(p);
       return;
     }
-    host.setAttribute("role", "img");
+    // v0.95: a labelled group whose bars stay reachable (list/listitem), not role=img
+    host.setAttribute("role", "group");
     host.setAttribute("aria-label", model.ariaLabel || "");
     host.style.position = "relative";
     host.style.marginTop = "10px";
+
+    var capEl = document.createElement("span");
+    capEl.className = "hours-caption";
+    capEl.setAttribute("data-caption", "1");
+    capEl.setAttribute("aria-hidden", "true");
+    capEl.style.position = "absolute";
+    capEl.style.top = "0";
+    capEl.style.left = "0";
+    capEl.style.fontSize = "0.65rem";
+    capEl.style.opacity = "0.5";
+    capEl.textContent = CAPTION;
+    host.appendChild(capEl);
 
     var maxEl = document.createElement("span");
     maxEl.className = "hours-max";
@@ -298,7 +334,8 @@
     maxEl.style.fontSize = "0.65rem";
     maxEl.style.opacity = "0.5";
     maxEl.style.fontVariantNumeric = "tabular-nums";
-    maxEl.textContent = model.maxLabel;
+    maxEl.setAttribute("aria-hidden", "true");
+    maxEl.textContent = "max " + model.maxLabel;
     host.appendChild(maxEl);
 
     var track = document.createElement("div");
@@ -309,19 +346,28 @@
     track.style.height = "56px";
     track.style.borderBottom = "1px solid rgba(255,255,255,0.12)";
     track.style.paddingTop = "14px";
+    track.setAttribute("role", "list");
 
     for (var i = 0; i < model.bars.length; i++) {
       var b = model.bars[i];
       var bar = document.createElement("div");
+      bar.setAttribute("role", "listitem");
       bar.title = b.tooltip || "";
       bar.setAttribute("aria-label", b.tooltip || "");
+      bar.setAttribute("data-state", b.state || "");
+      var isGap = b.state === "gap";
       var isSlot = b.future || (b.empty && b.kwh <= 0 && !b.in_progress);
       bar.style.flex = "1";
       bar.style.minWidth = "0";
       bar.style.alignSelf = "flex-end";
       bar.style.borderRadius = "2px 2px 0 0";
       bar.style.opacity = String(b.opacity);
-      if (isSlot) {
+      if (isGap) {
+        bar.style.height = "6px";
+        bar.style.boxSizing = "border-box";
+        bar.style.background = "transparent";
+        bar.style.border = GAP_BORDER;
+      } else if (isSlot) {
         bar.style.height = "2px";
         bar.style.background = "transparent";
         bar.style.boxShadow = "inset 0 0 0 1px rgba(255,255,255,0.08)";
@@ -331,6 +377,7 @@
         bar.style.background = b.in_progress
           ? "rgba(110, 231, 168, 0.85)"
           : "rgba(110, 231, 168, 0.55)";
+        if (b.in_progress) bar.style.boxShadow = LIVE_EDGE;
       }
       track.appendChild(bar);
     }
@@ -377,6 +424,9 @@
     EMPTY_OPACITY: EMPTY_OPACITY,
     SCALE_FLOOR: SCALE_FLOOR,
     SCALE_STEP: SCALE_STEP,
+    CAPTION: CAPTION,
+    WH_KWH_BOUNDARY: WH_KWH_BOUNDARY,
+    formatEnergyWh: formatEnergyWh,
     listHourStarts: listHourStarts,
     resolveTz: resolveTz,
     scaleMaxKwh: scaleMaxKwh,

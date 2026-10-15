@@ -31,7 +31,7 @@ const main = read("src/main.js");
 const lib = read("src/nearlimit.js");
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v0.94</title>") && conf.includes('"title": "Magneto — v0.94"'), "titles v0.94");
+assert(html.includes("<title>Magneto — v0.95</title>") && conf.includes('"title": "Magneto — v0.95"'), "titles v0.95");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/nearlimit.js exists");
 assert(/<script src="nearlimit\.js"><\/script>\s*(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "nearlimit.js loaded before main.js");
