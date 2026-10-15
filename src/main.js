@@ -656,6 +656,8 @@ async function load() {
 
   // v0.47: start all 33 cards at once; each block catches its own error, so one slow card never blocks the others.
   const tasks = [];
+  // v0.92: near-limit inputs come from this load's own fetches (no extra invoke)
+  const near = { power_ok: false, now_w: null, samples: [], v_ok: false, voltage_v: null, i_ok: false, current_a: null };
 
   tasks.push((async () => {
   try {
@@ -688,6 +690,7 @@ async function load() {
   let powerMuted = false;
   try {
     const power = await invoke("fetch_mystique_power");
+    near.power_ok = true; // 200 only — a 504 (link / 12 s TTL) lands in catch: never warn on stale
     powerEl.className = "watts";
     powerEl.innerHTML =
       `<span>${power.power_w}</span><span class="unit">W</span>`;
@@ -724,6 +727,8 @@ async function load() {
   const trendLbl = document.getElementById("power-trend-lbl");
   try {
     const hist = await invoke("fetch_mystique_power_history");
+    near.now_w = hist.now_w;
+    near.samples = Array.isArray(hist.samples) ? hist.samples : [];
     renderPowerTrend(hist.samples, powerMuted, hist.now_w);
   } catch (e) {
     const svgHost = document.getElementById("power-trend-svg");
@@ -841,6 +846,8 @@ async function load() {
   tasks.push((async () => {
   try {
     const v = await invoke("fetch_mystique_voltage");
+    near.v_ok = true;
+    near.voltage_v = v.voltage_v;
     voltageEl.className = "watts";
     voltageEl.innerHTML =
       `<span>${v.voltage_v.toFixed(2)}</span><span class="unit">V</span>`;
@@ -853,6 +860,8 @@ async function load() {
   tasks.push((async () => {
   try {
     const v = await invoke("fetch_mystique_current");
+    near.i_ok = true;
+    near.current_a = v.current_a;
     currentEl.className = "watts";
     currentEl.innerHTML =
       `<span>${v.current_a.toFixed(3)}</span><span class="unit">A</span>`;
@@ -1161,6 +1170,7 @@ async function load() {
   })());
 
   await Promise.allSettled(tasks);
+  applyNearLimit(near);
   updateGroupCollapse();
 }
 
@@ -1456,8 +1466,27 @@ async function loadOffline() {
   }
   if (!offlineApplyGate.isCurrent(id)) return;
   offlineState = OB.stepOffline(offlineState, input);
-  const line = OB.buildOfflineLine(offlineState);
-  OB.renderOfflineLine(host, line);
+  lastOfflineLine = OB.buildOfflineLine(offlineState);
+  renderStatusBanner();
+}
+
+// v0.92: calm near-limit warning on the same banner line ("Device status"). Inputs come from
+// load()'s existing fetches (12 s chain, no extra invoke); the banner re-renders with both parts.
+let nearState = null;
+let lastOfflineLine = null;
+function applyNearLimit(input) {
+  if (!window.NearLimit) return;
+  nearState = window.NearLimit.stepNear(nearState, input);
+  renderStatusBanner();
+}
+
+function renderStatusBanner() {
+  const host = document.getElementById("offline-banner");
+  if (!host || !window.OfflineBanner) return;
+  const base = lastOfflineLine || { tokens: [], visible: false, text: "" };
+  const mOff = !!(offlineState && offlineState.mystique && offlineState.mystique.offline);
+  const line = window.NearLimit ? window.NearLimit.withNearLimit(base, nearState, mOff) : base;
+  window.OfflineBanner.renderOfflineLine(host, line);
 }
 
 function scheduleOffline() {

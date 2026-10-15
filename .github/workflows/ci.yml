@@ -47,6 +47,7 @@ jobs:
       - run: node scripts/check-offline.mjs
       - run: node scripts/check-banner-top.mjs
       - run: node scripts/check-peak.mjs
+      - run: node scripts/check-nearlimit.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
