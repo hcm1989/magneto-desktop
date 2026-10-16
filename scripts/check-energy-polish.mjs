@@ -152,8 +152,8 @@ eq(DB.DAYS_POLL_MS, 300000, "DAYS_POLL_MS unchanged");
 
 // ---------- titles / package ----------
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.01</title>") && html.includes("<h1>Magneto — v1.01</h1>") && html.includes("web v1.01 · desktop v1.01"), "html titles v1.01");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.01"'), "tauri title v1.01");
+assert(html.includes("<title>Magneto — v1.03</title>") && html.includes("<h1>Magneto — v1.03</h1>") && html.includes("web v1.03 · desktop v1.03"), "html titles v1.03");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.03"'), "tauri title v1.03");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "package unchanged");
 
 if (fails.length) {

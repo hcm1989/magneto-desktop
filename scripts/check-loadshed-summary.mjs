@@ -33,7 +33,7 @@ const lib = read("src/loadshed-summary.js");
 const libCode = strip(lib);
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.01</title>") && html.includes("<h1>Magneto — v1.01</h1>") && conf.includes('"title": "Magneto — v1.01"'), "titles v1.01");
+assert(html.includes("<title>Magneto — v1.03</title>") && html.includes("<h1>Magneto — v1.03</h1>") && conf.includes('"title": "Magneto — v1.03"'), "titles v1.03");
 assert(pkg.version === "0.15.0" && !pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "package 0.15.0, no new deps");
 assert(lib.length > 0, "src/loadshed-summary.js exists");
 assert(/<p id="sentinel-loadshed" data-sentinel-loadshed="1"[^>]*>Load-shed \(dry run\) …<\/p>\s*<p id="sentinel-loadshed-summary" data-sentinel-loadshed-summary="1"[^>]*>Load-shed summary \(dry run\) …<\/p>/.test(html), "placement: directly under the v0.99 dry-run line");
@@ -187,6 +187,40 @@ if (M && M.createSummaryController) {
 } else {
   assert(false, "cadence: controller exists");
 }
+
+// --- v1.03: today partly covered (covered_s vs today_elapsed_s, gap > 300 s) — tests a–l ---
+const E = (t, e, x = {}) => B(t, {}, { today_elapsed_s: e, ...x });
+const TT = (b) => T(ok(b)).text;
+const Z = P + "Today: nothing would shed · never held";
+const TI = (b) => T(ok(b)).title;
+assert(TT(E({}, 3600)) === Z && TI(E({}, 3600)).includes("Today: covered 1 h 00 min of 1 h 00 min"), "a: covered = elapsed → no flag " + JSON.stringify(TT(E({}, 3600))));
+assert(TT(E({}, 3900)) === Z && TI(E({}, 3900)).includes("covered 1 h 00 min of 1 h 05 min"), "b: gap exactly 300 s → no flag");
+assert(TT(E({}, 3901)) === Z + " (partial)", "c: gap 301 s → (partial) " + JSON.stringify(TT(E({}, 3901))));
+assert(TT(E({ covered_s: 0 }, 240)) === Z && TI(E({ covered_s: 0 }, 240)).includes("Today: covered 0 min of 4 min"), "d: early morning (elapsed 240, covered 0) → no flag");
+assert(TT(E({ covered_s: 5000 }, 3600)) === Z && TI(E({ covered_s: 5000 }, 3600)).includes("Today: covered 1 h 00 min of 1 h 00 min"), "e: covered > elapsed (clock jump) clamps → no flag");
+assert(has && M.todayGap && M.todayGap(D({ covered_s: 5000 }), 3600) === 0 && M.todayGap(D({ covered_s: 3000 }), 3600) === 600 && M.todayGap(D(), undefined) === null, "e: gap = elapsed − clamp(covered, 0, elapsed)");
+assert(TT(E({}, 9000, { since_boot_partial: true })) === Z + " · partial (clock reset)" && TI(E({}, 9000, { since_boot_partial: true })).includes("covered 1 h 00 min of 2 h 30 min"), "f: clock reset shown, Today flag left out " + JSON.stringify(TT(E({}, 9000, { since_boot_partial: true }))));
+assert(TT(E({ would_shed: { total: 1, by_k: { k3: 1 } }, last_would_shed: LW("k3", "2026-10-16T08:05:00+01:00") }, 9000, { mode: "off" })) === P + "Today: would shed 1× (last K3 08:05) · never held (partial) · off now", "g: off with history + gap → (partial) · off now");
+const d25 = { ...busy, day: "2026-10-25", day_s: 90000, covered_s: 9000, last_would_shed: LW("k5", "2026-10-25T01:30:00+00:00") };
+assert(TT(B(d25, { day: "2026-10-24" }, { today_elapsed_s: 9000 })) === P + "Today: would shed 2× (last K5 01:30 +00:00) · would restore 2× · held 4 min", "h: 25 h day, repeated hour covered → no flag (elapsed, not day_s)");
+assert(TT(B({ ...d25, covered_s: 7200 }, { day: "2026-10-24" }, { today_elapsed_s: 9000 })).endsWith("held 4 min (partial)"), "h: 25 h day, 30 min down in the repeated hour → (partial)");
+const d23 = { day: "2027-03-28", day_s: 82800, covered_s: 5400 };
+assert(TT(B(d23, { day: "2027-03-27" }, { today_elapsed_s: 5400 })) === Z, "h: 23 h day, skipped hour makes no gap → no flag");
+assert(TT(B(d23, { day: "2027-03-27" }, { today_elapsed_s: 5701 })) === Z + " (partial)", "h: 23 h day, gap 301 → (partial)");
+const v101 = T(ok(B(busy)));
+for (const [nm, v] of [["missing", undefined], ["NaN", NaN], ["negative", -5], ["string", "9000"], ["null", null]]) {
+  const x = T(ok(B(busy, {}, v === undefined ? {} : { today_elapsed_s: v })));
+  assert(x.text === v101.text && x.title === v101.title && T(ok(B(busy, {}, { today_elapsed_s: 3600 }))).title.includes(" of 1 h 00 min") && x.text === P + "Today: would shed 2× (last K3 21:14) · would restore 2× · held 4 min", "i: older API / " + nm + " today_elapsed_s → v1.01 text + title byte-equal");
+}
+const gp = S(ok(E({}, 9000)), null, 0);
+assert(L(S({ ok: false, kind: "offline" }, gp, 240000), 240000).text === Z + " (partial) · last update 4 min ago", "j: stale after (partial) keeps it");
+const gn = S(ok(E({}, 3700)), null, 0);
+assert(L(S({ ok: false, kind: "offline" }, gn, 240000), 240000).text === Z + " · last update 4 min ago", "j: gap never grows while stale (no extrapolation)");
+assert(T(ok(E({}, 9000))).title.includes("\nToday: covered 1 h 00 min of 2 h 30 min"), "k: hover 'covered X of Y' " + JSON.stringify(T(ok(E({}, 9000))).title));
+assert(!/ of /.test(T(ok(B())).title) && T(ok(B())).title.includes("Today: covered 1 h 00 min"), "k: hover without elapsed stays 'covered X'");
+assert(!/gap/i.test(T(ok(E({}, 9000))).title), "k: hover shows no explicit gap");
+assert(TT(E({}, 9000, {}), {}) && TT(B({}, { covered_s: 40000, held_s: { ...H0, mode_manual: 300 } }, { today_elapsed_s: 9000 })) === Z + " (partial) · Yesterday: nothing would shed · held 5 min (partial)", "l: today and yesterday both (partial)");
+assert(has && M.PARTIAL_GAP_S === 300, "PARTIAL_GAP_S = 300 (same as yesterday)");
 
 // --- Renderer (REAL, inspectable fake DOM): textContent only, no innerHTML writes ---
 if (M && M.renderSummaryLine) {
