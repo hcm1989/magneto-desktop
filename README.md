@@ -977,3 +977,18 @@ The line is display only: rendering is textContent only, there is nothing to pre
   - 401, 500, 503 and 404 show at once.
 - **Colours:** greys only.
 - **CI:** `scripts/check-loadshed-summary.mjs` and `cargo test loadshed_summary_result_parse`.
+
+## v1.03 — "today partly covered" note on the dry-run summary line
+
+Same rule as web v1.03.
+
+- **Flag:** when `today_elapsed_s − clamp(covered_s, 0, elapsed)` is over 300 s, the Today part ends in ` (partial)`.
+  - It is left out while `· partial (clock reset)` shows.
+  - Yesterday's ` (partial)` is independent.
+  - No flag in the first 5 min after midnight, or after a backward clock jump.
+  - DST-safe: elapsed comes from the API.
+  - While stale, the flag stays frozen at the last reply.
+- **Hover:** `covered X of Y`.
+- **Older API:** without `today_elapsed_s`, the line renders exactly as v1.01.
+
+Display only, rendered with textContent. No Rust or API change; same own 60 s chain. Checked in CI by `scripts/check-loadshed-summary.mjs` (tests a–l).

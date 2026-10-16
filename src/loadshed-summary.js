@@ -81,7 +81,16 @@
       d.held_s && typeof d.held_s === "object" && typeof d.day_s === "number" && typeof d.covered_s === "number";
   }
 
-  function dayPart(d, isToday) {
+  var PARTIAL_GAP_S = 300; // v1.03: same 300 s as yesterday's " (partial)"
+
+  /** v1.03: uncovered seconds today (covered clamped to [0, elapsed]); null = older API, omit. */
+  function todayGap(d, elapsed) {
+    if (typeof elapsed !== "number" || !isFinite(elapsed) || elapsed < 0) return null;
+    var c = Math.min(Math.max(num(d.covered_s), 0), elapsed);
+    return elapsed - c;
+  }
+
+  function dayPart(d, isToday, flagToday) {
     var ws = count(d, "would_shed");
     var wr = count(d, "would_restore");
     var held = fmtHeld(heldTotal(d));
@@ -102,10 +111,11 @@
     else if (isToday) parts.push("never held");
     var text = (isToday ? "Today: " : "Yesterday: ") + parts.join(SEP);
     if (!isToday && num(d.covered_s) < num(d.day_s) - 300) text += " (partial)";
+    if (isToday && flagToday) text += " (partial)";
     return text;
   }
 
-  function tipDay(d, label) {
+  function tipDay(d, label, elapsed) {
     var bits = [];
     var h = d.held_s || {};
     for (var i = 0; i < REASONS.length; i++) {
@@ -114,7 +124,10 @@
     }
     var byk = d.would_shed && d.would_shed.by_k && typeof d.would_shed.by_k === "object" ? d.would_shed.by_k : {};
     Object.keys(byk).sort().forEach(function (k) { if (num(byk[k]) > 0) bits.push(kLabel(k) + " " + byk[k] + "\u00d7"); });
-    bits.push("covered " + (fmtHeld(d.covered_s) || "0 min"));
+    var cs = typeof elapsed === "number" ? Math.min(num(d.covered_s), elapsed) : d.covered_s; // clamp to [0, elapsed]
+    var cov = "covered " + (fmtHeld(cs) || "0 min");
+    if (typeof elapsed === "number") cov += " of " + (fmtHeld(elapsed) || "0 min");
+    bits.push(cov);
     return label + ": " + bits.join(SEP);
   }
 
@@ -135,8 +148,10 @@
     if (empty) {
       return { text: off ? "off (MAGNETO_LOADSHED off)" : "no dry-run data yet", on: null, title: TOOLTIP };
     }
-    var text = dayPart(today, true);
-    var title = TOOLTIP + "\n" + tipDay(today, "Today");
+    var gap = todayGap(today, b.today_elapsed_s);
+    var flag = gap !== null && gap > PARTIAL_GAP_S && b.since_boot_partial !== true;
+    var text = dayPart(today, true, flag);
+    var title = TOOLTIP + "\n" + tipDay(today, "Today", gap === null ? undefined : b.today_elapsed_s);
     if (yday && nonEmpty(yday)) {
       text += SEP + dayPart(yday, false);
       title += "\n" + tipDay(yday, "Yesterday");
@@ -247,6 +262,7 @@
   }
 
   global.SentinelLoadshedSummary = {
+    PARTIAL_GAP_S: PARTIAL_GAP_S, todayGap: todayGap,
     SUMMARY_POLL_MS: SUMMARY_POLL_MS, KEEP_MS: KEEP_MS, OFFLINE_MS: OFFLINE_MS,
     C_ON: C_ON, C_MUTED: C_MUTED, OPACITY_GREY: OPACITY_GREY, PREFIX: PREFIX, REASONS: REASONS, ERR_TEXT: ERR_TEXT,
     kLabel: kLabel, fmtHeld: fmtHeld, hhmm: hhmm, describe: describe, createSummaryState: createSummaryState,
