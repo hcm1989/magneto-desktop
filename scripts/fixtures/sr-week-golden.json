@@ -1,0 +1,601 @@
+{
+ "_source": "magneto-desktop 9b14f2f GEN=1",
+ "core": {
+  "W1": {
+   "group": [
+    "group",
+    "Last 7 days, max 12.5 kWh, peaks Mon 12.4 kWh, Wed 10.4 kWh, Tue 9.1 kWh"
+   ],
+   "lists": 1,
+   "items": [
+    [
+     "Sat 10 Oct · 8.4 kWh",
+     "Sat 10 Oct · 8.4 kWh",
+     "value",
+     "2026-10-10",
+     "0",
+     "0"
+    ],
+    [
+     "Sun 11 Oct · no data",
+     "Sun 11 Oct · no data",
+     "gap",
+     "2026-10-11",
+     "0",
+     "0"
+    ],
+    [
+     "Mon 12 Oct · 12.4 kWh",
+     "Mon 12 Oct · 12.4 kWh",
+     "value",
+     "2026-10-12",
+     "0",
+     "0"
+    ],
+    [
+     "Tue 13 Oct · 9.1 kWh · partial",
+     "Tue 13 Oct · 9.1 kWh · partial",
+     "partial",
+     "2026-10-13",
+     "1",
+     "0"
+    ],
+    [
+     "Wed 14 Oct · 10.4 kWh",
+     "Wed 14 Oct · 10.4 kWh",
+     "value",
+     "2026-10-14",
+     "0",
+     "0"
+    ],
+    [
+     "Thu 15 Oct · 7.6 kWh",
+     "Thu 15 Oct · 7.6 kWh",
+     "value",
+     "2026-10-15",
+     "0",
+     "0"
+    ]
+   ],
+   "all": [
+    [
+     "value",
+     "2026-10-10",
+     "0",
+     "0"
+    ],
+    [
+     "gap",
+     "2026-10-11",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-12",
+     "0",
+     "0"
+    ],
+    [
+     "partial",
+     "2026-10-13",
+     "1",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-14",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-15",
+     "0",
+     "0"
+    ],
+    [
+     "live",
+     "2026-10-16",
+     "0",
+     "1"
+    ]
+   ]
+  },
+  "W2": {
+   "group": [
+    "group",
+    "Last 7 days, max 12.5 kWh, peaks Fri 12.4 kWh, Sun 10.4 kWh, Sat 9.1 kWh"
+   ],
+   "lists": 1,
+   "items": [
+    [
+     "Wed 21 Oct · 8.4 kWh",
+     "Wed 21 Oct · 8.4 kWh",
+     "value",
+     "2026-10-21",
+     "0",
+     "0"
+    ],
+    [
+     "Thu 22 Oct · no data",
+     "Thu 22 Oct · no data",
+     "gap",
+     "2026-10-22",
+     "0",
+     "0"
+    ],
+    [
+     "Fri 23 Oct · 12.4 kWh",
+     "Fri 23 Oct · 12.4 kWh",
+     "value",
+     "2026-10-23",
+     "0",
+     "0"
+    ],
+    [
+     "Sat 24 Oct · 9.1 kWh · partial",
+     "Sat 24 Oct · 9.1 kWh · partial",
+     "partial",
+     "2026-10-24",
+     "1",
+     "0"
+    ],
+    [
+     "Mon 26 Oct · 7.6 kWh",
+     "Mon 26 Oct · 7.6 kWh",
+     "value",
+     "2026-10-26",
+     "0",
+     "0"
+    ]
+   ],
+   "all": [
+    [
+     "value",
+     "2026-10-21",
+     "0",
+     "0"
+    ],
+    [
+     "gap",
+     "2026-10-22",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-23",
+     "0",
+     "0"
+    ],
+    [
+     "partial",
+     "2026-10-24",
+     "1",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-25",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-26",
+     "0",
+     "0"
+    ],
+    [
+     "live",
+     "2026-10-27",
+     "0",
+     "1"
+    ]
+   ]
+  },
+  "W3": {
+   "group": [
+    "group",
+    "Last 7 days, max 12.5 kWh, peaks Fri 12.4 kWh, Sun 10.4 kWh, Sat 9.1 kWh"
+   ],
+   "lists": 1,
+   "items": [
+    [
+     "Wed 24 Mar · 8.4 kWh",
+     "Wed 24 Mar · 8.4 kWh",
+     "value",
+     "2027-03-24",
+     "0",
+     "0"
+    ],
+    [
+     "Thu 25 Mar · no data",
+     "Thu 25 Mar · no data",
+     "gap",
+     "2027-03-25",
+     "0",
+     "0"
+    ],
+    [
+     "Fri 26 Mar · 12.4 kWh",
+     "Fri 26 Mar · 12.4 kWh",
+     "value",
+     "2027-03-26",
+     "0",
+     "0"
+    ],
+    [
+     "Sat 27 Mar · 9.1 kWh · partial",
+     "Sat 27 Mar · 9.1 kWh · partial",
+     "partial",
+     "2027-03-27",
+     "1",
+     "0"
+    ],
+    [
+     "Mon 29 Mar · 7.6 kWh",
+     "Mon 29 Mar · 7.6 kWh",
+     "value",
+     "2027-03-29",
+     "0",
+     "0"
+    ]
+   ],
+   "all": [
+    [
+     "value",
+     "2027-03-24",
+     "0",
+     "0"
+    ],
+    [
+     "gap",
+     "2027-03-25",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2027-03-26",
+     "0",
+     "0"
+    ],
+    [
+     "partial",
+     "2027-03-27",
+     "1",
+     "0"
+    ],
+    [
+     "value",
+     "2027-03-28",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2027-03-29",
+     "0",
+     "0"
+    ],
+    [
+     "live",
+     "2027-03-30",
+     "0",
+     "1"
+    ]
+   ]
+  },
+  "W4": {
+   "group": [
+    null,
+    null
+   ],
+   "lists": 0,
+   "items": [],
+   "all": []
+  },
+  "W5": {
+   "group": [
+    "group",
+    "Last 7 days, max 12.5 kWh, peaks Mon 12.4 kWh, Wed 10.4 kWh, Tue 9.1 kWh"
+   ],
+   "lists": 1,
+   "items": [
+    [
+     "Sat 10 Oct · 8.4 kWh",
+     "Sat 10 Oct · 8.4 kWh",
+     "value",
+     "2026-10-10",
+     "0",
+     "0"
+    ],
+    [
+     "Sun 11 Oct · no data",
+     "Sun 11 Oct · no data",
+     "gap",
+     "2026-10-11",
+     "0",
+     "0"
+    ],
+    [
+     "Mon 12 Oct · 12.4 kWh",
+     "Mon 12 Oct · 12.4 kWh",
+     "value",
+     "2026-10-12",
+     "0",
+     "0"
+    ],
+    [
+     "Tue 13 Oct · 9.1 kWh · partial",
+     "Tue 13 Oct · 9.1 kWh · partial",
+     "partial",
+     "2026-10-13",
+     "1",
+     "0"
+    ],
+    [
+     "Wed 14 Oct · 10.4 kWh",
+     "Wed 14 Oct · 10.4 kWh",
+     "value",
+     "2026-10-14",
+     "0",
+     "0"
+    ],
+    [
+     "Thu 15 Oct · 7.6 kWh",
+     "Thu 15 Oct · 7.6 kWh",
+     "value",
+     "2026-10-15",
+     "0",
+     "0"
+    ],
+    [
+     "Fri 16 Oct · 3.2 kWh",
+     "Fri 16 Oct · 3.2 kWh",
+     "value",
+     "2026-10-16",
+     "0",
+     "0"
+    ]
+   ],
+   "all": [
+    [
+     "value",
+     "2026-10-10",
+     "0",
+     "0"
+    ],
+    [
+     "gap",
+     "2026-10-11",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-12",
+     "0",
+     "0"
+    ],
+    [
+     "partial",
+     "2026-10-13",
+     "1",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-14",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-15",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-16",
+     "0",
+     "0"
+    ]
+   ]
+  },
+  "W6": {
+   "group": [
+    "group",
+    "Last 7 days, max 12.5 kWh, peaks Wed 12.4 kWh, Fri 10.4 kWh, Thu 9.1 kWh"
+   ],
+   "lists": 1,
+   "items": [
+    [
+     "Mon 19 Oct · 8.4 kWh",
+     "Mon 19 Oct · 8.4 kWh",
+     "value",
+     "2026-10-19",
+     "0",
+     "0"
+    ],
+    [
+     "Tue 20 Oct · no data",
+     "Tue 20 Oct · no data",
+     "gap",
+     "2026-10-20",
+     "0",
+     "0"
+    ],
+    [
+     "Wed 21 Oct · 12.4 kWh",
+     "Wed 21 Oct · 12.4 kWh",
+     "value",
+     "2026-10-21",
+     "0",
+     "0"
+    ],
+    [
+     "Thu 22 Oct · 9.1 kWh · partial",
+     "Thu 22 Oct · 9.1 kWh · partial",
+     "partial",
+     "2026-10-22",
+     "1",
+     "0"
+    ],
+    [
+     "Fri 23 Oct · 10.4 kWh",
+     "Fri 23 Oct · 10.4 kWh",
+     "value",
+     "2026-10-23",
+     "0",
+     "0"
+    ],
+    [
+     "Sat 24 Oct · 7.6 kWh",
+     "Sat 24 Oct · 7.6 kWh",
+     "value",
+     "2026-10-24",
+     "0",
+     "0"
+    ]
+   ],
+   "all": [
+    [
+     "value",
+     "2026-10-19",
+     "0",
+     "0"
+    ],
+    [
+     "gap",
+     "2026-10-20",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-21",
+     "0",
+     "0"
+    ],
+    [
+     "partial",
+     "2026-10-22",
+     "1",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-23",
+     "0",
+     "0"
+    ],
+    [
+     "value",
+     "2026-10-24",
+     "0",
+     "0"
+    ],
+    [
+     "live",
+     "2026-10-25",
+     "0",
+     "1"
+    ]
+   ]
+  }
+ },
+ "visible": {
+  "W1": {
+   "caption": "Last 7 days",
+   "max": "max 12.5 kWh",
+   "axis": [
+    "Sat=Sat",
+    "Sun=Sun",
+    "Mon=Mon",
+    "Tue=Tue",
+    "Wed=Wed",
+    "Thu=Thu",
+    "Fri=Fri"
+   ],
+   "isoTop": [
+    "Top days: 2026-10-12 12.4 kWh; 2026-10-14 10.4 kWh; 2026-10-13 9.1 kWh."
+   ]
+  },
+  "W2": {
+   "caption": "Last 7 days",
+   "max": "max 12.5 kWh",
+   "axis": [
+    "Wed=Wed",
+    "Thu=Thu",
+    "Fri=Fri",
+    "Sat=Sat",
+    "Sun=Sun",
+    "Mon=Mon",
+    "Tue=Tue"
+   ],
+   "isoTop": [
+    "Top days: 2026-10-23 12.4 kWh; 2026-10-25 10.4 kWh; 2026-10-24 9.1 kWh."
+   ]
+  },
+  "W3": {
+   "caption": "Last 7 days",
+   "max": "max 12.5 kWh",
+   "axis": [
+    "Wed=Wed",
+    "Thu=Thu",
+    "Fri=Fri",
+    "Sat=Sat",
+    "Sun=Sun",
+    "Mon=Mon",
+    "Tue=Tue"
+   ],
+   "isoTop": [
+    "Top days: 2027-03-26 12.4 kWh; 2027-03-28 10.4 kWh; 2027-03-27 9.1 kWh."
+   ]
+  },
+  "W4": {
+   "caption": null,
+   "max": null,
+   "axis": [],
+   "isoTop": [
+    "days unavailable"
+   ]
+  },
+  "W5": {
+   "caption": "Last 7 days",
+   "max": "max 12.5 kWh",
+   "axis": [
+    "Sat=Sat",
+    "Sun=Sun",
+    "Mon=Mon",
+    "Tue=Tue",
+    "Wed=Wed",
+    "Thu=Thu",
+    "Fri=Fri"
+   ],
+   "isoTop": [
+    "Top days: 2026-10-12 12.4 kWh; 2026-10-14 10.4 kWh; 2026-10-13 9.1 kWh."
+   ]
+  },
+  "W6": {
+   "caption": "Last 7 days",
+   "max": "max 12.5 kWh",
+   "axis": [
+    "Mon=Mon",
+    "Tue=Tue",
+    "Wed=Wed",
+    "Thu=Thu",
+    "Fri=Fri",
+    "Sat=Sat",
+    "Sun=Sun"
+   ],
+   "isoTop": [
+    "Top days: 2026-10-21 12.4 kWh; 2026-10-23 10.4 kWh; 2026-10-22 9.1 kWh."
+   ]
+  }
+ }
+}

@@ -80,8 +80,8 @@ const yb = (i) => ym.bars[i] || {};
 eq(yb(2).tooltip, "Sun 11 Oct · 12.4 kWh", "day tooltip");
 eq(yb(1).tooltip, "Sat 10 Oct · no data", "missing day");
 eq(yb(3).tooltip, "Mon 12 Oct · 5.1 kWh · partial", "partial day");
-eq(yb(6).tooltip, "Thu 15 Oct · 3.3 kWh so far", "today so far");
-eq(yb(4).tooltip, "Tue 13 Oct · 8.0 kWh · 25 h day", "DST suffix");
+eq(yb(6).tooltip, "Thu 15 Oct · today · 3.3 kWh so far", "today so far (v1.05)");
+eq(yb(4).tooltip, "Tue 13 Oct · 8.0 kWh · 25 h day (clocks back)", "DST suffix (v1.05)");
 eq(yb(6).label, "Thu", "axis keeps Thu");
 for (const [i, s] of [[1, "gap"], [6, "live"], [3, "partial"], [2, "value"]]) eq(yb(i).state, s, `day ${i} state`);
 eq(DB.CAPTION, "Last 7 days", "days caption");
@@ -152,8 +152,8 @@ eq(DB.DAYS_POLL_MS, 300000, "DAYS_POLL_MS unchanged");
 
 // ---------- titles / package ----------
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.04</title>") && html.includes("<h1>Magneto — v1.04</h1>") && html.includes("web v1.04 · desktop v1.04"), "html titles v1.04");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.04"'), "tauri title v1.04");
+assert(html.includes("<title>Magneto — v1.05</title>") && html.includes("<h1>Magneto — v1.05</h1>") && html.includes("web v1.05 · desktop v1.05"), "html titles v1.05");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.05"'), "tauri title v1.05");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "package unchanged");
 
 if (fails.length) {
