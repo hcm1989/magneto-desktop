@@ -49,6 +49,7 @@ jobs:
       - run: node scripts/check-peak.mjs
       - run: node scripts/check-nearlimit.mjs
       - run: node scripts/check-inputs.mjs
+      - run: node scripts/check-inputs-batch.mjs
       - run: node scripts/check-loadshed.mjs
       - run: node scripts/check-loadshed-summary.mjs
       - run: node scripts/check-bus.mjs
@@ -103,6 +104,12 @@ jobs:
           out=$(cargo test --locked inputs_parse 2>&1)
           echo "$out"
           echo "$out" | grep -q '4 passed' || { echo "FAIL: expected 4 passed in inputs_parse"; exit 1; }
+      - name: cargo test --locked (sentinel inputs batch, v1.07)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked inputs_batch 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '5 passed' || { echo "FAIL: expected 5 passed in inputs_batch"; exit 1; }
       - name: cargo test --locked (offline status parse)
         working-directory: src-tauri
         run: |

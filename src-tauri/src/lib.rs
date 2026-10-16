@@ -1552,8 +1552,89 @@ async fn fetch_loadshed_dryrun() -> Result<serde_json::Value, String> {
     Ok(loadshed_result(Some(code), body))
 }
 
+// v1.07: one GET /telemetry/sabretooth/sentinel/inputs per tick (magneto-api 0.102.0 / v1.06) instead of 12.
+// 401 → Err (unavailable); 404 (API older than 0.102.0) → the v0.93 12-call path below, remembered 60 s;
+// any other code X → exactly what 12 answers of X give (504 → all link_down + status_link_down);
+// network / bad JSON → Err, no fallback. Output identical to the 12-call path. GET only.
+const INPUTS_BATCH_PATH: &str = "/telemetry/sabretooth/sentinel/inputs";
+const INPUTS_BATCH_404_MEMO: Duration = Duration::from_secs(60);
+static INPUTS_BATCH_MISSING_UNTIL: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
+pub enum InputsBatch {
+    Done(Result<SentinelInputsOk, String>),
+    Fallback,
+}
+
+pub fn inputs_from_batch(code: u16, body: Option<&serde_json::Value>) -> InputsBatch {
+    if code == 401 {
+        return InputsBatch::Done(Err("inputs unavailable".to_string()));
+    }
+    if code == 404 {
+        return InputsBatch::Fallback;
+    }
+    let mut leaves = std::collections::BTreeMap::new();
+    let mut link_down = Vec::new();
+    if code != 200 {
+        for n in INPUT_LEAVES {
+            leaves.insert(n.to_string(), None);
+            if code == 504 {
+                link_down.push(n.to_string());
+            }
+        }
+        return InputsBatch::Done(Ok(SentinelInputsOk { status: None, status_link_down: code == 504, leaves, link_down }));
+    }
+    let empty = serde_json::json!({});
+    let b = body.unwrap_or(&empty);
+    let src = b.get("leaves").filter(|v| v.is_object()).unwrap_or(&empty);
+    let ld: Vec<&str> = b
+        .get("link_down")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str()).collect())
+        .unwrap_or_default();
+    for n in INPUT_LEAVES {
+        leaves.insert(n.to_string(), parse_input_leaf(src, n));
+        if ld.contains(&n) {
+            link_down.push(n.to_string());
+        }
+    }
+    InputsBatch::Done(Ok(SentinelInputsOk {
+        status: parse_input_status(b),
+        status_link_down: b.get("status_link_down").and_then(|v| v.as_bool()) == Some(true),
+        leaves,
+        link_down,
+    }))
+}
+
+fn inputs_batch_missing() -> bool {
+    let g = INPUTS_BATCH_MISSING_UNTIL.lock().unwrap_or_else(|e| e.into_inner());
+    matches!(*g, Some(t) if std::time::Instant::now() < t)
+}
+
+#[cfg(test)]
+pub fn inputs_batch_memo_expire_for_test() {
+    *INPUTS_BATCH_MISSING_UNTIL.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
 #[tauri::command]
 async fn fetch_sentinel_inputs() -> Result<SentinelInputsOk, String> {
+    load_env();
+    token()?;
+    if inputs_batch_missing() {
+        return fetch_sentinel_inputs_fanout().await;
+    }
+    let (code, body) = get_input(INPUTS_BATCH_PATH.to_string()).await.map_err(|_| "inputs unavailable".to_string())?;
+    match inputs_from_batch(code, body.as_ref()) {
+        InputsBatch::Done(r) => r,
+        InputsBatch::Fallback => {
+            *INPUTS_BATCH_MISSING_UNTIL.lock().unwrap_or_else(|e| e.into_inner()) =
+                Some(std::time::Instant::now() + INPUTS_BATCH_404_MEMO);
+            fetch_sentinel_inputs_fanout().await
+        }
+    }
+}
+
+// v0.93 path, kept verbatim as the v1.07 fallback for APIs older than 0.102.0 (batch 404).
+async fn fetch_sentinel_inputs_fanout() -> Result<SentinelInputsOk, String> {
     load_env();
     token()?;
     let st = tokio::spawn(get_input("/telemetry/sabretooth/status".to_string()));
@@ -2963,5 +3044,219 @@ mod loadshed_summary_result_parse {
         assert_eq!(summary_result(Some(503), None)["kind"], "waiting");
         assert_eq!(summary_result(None, None)["kind"], "offline");
         assert_eq!(summary_result(Some(502), None)["kind"], "offline");
+    }
+}
+
+#[cfg(test)]
+mod inputs_batch_unit_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn ok(r: InputsBatch) -> SentinelInputsOk {
+        match r {
+            InputsBatch::Done(Ok(v)) => v,
+            InputsBatch::Done(Err(e)) => panic!("unexpected Err {e}"),
+            InputsBatch::Fallback => panic!("unexpected Fallback"),
+        }
+    }
+
+    #[test]
+    fn inputs_batch_unit_200_copies_in_input_leaves_order_and_drops_extras() {
+        let b = json!({"as_of_t": 1.5, "mqtt_down_for_s": 40, "link_down": ["auto", "k2", "zz", 7],
+            "leaves": {"auto": "OFF", "k1": "ON", "k2": null, "manual": "on", "zz": "ON"},
+            "status_link_down": false, "status": "online"});
+        let v = ok(inputs_from_batch(200, Some(&b)));
+        assert_eq!(v.status.as_deref(), Some("online"));
+        assert!(!v.status_link_down);
+        assert_eq!(v.link_down, vec!["k2", "auto"]);
+        assert_eq!(v.leaves.len(), 11);
+        assert_eq!(v.leaves["k1"].as_deref(), Some("ON"));
+        assert_eq!(v.leaves["auto"].as_deref(), Some("OFF"));
+        assert_eq!(v.leaves["manual"], None, "exact ON/OFF only");
+        let s = serde_json::to_string(&v).unwrap();
+        assert!(!s.contains("as_of_t") && !s.contains("mqtt_down_for_s") && !s.contains("zz"));
+    }
+
+    #[test]
+    fn inputs_batch_unit_401_unavailable_404_fallback() {
+        assert!(matches!(inputs_from_batch(401, None), InputsBatch::Done(Err(ref e)) if e == "inputs unavailable"));
+        assert!(matches!(inputs_from_batch(404, None), InputsBatch::Fallback));
+    }
+
+    #[test]
+    fn inputs_batch_unit_504_and_500_mimic_twelve_calls() {
+        let v = ok(inputs_from_batch(504, None));
+        assert!(v.status_link_down && v.status.is_none());
+        assert_eq!(v.link_down, INPUT_LEAVES.to_vec());
+        assert!(v.leaves.values().all(|x| x.is_none()) && v.leaves.len() == 11);
+        let v = ok(inputs_from_batch(500, None));
+        assert!(!v.status_link_down && v.status.is_none() && v.link_down.is_empty());
+        assert!(v.leaves.values().all(|x| x.is_none()) && v.leaves.len() == 11);
+    }
+
+    #[test]
+    fn inputs_batch_unit_junk_body_is_safe() {
+        let v = ok(inputs_from_batch(200, Some(&json!({"leaves": [1], "link_down": "k1", "status": "ONLINE", "status_link_down": "true"}))));
+        assert!(v.status.is_none() && !v.status_link_down && v.link_down.is_empty());
+        assert!(v.leaves.values().all(|x| x.is_none()));
+    }
+}
+
+// v1.07 end-to-end: the REAL fetch_sentinel_inputs command against a std TcpListener fake API on
+// 127.0.0.1 that answers the batch route AND the 12 single routes consistently. Results must equal the
+// golden recorded on main bd6bc88 (12-call path, INPUTS_BATCH_GEN=1); request counts per tick checked.
+#[cfg(test)]
+mod inputs_batch_e2e_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    const KEYS: [&str; 11] = ["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "manual", "auto"];
+    const BASE: [&str; 11] = ["ON", "OFF", "ON", "OFF", "OFF", "OFF", "ON", "OFF", "OFF", "ON", "OFF"];
+
+    #[derive(Clone, Default)]
+    struct Sc { never: Vec<&'static str>, link: bool, status_link: bool, offline: bool, top: Option<u16>, badjson: bool, old: bool }
+
+    fn scenarios() -> Vec<(&'static str, Sc)> {
+        vec![
+            ("I01", Sc::default()),
+            ("I02", Sc { never: vec!["k3"], ..Sc::default() }),
+            ("I03", Sc { never: vec!["manual", "auto"], ..Sc::default() }),
+            ("I04", Sc { link: true, ..Sc::default() }),
+            ("I05", Sc { never: vec!["k3"], link: true, ..Sc::default() }),
+            ("I06", Sc { offline: true, ..Sc::default() }),
+            ("I07", Sc { status_link: true, ..Sc::default() }),
+            ("I08", Sc { top: Some(401), ..Sc::default() }),
+            ("I09", Sc::default()), // network error: closed port
+            ("I10", Sc { never: vec!["k5"], old: true, ..Sc::default() }),
+            ("I11", Sc { top: Some(500), ..Sc::default() }),
+            ("I12", Sc { badjson: true, ..Sc::default() }),
+            ("P504", Sc { top: Some(504), ..Sc::default() }),
+        ]
+    }
+
+    fn answer(path: &str, sc: &Sc) -> (u16, String) {
+        if let Some(c) = sc.top {
+            return (c, if c == 504 { "<html>504 Gateway Time-out</html>".into() } else { format!("{{\"detail\":\"{c}\"}}") });
+        }
+        if sc.badjson {
+            return (200, "<html>proxy</html>".into());
+        }
+        let seen = |k: &str| !sc.never.contains(&k);
+        if path == "/telemetry/sabretooth/sentinel/inputs" {
+            if sc.old {
+                return (404, "{\"detail\":\"Not Found\"}".into());
+            }
+            let mut leaves = serde_json::Map::new();
+            let mut ld = Vec::new();
+            for (k, v) in KEYS.iter().zip(BASE).rev() {
+                if seen(k) && sc.link { ld.push(k.to_string()); leaves.insert(k.to_string(), serde_json::Value::Null); }
+                else if seen(k) { leaves.insert(k.to_string(), v.into()); }
+                else { leaves.insert(k.to_string(), serde_json::Value::Null); }
+            }
+            let stl = sc.link || sc.status_link;
+            let st = if stl { serde_json::Value::Null } else if sc.offline { "offline".into() } else { "online".into() };
+            return (200, serde_json::json!({"as_of_t": 1.0, "mqtt_down_for_s": null, "link_down": ld, "leaves": leaves, "status_link_down": stl, "status": st}).to_string());
+        }
+        if path == "/telemetry/sabretooth/status" {
+            if sc.link || sc.status_link { return (504, "{\"detail\":\"stale\"}".into()); }
+            return (200, format!("{{\"status\":\"{}\"}}", if sc.offline { "offline" } else { "online" }));
+        }
+        if let Some(k) = path.strip_prefix("/telemetry/sabretooth/sentinel/") {
+            if let Some(i) = KEYS.iter().position(|x| *x == k) {
+                if !seen(k) { return (503, "{\"detail\":\"no data yet\"}".into()); }
+                if sc.link { return (504, "{\"detail\":\"stale\"}".into()); }
+                return (200, format!("{{\"{k}\":\"{}\"}}", BASE[i]));
+            }
+        }
+        (404, "{\"detail\":\"Not Found\"}".into())
+    }
+
+    fn serve(sc: Arc<Mutex<Sc>>, log: Arc<Mutex<Vec<String>>>) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let sc = sc.clone();
+                let log = log.clone();
+                std::thread::spawn(move || {
+                    let mut buf = Vec::new();
+                    let mut b = [0u8; 1024];
+                    while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                        match s.read(&mut b) { Ok(0) | Err(_) => return, Ok(n) => buf.extend_from_slice(&b[..n]) }
+                    }
+                    let req = String::from_utf8_lossy(&buf).to_string();
+                    let path = req.split_whitespace().nth(1).unwrap_or("").to_string();
+                    log.lock().unwrap().push(path.clone());
+                    let (code, body) = answer(&path, &sc.lock().unwrap().clone());
+                    let _ = write!(s, "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+                });
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    async fn tick(log: &Arc<Mutex<Vec<String>>>) -> (String, Vec<String>) {
+        log.lock().unwrap().clear();
+        let r = match fetch_sentinel_inputs().await {
+            Ok(v) => serde_json::to_string(&v).unwrap(),
+            Err(e) => format!("ERR:{e}"),
+        };
+        (r, log.lock().unwrap().clone())
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn inputs_batch_e2e_goldens_and_request_counts() {
+        let sc = Arc::new(Mutex::new(Sc::default()));
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let url = serve(sc.clone(), log.clone());
+        std::env::set_var("MAGNETO_API_TOKEN", "check-dummy-token");
+        let gpath = concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/fixtures/inputs-batch-golden.json");
+        let mut got = serde_json::Map::new();
+        let mut counts = std::collections::BTreeMap::new();
+        for (id, s) in scenarios() {
+            inputs_batch_memo_expire_for_test();
+            *sc.lock().unwrap() = s;
+            std::env::set_var("MAGNETO_API_BASE_URL", if id == "I09" { "http://127.0.0.1:1".to_string() } else { url.clone() });
+            let (r, calls) = tick(&log).await;
+            got.insert(id.to_string(), r.into());
+            counts.insert(id, calls);
+        }
+        if std::env::var("INPUTS_BATCH_GEN").as_deref() == Ok("1") {
+            let v = serde_json::json!({"_source": "magneto-desktop bd6bc88 INPUTS_BATCH_GEN=1 (12-call fetch_sentinel_inputs)", "cases": got});
+            std::fs::write(gpath, serde_json::to_string_pretty(&v).unwrap() + "\n").unwrap();
+            return;
+        }
+        let g: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(gpath).unwrap_or_default()).unwrap_or_default();
+        let mut fails = Vec::new();
+        for (id, _) in scenarios() {
+            if g["cases"][id] != got[id] { fails.push(format!("{id} result != main: got {} want {}", got[id], g["cases"][id])); }
+        }
+        let b = "/telemetry/sabretooth/sentinel/inputs";
+        for (id, calls) in &counts {
+            let want = match *id { "I09" => 0, "I10" => 13, _ => 1 };
+            if calls.len() != want { fails.push(format!("{id} requests {} want {want}", calls.len())); }
+            if want >= 1 && calls.first().map(|s| s.as_str()) != Some(b) { fails.push(format!("{id} first request {:?} want batch", calls.first())); }
+        }
+        // I10 old API: 13, then 12 while the 404 memo holds, then the batch is probed again after expiry
+        inputs_batch_memo_expire_for_test();
+        *sc.lock().unwrap() = scenarios()[9].1.clone();
+        std::env::set_var("MAGNETO_API_BASE_URL", url.clone());
+        let (r1, c1) = tick(&log).await;
+        let (r2, c2) = tick(&log).await;
+        let (_, c3) = tick(&log).await;
+        if c1.len() != 13 || c2.len() != 12 || c3.len() != 12 || c2.contains(&b.to_string()) { fails.push(format!("I10 memo counts {} {} {}", c1.len(), c2.len(), c3.len())); }
+        if r1 != r2 { fails.push("I10 result differs across ticks".into()); }
+        {
+            let g = INPUTS_BATCH_MISSING_UNTIL.lock().unwrap();
+            let left = g.map(|t| t.saturating_duration_since(std::time::Instant::now())).unwrap_or_default();
+            if left < Duration::from_secs(55) || left > Duration::from_secs(60) { fails.push(format!("I10 memo {left:?} want ~60 s")); }
+        }
+        inputs_batch_memo_expire_for_test();
+        *sc.lock().unwrap() = Sc::default();
+        let (_, c4) = tick(&log).await;
+        if c4.len() != 1 { fails.push(format!("upgraded API after memo expiry: {} requests want 1", c4.len())); }
+        assert!(fails.is_empty(), "inputs_batch e2e: {} failed:\n{}", fails.len(), fails.join("\n"));
     }
 }

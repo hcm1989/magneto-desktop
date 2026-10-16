@@ -73,8 +73,8 @@ for (const day of Object.keys(WANT)) {
 }
 eq(log.length, 0, "no innerHTML writes");
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.05</title>") && html.includes("<h1>Magneto — v1.05</h1>") && html.includes("web v1.05 · desktop v1.05"), "html titles v1.05");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.05"'), "tauri title v1.05");
+assert(html.includes("<title>Magneto — v1.07</title>") && html.includes("<h1>Magneto — v1.07</h1>") && html.includes("web v1.07 · desktop v1.07"), "html titles v1.07");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.07"'), "tauri title v1.07");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "package unchanged");
 assert(!/setTimeout|setInterval/.test(strip(read("src/hours.js"))), "no timers in hours.js");
 
