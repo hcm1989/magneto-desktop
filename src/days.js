@@ -57,11 +57,38 @@
   /** v0.95 tooltip (also the per-bar screen-reader label): "Sun 11 Oct · 12.4 kWh" (+ flags). */
   function tooltipFor(bar) {
     var day = dayLabel(typeof bar.day === "string" ? bar.day : "");
-    var dst = bar.dst_hours === 23 || bar.dst_hours === 25 ? " · " + bar.dst_hours + " h day" : "";
+    // v1.05: DST days say which way the clocks moved; today says "today".
+    var dst = bar.dst_hours === 25 ? " · 25 h day (clocks back)" : bar.dst_hours === 23 ? " · 23 h day (clocks forward)" : "";
     if (bar.empty || bar.kwh == null || !Number.isFinite(bar.kwh)) return day + " · no data" + dst;
     var kShow = Number(bar.kwh).toFixed(1);
-    if (bar.in_progress) return day + " · " + kShow + " kWh so far" + dst;
+    if (bar.in_progress) return day + " · today · " + kShow + " kWh so far" + dst;
     return day + " · " + kShow + " kWh" + (bar.partial ? " · partial" : "") + dst;
+  }
+
+  /** v1.05: id of the one sr-only week sentence the group points to (aria-describedby). */
+  var WEEK_DESC_ID = "energy-days-desc";
+
+  /** v1.05: one screen-reader sentence for the week: range, today (by flag, not position), DST day. */
+  function weekDescFor(bars) {
+    var list = bars && bars.length ? bars : [];
+    var n = list.length;
+    var first = n ? dayLabel(list[0].day) : "—";
+    var last = n ? dayLabel(list[n - 1].day) : "—";
+    var s = first !== "—" && last !== "—" ? n + " days, " + first + " to " + last : n + " days";
+    for (var i = 0; i < n; i++) {
+      if (list[i] && (list[i].in_progress || list[i].today)) {
+        if (dayLabel(list[i].day) !== "—") s += "; " + dayLabel(list[i].day) + " is today, in progress";
+        break;
+      }
+    }
+    for (var j = 0; j < n; j++) {
+      var b = list[j];
+      if (!b || (b.dst_hours !== 23 && b.dst_hours !== 25)) continue;
+      var dl = dayLabel(b.day);
+      if (dl === "—") continue;
+      s += "; " + dl + (b.in_progress || b.today ? " has " : " had ") + b.dst_hours + " hours (" + (b.dst_hours === 25 ? "clocks back" : "clocks forward") + ")";
+    }
+    return s + ".";
   }
 
   function errorModel(message) {
@@ -74,6 +101,8 @@
       axisLabels: [],
       ariaLabel: "Weekly energy unavailable",
       textAlt: "Weekly energy unavailable.",
+      textAltSr: "Weekly energy unavailable.",
+      weekDesc: "",
     };
   }
 
@@ -209,6 +238,17 @@
             .join("; ") +
           "."
         : "No daily energy yet.",
+      // v1.05 (Benje): screen readers hear "Mon 12 Oct"; the ISO textAlt text above stays unchanged.
+      textAltSr: topped.length
+        ? "Top days: " +
+          topped
+            .map(function (b) {
+              return dayLabel(b.day) + " " + Number(b.kwh).toFixed(1) + " kWh";
+            })
+            .join("; ") +
+          "."
+        : "No daily energy yet.",
+      weekDesc: weekDescFor(bars),
     };
   }
 
@@ -221,6 +261,7 @@
     if (!model || !model.ok) {
       host.removeAttribute("role");
       host.removeAttribute("aria-label");
+      host.removeAttribute("aria-describedby");
       var p = document.createElement("p");
       p.className = "days-err";
       p.style.margin = "8px 0 0";
@@ -234,6 +275,7 @@
     // v0.95: a labelled group whose bars stay reachable (list/listitem), not role=img
     host.setAttribute("role", "group");
     host.setAttribute("aria-label", model.ariaLabel || "");
+    host.setAttribute("aria-describedby", WEEK_DESC_ID);
     host.style.position = "relative";
     host.style.marginTop = "10px";
 
@@ -332,6 +374,7 @@
     axis.style.fontSize = "0.7rem";
     axis.style.opacity = "0.45";
     axis.style.fontVariantNumeric = "tabular-nums";
+    axis.setAttribute("aria-hidden", "true");
     for (var a = 0; a < model.bars.length; a++) {
       var sp = document.createElement("span");
       sp.textContent = model.bars[a].label;
@@ -351,8 +394,36 @@
     alt.style.height = "1px";
     alt.style.overflow = "hidden";
     alt.style.clip = "rect(0,0,0,0)";
+    alt.setAttribute("aria-hidden", "true");
+    alt.setAttribute("data-text-alt", "1");
     alt.textContent = model.textAlt || "";
     host.appendChild(alt);
+
+    // v1.05 (Benje): screen readers hear the "Mon 12 Oct" copy; the ISO node above is hidden from them.
+    var srTop = document.createElement("span");
+    srTop.className = "sr-only";
+    srTop.setAttribute("data-text-alt-sr", "1");
+    srTop.style.position = "absolute";
+    srTop.style.width = "1px";
+    srTop.style.height = "1px";
+    srTop.style.overflow = "hidden";
+    srTop.style.clip = "rect(0,0,0,0)";
+    srTop.textContent = model.textAltSr || "";
+    host.appendChild(srTop);
+
+    // v1.05: the week sentence, read once as the group's description (aria-describedby).
+    var desc = document.createElement("span");
+    desc.className = "sr-only";
+    desc.setAttribute("id", WEEK_DESC_ID);
+    desc.setAttribute("aria-hidden", "true");
+    desc.setAttribute("data-week-desc", "1");
+    desc.style.position = "absolute";
+    desc.style.width = "1px";
+    desc.style.height = "1px";
+    desc.style.overflow = "hidden";
+    desc.style.clip = "rect(0,0,0,0)";
+    desc.textContent = model.weekDesc || "";
+    host.appendChild(desc);
   }
 
   global.DaysBars = {
@@ -370,6 +441,8 @@
     scaleMaxKwh: scaleMaxKwh,
     weekdayShort: weekdayShort,
     tooltipFor: tooltipFor,
+    WEEK_DESC_ID: WEEK_DESC_ID,
+    weekDescFor: weekDescFor,
     buildDayBarModel: buildDayBarModel,
     renderStrip: renderStrip,
   };

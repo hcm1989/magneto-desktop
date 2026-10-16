@@ -1004,3 +1004,15 @@ The visible `00 06 12 18` axis row under "Today by hour" is now `aria-hidden`. T
 The sentence is built from the day's hour frame (`axisDescFor`, `src/hours.js`) and written with `textContent` / `setAttribute` only. Marks are still placed by local clock label.
 
 Unchanged and byte-identical to v1.03: the per-bar `title` / `aria-label`, `list` / `listitem`, the group label with peaks, `textAlt`, and the axis positions. Display and accessibility only: no API change, no new timers, and the own 60 s chain is untouched. The week strip is unchanged. Checked in CI by `scripts/check-sr-axis.mjs`.
+
+## v1.05 — screen-reader labels on the week energy strip
+
+- The visible weekday row (`Sat … Fri`) is now `aria-hidden`; each bar already names its weekday and date.
+- The group keeps its label and gets `aria-describedby="energy-days-desc"`, pointing to one `aria-hidden` sr-only sentence:
+  - `7 days, Sat 10 Oct to Fri 16 Oct; Fri 16 Oct is today, in progress.`
+  - On a DST week it adds `; Sun 25 Oct had 25 hours (clocks back).` or `…23 hours (clocks forward).`
+- Today is taken from the API flag, not from position.
+- Today reads `· today · 3.2 kWh so far`; DST bars read `(clocks back)` / `(clocks forward)`. Other bars are unchanged.
+- Top days (Benje): screen readers hear `Mon 12 Oct`. The ISO text node stays byte-identical but is `aria-hidden`.
+- The error path removes `aria-describedby` (with `role` and `aria-label`) from the reused host.
+- `textContent` / `setAttribute` only; the 300 s days chain and `main.js` are unchanged. Checked by `scripts/check-sr-week.mjs`.
