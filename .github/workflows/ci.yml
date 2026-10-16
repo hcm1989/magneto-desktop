@@ -50,6 +50,7 @@ jobs:
       - run: node scripts/check-nearlimit.mjs
       - run: node scripts/check-inputs.mjs
       - run: node scripts/check-loadshed.mjs
+      - run: node scripts/check-loadshed-summary.mjs
       - run: node scripts/check-bus.mjs
       - run: node scripts/check-energy-polish.mjs
       - run: node scripts/check-dst-offset.mjs
@@ -66,6 +67,12 @@ jobs:
           out=$(cargo test --locked loadshed_result_parse 2>&1)
           echo "$out"
           echo "$out" | grep -q '1 passed' || { echo "FAIL: expected 1 passed in loadshed_result_parse"; exit 1; }
+      - name: cargo test --locked (loadshed summary result parse)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked loadshed_summary_result_parse 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '1 passed' || { echo "FAIL: expected 1 passed in loadshed_summary_result_parse"; exit 1; }
       - name: cargo test --locked (energy hours parse)
         working-directory: src-tauri
         run: cargo test --locked energy_hours_parse
