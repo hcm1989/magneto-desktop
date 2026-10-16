@@ -96,6 +96,43 @@
     return m ? m[1] : "";
   }
 
+  /** v1.04: one screen-reader sentence for the (aria-hidden) visual axis; DST-aware from the frame. */
+  var AXIS_DESC_HEAD = "Hour marks 00, 06, 12 and 18";
+  var AXIS_DESC_ID = "energy-hours-axis-desc";
+  function offOf(s) {
+    var m = String(s).match(/([+-]\d{2}:\d{2})$/);
+    return m ? m[1] : "";
+  }
+  function axisDescFor(frame) {
+    var n = frame && frame.length ? frame.length : 0;
+    if (!n) return AXIS_DESC_HEAD + ".";
+    var hh = [];
+    for (var i = 0; i < n; i++) hh.push(hourLabelHH(frame[i]));
+    if (n === 24) return AXIS_DESC_HEAD + "; 24 bars, one per hour from 00:00.";
+    if (n === 23) {
+      var miss = [];
+      for (var h = 0; h < 24; h++) {
+        var s2 = (h < 10 ? "0" : "") + h;
+        if (hh.indexOf(s2) === -1) miss.push(s2);
+      }
+      if (miss.length === 1) return AXIS_DESC_HEAD + "; 23 bars, " + miss[0] + ":00 skipped (clocks forward).";
+    }
+    if (n === 25) {
+      var dup = "";
+      for (var j = 0; j < n; j++) {
+        if (hh.indexOf(hh[j]) !== j) {
+          dup = hh[j];
+          break;
+        }
+      }
+      var offs = [];
+      for (var k = 0; dup && k < n; k++) if (hh[k] === dup) offs.push(offOf(frame[k]));
+      if (offs.length === 2 && offs[0] && offs[1])
+        return AXIS_DESC_HEAD + "; 25 bars, " + dup + ":00 twice (" + offs[0] + ", then " + offs[1] + ").";
+    }
+    return AXIS_DESC_HEAD + "; " + n + " bars.";
+  }
+
   function axisLabelSlots(frame) {
     var n = frame.length || 1;
     var wanted = ["00", "06", "12", "18"];
@@ -160,6 +197,7 @@
       ],
       ariaLabel: "Hourly energy unavailable",
       textAlt: "Hourly energy unavailable.",
+      axisDesc: AXIS_DESC_HEAD + ".",
     };
   }
 
@@ -275,6 +313,7 @@
       maxLabel: sc.label,
       day: day,
       axisLabels: axisLabelSlots(frame),
+      axisDesc: axisDescFor(frame),
       ariaLabel: CAPTION + ", max " + sc.label + (peaks ? ", peaks " + peaks : ""),
       textAlt: topped.length
         ? "Top hours: " +
@@ -310,6 +349,7 @@
     // v0.95: a labelled group whose bars stay reachable (list/listitem), not role=img
     host.setAttribute("role", "group");
     host.setAttribute("aria-label", model.ariaLabel || "");
+    host.setAttribute("aria-describedby", AXIS_DESC_ID);
     host.style.position = "relative";
     host.style.marginTop = "10px";
 
@@ -390,6 +430,7 @@
     axis.style.fontSize = "0.7rem";
     axis.style.opacity = "0.45";
     axis.style.fontVariantNumeric = "tabular-nums";
+    axis.setAttribute("aria-hidden", "true");
     var labels = model.axisLabels || [];
     for (var a = 0; a < labels.length; a++) {
       var item = labels[a];
@@ -414,6 +455,20 @@
     alt.style.clip = "rect(0,0,0,0)";
     alt.textContent = model.textAlt || "";
     host.appendChild(alt);
+
+    // v1.04: the axis read once, as the group's description (aria-describedby); hidden as content.
+    var desc = document.createElement("span");
+    desc.className = "sr-only";
+    desc.setAttribute("id", AXIS_DESC_ID);
+    desc.setAttribute("aria-hidden", "true");
+    desc.setAttribute("data-axis-desc", "1");
+    desc.style.position = "absolute";
+    desc.style.width = "1px";
+    desc.style.height = "1px";
+    desc.style.overflow = "hidden";
+    desc.style.clip = "rect(0,0,0,0)";
+    desc.textContent = model.axisDesc || AXIS_DESC_HEAD + ".";
+    host.appendChild(desc);
   }
 
   var api = {
@@ -430,6 +485,9 @@
     resolveTz: resolveTz,
     scaleMaxKwh: scaleMaxKwh,
     axisLabelSlots: axisLabelSlots,
+    AXIS_DESC_HEAD: AXIS_DESC_HEAD,
+    AXIS_DESC_ID: AXIS_DESC_ID,
+    axisDescFor: axisDescFor,
     tooltipFor: tooltipFor,
     buildBarModel: buildBarModel,
     renderStrip: renderStrip,

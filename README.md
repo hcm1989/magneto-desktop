@@ -992,3 +992,15 @@ Same rule as web v1.03.
 - **Older API:** without `today_elapsed_s`, the line renders exactly as v1.01.
 
 Display only, rendered with textContent. No Rust or API change; same own 60 s chain. Checked in CI by `scripts/check-loadshed-summary.mjs` (tests a–l).
+
+## v1.04 — screen-reader axis on the hourly energy bars
+
+The visible `00 06 12 18` axis row under "Today by hour" is now `aria-hidden`. The strip's `role="group"` gets `aria-describedby="energy-hours-axis-desc"`, which points to one `aria-hidden` sr-only span. That sentence is announced once, as the group description, and is not read again as content:
+
+- normal day: `Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.`
+- 28 Mar 2027 (23 h): `…; 23 bars, 01:00 skipped (clocks forward).`
+- 25 Oct 2026 (25 h): `…; 25 bars, 01:00 twice (+01:00, then +00:00).`
+
+The sentence is built from the day's hour frame (`axisDescFor`, `src/hours.js`) and written with `textContent` / `setAttribute` only. Marks are still placed by local clock label.
+
+Unchanged and byte-identical to v1.03: the per-bar `title` / `aria-label`, `list` / `listitem`, the group label with peaks, `textAlt`, and the axis positions. Display and accessibility only: no API change, no new timers, and the own 60 s chain is untouched. The week strip is unchanged. Checked in CI by `scripts/check-sr-axis.mjs`.
