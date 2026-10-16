@@ -1016,3 +1016,12 @@ Unchanged and byte-identical to v1.03: the per-bar `title` / `aria-label`, `list
 - Top days (Benje): screen readers hear `Mon 12 Oct`. The ISO text node stays byte-identical but is `aria-hidden`.
 - The error path removes `aria-describedby` (with `role` and `aria-label`) from the reused host.
 - `textContent` / `setAttribute` only; the 300 s days chain and `main.js` are unchanged. Checked by `scripts/check-sr-week.mjs`.
+
+## v1.07 — Sentinel inputs line uses one batch request
+
+The `fetch_sentinel_inputs` command now makes one request per 5 s tick, `GET /telemetry/sabretooth/sentinel/inputs` (magneto-api 0.102.0 / v1.06), instead of 12. It returns the same result as before, and the line looks the same.
+
+- **401** → "inputs unavailable". A network error or bad JSON also gives "inputs unavailable", with no fallback.
+- **404** (the API is older than 0.102.0) → falls back to the v0.93 12-call path, kept verbatim as `fetch_sentinel_inputs_fanout`. The 404 is remembered for 60 s (same idea as v1.01's `notfound` precedent).
+- **Any other status** (5xx, proxy 504) → looks exactly as if all 12 calls had returned that status.
+- `main.js` and `src/inputs.js` are unchanged; the line is written with `textContent` only. Not tied to the 12 s tick. Checked by `cargo test --locked inputs_batch` (5 tests, including an end-to-end test against a local fake API with goldens recorded on main bd6bc88) and `scripts/check-inputs-batch.mjs`.

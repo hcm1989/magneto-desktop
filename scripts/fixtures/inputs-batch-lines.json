@@ -1,0 +1,83 @@
+{
+ "_source": "magneto-desktop bd6bc88 GEN=1",
+ "lines": {
+  "I01": {
+   "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual",
+   "opacity": "1",
+   "greyed": null,
+   "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb"
+  },
+  "I02": {
+   "text": "Inputs K1 on · K2 off · K3 — · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual",
+   "opacity": "1",
+   "greyed": null,
+   "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb"
+  },
+  "I03": {
+   "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual — · auto — → —",
+   "opacity": "1",
+   "greyed": null,
+   "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af"
+  },
+  "I04": {
+   "text": "Inputs K1 on · K2 on · K3 on · K4 on · K5 on · K6 on · K7 on · K8 on · K9 on   manual on · auto on → unknown · link down, last known",
+   "opacity": "0.45",
+   "greyed": "1",
+   "colors": "#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#9ca3af"
+  },
+  "I05": {
+   "text": "Inputs K1 on · K2 on · K3 — · K4 on · K5 on · K6 on · K7 on · K8 on · K9 on   manual on · auto on → unknown · link down, last known",
+   "opacity": "0.45",
+   "greyed": "1",
+   "colors": "#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#9ca3af"
+  },
+  "I06": {
+   "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual · Sabretooth offline, last known",
+   "opacity": "0.45",
+   "greyed": "1",
+   "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb,#9ca3af"
+  },
+  "I07": {
+   "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 off · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual · link down, last known",
+   "opacity": "0.45",
+   "greyed": "1",
+   "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb,#9ca3af"
+  },
+  "I08": {
+   "text": "inputs unavailable",
+   "opacity": "1",
+   "greyed": null,
+   "colors": "#9ca3af"
+  },
+  "I09": {
+   "text": "inputs unavailable",
+   "opacity": "1",
+   "greyed": null,
+   "colors": "#9ca3af"
+  },
+  "I10": {
+   "text": "Inputs K1 on · K2 off · K3 on · K4 off · K5 — · K6 off · K7 on · K8 off · K9 off   manual on · auto off → manual",
+   "opacity": "1",
+   "greyed": null,
+   "colors": "#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#e5e7eb,#9ca3af,#9ca3af,#e5e7eb"
+  },
+  "I11": {
+   "text": "Inputs K1 — · K2 — · K3 — · K4 — · K5 — · K6 — · K7 — · K8 — · K9 —   manual — · auto — → —",
+   "opacity": "1",
+   "greyed": null,
+   "colors": "#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af,#9ca3af"
+  },
+  "I12": {
+   "text": "inputs unavailable",
+   "opacity": "1",
+   "greyed": null,
+   "colors": "#9ca3af"
+  },
+  "P504": {
+   "text": "Inputs K1 on · K2 on · K3 on · K4 on · K5 on · K6 on · K7 on · K8 on · K9 on   manual on · auto on → unknown · link down, last known",
+   "opacity": "0.45",
+   "greyed": "1",
+   "colors": "#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#e5e7eb,#9ca3af,#9ca3af"
+  }
+ }
+}
