@@ -9,11 +9,11 @@
  *    tip) and the fault ticker (labels + tones), S01–S12 === the DOM recorded on main f0e7ef9 with its 25 per-leaf
  *    invokes (GEN=1 → scripts/fixtures/snapshot-dom.json). S12 differs only by the snapshot URL in the reqwest
  *    text (accepted, pinned).
- * G2 one fetch_sentinel_snapshot per render, 0 of the 25 per-leaf invokes; 13 invokes in load(); a second render
+ * G2 one fetch_sentinel_snapshot per render, 0 of the 25 per-leaf invokes; 9 invokes in load() (v1.14); a second render
  *    (12 s tick) makes exactly one more; no extra timer / listener.
  * G3 pins (v1.12): the 25 single-route commands, their 25 registrations and 24 *Ok structs are GONE (StatusOk
  *    stays: fetch_apocalypse_status); both fixtures are FROZEN (sha256; no GEN); textContent only in the 25
- *    card tasks; titles v1.12; 0.15.0; /inputs and the offline banner (fetch_offline_status) code untouched. Named FAILs, never a crash.
+ *    card tasks; titles (v1.14); 0.15.0; /inputs and the offline banner (fetch_offline_status) code untouched. Named FAILs, never a crash.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -116,9 +116,9 @@ if (h1) {
 const js = read("src/main.js");
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 const load = strip(js.slice(js.indexOf("async function load() {"), js.indexOf("\n}\n", js.indexOf("async function load() {"))));
-eq((load.match(/invoke\("/g) || []).length, 13, "G2 13 invokes in load()");
+eq((load.match(/invoke\("/g) || []).length, 9, "G2 v1.14 9 invokes in load() (Sentinel + Mystique snapshots)");
 eq((load.match(/invoke\("fetch_sentinel_snapshot"\)/g) || []).length, 1, "G2 one snapshot invoke in load()");
-eq((load.match(/pick\("/g) || []).length, 25, "G2 25 cards read the shared snapshot");
+eq((load.match(/\bpick\("/g) || []).length, 25, "G2 25 cards read the shared snapshot");
 eq(KEYS.filter((k) => load.includes(`"${CMD(k)}"`)).length, 0, "G2 load() names none of the 25 per-leaf commands");
 eq((strip(js).match(/fetch_sentinel_snapshot/g) || []).length, 1, "G2 snapshot only in load() (no timer / listener of its own)");
 // G3 pins
@@ -142,7 +142,7 @@ for (const k of KEYS) {
 }
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.12</title>") && html.includes("<h1>Magneto — v1.12</h1>") && conf.includes('"title": "Magneto — v1.12"'), "G3 titles v1.12");
+assert(html.includes("<title>Magneto — v1.14</title>") && html.includes("<h1>Magneto — v1.14</h1>") && conf.includes('"title": "Magneto — v1.14"'), "G3 titles v1.14");
 eq(JSON.parse(read("package.json") || "{}").version, "0.15.0", "G3 package 0.15.0");
 const inp = rs.slice(rs.indexOf("const INPUTS_BATCH_PATH"), rs.indexOf("#[tauri::command]", rs.indexOf("async fn fetch_sentinel_inputs")));
 eq(crypto.createHash("sha256").update(inp).digest("hex"), "162cb6a6c9bc70f9af948f8801098c4b6a14cf0a9a18fc690ad6f0a888c2cefd", "G3 /inputs Rust code sha256 === main f0e7ef9");

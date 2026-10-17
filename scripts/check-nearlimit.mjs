@@ -31,7 +31,7 @@ const main = read("src/main.js");
 const lib = read("src/nearlimit.js");
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.12</title>") && conf.includes('"title": "Magneto — v1.12"'), "titles v1.12");
+assert(html.includes("<title>Magneto — v1.14</title>") && conf.includes('"title": "Magneto — v1.14"'), "titles v1.14");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/nearlimit.js exists");
 assert(/<script src="nearlimit\.js"><\/script>\s*(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "nearlimit.js loaded before main.js");
@@ -39,7 +39,7 @@ assert(/<p id="offline-banner"[^>]*aria-label="Device status"/.test(html), "bann
 const iBanner = html.indexOf('id="offline-banner"');
 assert(iBanner > 0 && html.indexOf('id="cockpit-cards"') > iBanner, "banner stays outside #cockpit-cards (silent mode never desaturates it)");
 assert(/await Promise\.allSettled\(tasks\);\s*applyNearLimit\(near\);/.test(main), "near-limit applied after load()'s tasks");
-assert(/invoke\("fetch_mystique_power"\);\s*near\.power_ok = true;/.test(main), "power_ok only after a successful power invoke (504 → catch)");
+assert(/mpick\("power"\);\s*near\.power_ok = true;/.test(main), "power_ok only after a successful power read (v1.14 snapshot; 504 → catch)");
 assert(/near\.now_w = hist\.now_w;/.test(main) && /near\.v_ok = true;/.test(main) && /near\.i_ok = true;/.test(main), "history / voltage / current feed near-limit");
 assert(/withNearLimit\(base, nearState, mOff\)/.test(main), "banner line joins near-limit (offline first, Mystique offline → none)");
 assert(!/fetch_near|near_limit/.test(rs) && !/invoke\("[^"]*near/.test(main), "no new Rust command / invoke");
@@ -133,6 +133,10 @@ let mode = "near";
 const hiS = run(nowT, 14, 2, 3260);
 const stub = async (cmd) => {
   switch (cmd) {
+    case "fetch_mystique_snapshot": // v1.14: the five Mystique cards from one invoke
+      return { power: mode === "stale" ? { err: "power_w stale: last update 20 s ago (ttl 12 s)" } : { ok: { power_w: 3260 } },
+        voltage: { ok: { voltage_v: 231 } }, current: { ok: { current_a: 14.1 } },
+        frequency: { ok: { frequency_hz: 50 } }, energy: { ok: { energy_kwh: 1, energy_wh: 1000 } } };
     case "fetch_mystique_power":
       if (mode === "stale") throw "power_w stale: last update 20 s ago (ttl 12 s)";
       return { power_w: 3260 };
@@ -156,11 +160,11 @@ if (h) {
   assert(txt() === "Near limit 3.3 kW of 3.45 kVA · 14 s", "first load renders the near-limit line: " + JSON.stringify(txt()));
   const amberSpans = banner ? banner.children.filter((c) => c.style.color === (h.ctx.OfflineBanner || {}).C_AMBER) : [];
   assert(amberSpans.length === 1 && amberSpans[0].textContent === "3.3 kW", "only the number is amber in the DOM");
-  const known = new Set(["fetch_mystique_power", "fetch_mystique_power_history", "fetch_mystique_voltage", "fetch_mystique_current", "fetch_offline_status"]);
-  const powerAt0 = h.count("fetch_mystique_power");
+  const known = new Set(["fetch_mystique_snapshot", "fetch_mystique_power", "fetch_mystique_power_history", "fetch_mystique_voltage", "fetch_mystique_current", "fetch_offline_status"]);
+  const powerAt0 = h.count("fetch_mystique_snapshot");
   await h.advance(12_000);
-  assert(h.count("fetch_mystique_power") === powerAt0 + 1, "one power invoke per 12 s load");
-  assert(h.count("fetch_mystique_voltage") === h.count("fetch_mystique_power") && h.count("fetch_mystique_current") === h.count("fetch_mystique_power"), "no extra V / I invokes for near-limit");
+  assert(h.count("fetch_mystique_snapshot") === powerAt0 + 1, "one Mystique snapshot invoke per 12 s load (v1.14)");
+  assert(h.count("fetch_mystique_power") + h.count("fetch_mystique_voltage") + h.count("fetch_mystique_current") === 0, "no V / I / power single invokes (v1.14), none for near-limit");
   assert(!h.calls.some((c) => /near/.test(c.cmd)), "no near-limit invoke");
   assert(h.calls.every((c) => known.has(c.cmd) || !/mystique_power|voltage|current/.test(c.cmd) || c.cmd === "fetch_mystique_power_peak"), "only existing commands");
   mode = "stale";
@@ -170,11 +174,11 @@ if (h) {
   await h.advance(12_000);
   assert(txt().startsWith("Near limit 3.3 kW"), "fresh again → back");
   await h.setHidden(true);
-  const hidCount = h.count("fetch_mystique_power");
+  const hidCount = h.count("fetch_mystique_snapshot");
   await h.advance(120_000);
-  assert(h.count("fetch_mystique_power") === hidCount, "paused while hidden (no near-limit polling of its own)");
+  assert(h.count("fetch_mystique_snapshot") === hidCount, "paused while hidden (no near-limit polling of its own)");
   await h.setHidden(false);
-  assert(h.count("fetch_mystique_power") === hidCount + 1, "visible → load now");
+  assert(h.count("fetch_mystique_snapshot") === hidCount + 1, "visible → load now");
   mode = "moff";
   await h.advance(61_000); // two 30 s banner polls with Mystique ages ≥ 120 s → offline raised
   assert(txt() === "Mystique offline 3 min", "Mystique offline → offline token only, no near-limit: " + JSON.stringify(txt()));

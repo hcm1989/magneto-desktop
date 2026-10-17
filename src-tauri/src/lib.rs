@@ -1597,6 +1597,115 @@ async fn fetch_sentinel_snapshot() -> Result<serde_json::Value, String> {
     }
 }
 
+// v1.14: ONE GET /telemetry/mystique/snapshot (magneto-api 0.104.0) feeds the five Mystique cards of the 12 s render.
+// Each card gets exactly the Ok / Err text its single-route command gives (fetch_mystique_power / voltage /
+// current / frequency / energy: kept, no longer invoked by load(); removal is a later slice). Accepted changes:
+// V1 the link-down text has no "(grace G s)" part (not in the snapshot); V2 a transport error names the snapshot URL.
+const MYSTIQUE_SNAPSHOT_PATH: &str = "/telemetry/mystique/snapshot";
+/// (card key, snapshot leaf, single-command label, invalid-payload text) in card order.
+const MYSTIQUE_LEAVES: [(&str, &str, &str, &str); 5] = [
+    ("power", "power_w", "power", "invalid power payload"),
+    ("voltage", "voltage_v", "mystique voltage", "invalid mystique voltage payload"),
+    ("current", "current_a", "mystique current", "invalid mystique current payload"),
+    ("frequency", "frequency_hz", "mystique frequency", "invalid mystique frequency payload"),
+    ("energy", "energy_wh", "mystique energy", "invalid mystique energy payload"),
+];
+
+/// Same error for the five cards, labelled per card (transport / JSON failure of the one request).
+fn mystique_fail(text: impl Fn(&str, &str) -> String) -> serde_json::Value {
+    let mut m = serde_json::Map::new();
+    for (key, leaf, label, _) in MYSTIQUE_LEAVES {
+        m.insert(key.into(), snap_err(text(leaf, label)));
+    }
+    serde_json::Value::Object(m)
+}
+
+/// stale_text's filter on an already-parsed detail.
+fn mystique_stale(leaf: &str, d: Option<&str>) -> String {
+    let prefix = format!("{leaf} stale: ");
+    d.filter(|d| d.starts_with(&prefix) && d.chars().count() <= STALE_DETAIL_MAX)
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("{leaf} stale (HTTP 504)"))
+}
+
+/// Pure mapper: HTTP code + parsed body (2xx) → {"power": {ok|err}, "voltage": …, "current", "frequency", "energy"}.
+fn mystique_texts(code: u16, body: Option<&serde_json::Value>) -> serde_json::Value {
+    if !(200..300).contains(&code) || body.is_none() {
+        return mystique_fail(|leaf, label| match code {
+            503 => format!("no {leaf} yet (FastAPI 503)"),
+            401 => "unauthorized (check MAGNETO_API_TOKEN)".to_string(),
+            504 => format!("{leaf} stale (HTTP 504)"),
+            _ => format!("{label} HTTP {code}"),
+        });
+    }
+    let b = body.unwrap();
+    let leaves = b.get("leaves").and_then(|v| v.as_object());
+    let stale = b.get("stale").and_then(|v| v.as_object());
+    let ld: Vec<&str> = b.get("link_down").and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+    let down = b.get("mqtt_down_for_s").and_then(|v| v.as_f64()).filter(|x| x.is_finite());
+    let num = |k: &str| leaves.and_then(|l| l.get(k)).and_then(|v| v.as_f64());
+    let mut m = serde_json::Map::new();
+    for (key, leaf, _, invalid) in MYSTIQUE_LEAVES {
+        let ok = match leaf {
+            "power_w" => num(leaf).map(|v| serde_json::json!({ "power_w": v })),
+            "energy_wh" => match (num("energy_kwh").filter(|x| x.is_finite()), num(leaf).filter(|x| x.is_finite())) {
+                (Some(k), Some(w)) => Some(serde_json::json!({ "energy_kwh": k, "energy_wh": w })),
+                _ => None,
+            },
+            _ => num(leaf).filter(|x| x.is_finite()).map(|v| serde_json::json!({ leaf: v })),
+        };
+        let is_null = leaves.and_then(|l| l.get(leaf)).map(|v| v.is_null()).unwrap_or(false);
+        let r = if let Some(o) = ok {
+            serde_json::json!({ "ok": o })
+        } else if is_null && ld.contains(&leaf) {
+            snap_err(match down {
+                Some(n) => format!("{leaf} stale: mqtt link down {} s", n.round() as i64),
+                None => format!("{leaf} stale (HTTP 504)"),
+            })
+        } else if is_null && stale.map(|s| s.contains_key(leaf)).unwrap_or(false) {
+            snap_err(mystique_stale(leaf, stale.and_then(|s| s.get(leaf)).and_then(|v| v.as_str())))
+        } else if is_null {
+            snap_err(format!("no {leaf} yet (FastAPI 503)"))
+        } else {
+            snap_err(invalid.to_string())
+        };
+        m.insert(key.into(), r);
+    }
+    serde_json::Value::Object(m)
+}
+
+#[tauri::command]
+async fn fetch_mystique_snapshot() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}{MYSTIQUE_SNAPSHOT_PATH}", base_url());
+    let client = http()?;
+    let res = match client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => {
+            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
+            return Ok(mystique_fail(|_, label| net_text(label, "fetch failed", to, co, &msg)));
+        }
+    };
+    let code = res.status().as_u16();
+    if !(200..300).contains(&code) {
+        return Ok(mystique_texts(code, None));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(b) => Ok(mystique_texts(code, Some(&b))),
+        Err(e) => {
+            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
+            Ok(mystique_fail(|_, label| net_text(label, "JSON", to, co, &msg)))
+        }
+    }
+}
+
 /// net_err's text, from the parts of one reqwest::Error (so one error can be labelled for 25 cards).
 fn net_text(label: &str, stage: &str, timeout: bool, connect: bool, msg: &str) -> String {
     if timeout {
@@ -1612,6 +1721,7 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             fetch_health,
+            fetch_mystique_snapshot,
             fetch_mystique_power,
             fetch_mystique_power_history,
             fetch_events,
@@ -2489,5 +2599,250 @@ mod snapshot_e2e_tests {
         if r.as_ref().err().map(String::as_str) != Some("MAGNETO_API_TOKEN is not set") { fails.push(format!("missing token: {r:?}")); }
         std::env::set_var("MAGNETO_API_TOKEN", "check-dummy-token");
         assert!(fails.is_empty(), "snapshot e2e: {} failed:\n{}", fails.len(), fails.join("\n"));
+    }
+}
+
+#[cfg(test)]
+mod mystique_snap_unit_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn full() -> serde_json::Value {
+        json!({"leaves": {"power_w": 2410.5, "voltage_v": 231.4, "current_a": 10.1, "frequency_hz": 50.01, "energy_wh": 1234567.0, "energy_kwh": 1234.567},
+               "stale": {}, "link_down": [], "mqtt_down_for_s": null, "as_of_t": 1.0})
+    }
+
+    #[test]
+    fn mystique_snap_unit_200_ok_shapes() {
+        let v = mystique_texts(200, Some(&full()));
+        assert_eq!(v["power"], json!({"ok": {"power_w": 2410.5}}));
+        assert_eq!(v["voltage"], json!({"ok": {"voltage_v": 231.4}}));
+        assert_eq!(v["energy"], json!({"ok": {"energy_kwh": 1234.567, "energy_wh": 1234567.0}}));
+        assert_eq!(v.as_object().unwrap().len(), 5);
+    }
+
+    #[test]
+    fn mystique_snap_unit_null_stale_link_never() {
+        let mut b = full();
+        b["leaves"]["power_w"] = json!(null);
+        b["stale"] = json!({"power_w": "power_w stale: last update 20 s ago (ttl 12 s)"});
+        b["leaves"]["voltage_v"] = json!(null);
+        b["link_down"] = json!(["voltage_v"]);
+        b["mqtt_down_for_s"] = json!(40);
+        b["leaves"]["current_a"] = json!(null);
+        let v = mystique_texts(200, Some(&b));
+        assert_eq!(v["power"]["err"], "power_w stale: last update 20 s ago (ttl 12 s)");
+        assert_eq!(v["voltage"]["err"], "voltage_v stale: mqtt link down 40 s", "V1: no (grace G s)");
+        assert_eq!(v["current"]["err"], "no current_a yet (FastAPI 503)");
+        b["stale"] = json!({"power_w": "voltage_v stale: wrong prefix"});
+        b["mqtt_down_for_s"] = json!(null);
+        let v = mystique_texts(200, Some(&b));
+        assert_eq!(v["power"]["err"], "power_w stale (HTTP 504)");
+        assert_eq!(v["voltage"]["err"], "voltage_v stale (HTTP 504)");
+        // stale_text's 160-char filter, both sides of the edge
+        let p = "power_w stale: ";
+        let at = format!("{p}{}", "x".repeat(160 - p.len()));
+        let over = format!("{p}{}", "x".repeat(161 - p.len()));
+        b["stale"] = json!({"power_w": at.clone()});
+        assert_eq!(mystique_texts(200, Some(&b))["power"]["err"], json!(at));
+        b["stale"] = json!({"power_w": over});
+        assert_eq!(mystique_texts(200, Some(&b))["power"]["err"], "power_w stale (HTTP 504)");
+        // link_down wins over stale for the same leaf (paper order)
+        b["stale"] = json!({"voltage_v": "voltage_v stale: last update 20 s ago (ttl 12 s)"});
+        b["mqtt_down_for_s"] = json!(40);
+        assert_eq!(mystique_texts(200, Some(&b))["voltage"]["err"], "voltage_v stale: mqtt link down 40 s");
+    }
+
+    #[test]
+    fn mystique_snap_unit_whole_request_codes() {
+        assert_eq!(mystique_texts(503, None)["frequency"]["err"], "no frequency_hz yet (FastAPI 503)");
+        assert_eq!(mystique_texts(401, None)["power"]["err"], "unauthorized (check MAGNETO_API_TOKEN)");
+        assert_eq!(mystique_texts(404, None)["current"]["err"], "mystique current HTTP 404", "no fallback on 404");
+        assert_eq!(mystique_texts(500, None)["power"]["err"], "power HTTP 500");
+        assert_eq!(mystique_texts(504, None)["energy"]["err"], "energy_wh stale (HTTP 504)");
+    }
+
+    #[test]
+    fn mystique_snap_unit_invalid_payloads() {
+        let mut b = full();
+        b["leaves"]["power_w"] = json!("2410");
+        b["leaves"]["energy_kwh"] = json!(null);
+        let v = mystique_texts(200, Some(&b));
+        assert_eq!(v["power"]["err"], "invalid power payload");
+        assert_eq!(v["energy"]["err"], "invalid mystique energy payload");
+        assert_eq!(mystique_texts(200, Some(&json!({})))["voltage"]["err"], "invalid mystique voltage payload");
+        let f = mystique_fail(|_, label| format!("{label} timeout"));
+        assert_eq!(f["voltage"]["err"], "mystique voltage timeout");
+        assert_eq!(f["power"]["err"], "power timeout");
+    }
+}
+
+// v1.14 end-to-end: the REAL fetch_mystique_snapshot vs the REAL five single-route commands (kept, uncalled by
+// load()) against one std TcpListener fake API that answers both consistently (magneto-api 0.104.0), M01–M14.
+// Every card must equal its single command's Ok/Err, except the accepted V1 (link-down text drops
+// " (grace G s)") and V2 (a transport error names the snapshot URL). Exactly 1 request per snapshot.
+// The results are pinned in scripts/fixtures/mystique-results.json (MYSTIQUE_GEN=1 rewrites it), which
+// scripts/check-mystique-snapshot.mjs feeds to the REAL main.js.
+#[cfg(test)]
+mod mystique_snap_e2e_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    const L: [&str; 5] = ["power_w", "voltage_v", "current_a", "frequency_hz", "energy_wh"];
+    const VAL: [f64; 5] = [2410.5, 231.4, 10.1, 50.01, 1234567.0];
+
+    #[derive(Clone, Default)]
+    struct Sc { st: Vec<(&'static str, String)>, down: Option<u64>, top: Option<u16>, badjson: bool, net: bool }
+
+    fn all(f: impl Fn(&str) -> String) -> Vec<(&'static str, String)> { L.iter().map(|l| (*l, f(l))).collect() }
+    fn with(mut v: Vec<(&'static str, String)>, l: &'static str, s: &str) -> Vec<(&'static str, String)> {
+        for x in v.iter_mut() { if x.0 == l { x.1 = s.to_string(); } }
+        v
+    }
+
+    fn scenarios() -> Vec<(&'static str, Sc)> {
+        let ok = all(|_| "ok".into());
+        vec![
+            ("M01", Sc { st: ok.clone(), ..Sc::default() }),
+            ("M02", Sc { st: with(ok.clone(), "power_w", "stale:power_w stale: last update 20 s ago (ttl 12 s)"), ..Sc::default() }),
+            ("M03", Sc { st: all(|l| format!("stale:{l} stale: restored, last update 90 s ago")), ..Sc::default() }),
+            ("M04", Sc { st: with(all(|l| format!("stale:{l} stale: retained value, age unknown (ttl 30 s)")), "current_a", "ok"), ..Sc::default() }),
+            ("M05", Sc { st: all(|_| "never".into()), ..Sc::default() }),
+            ("M06", Sc { st: with(all(|_| "link".into()), "frequency_hz", "never"), down: Some(40), ..Sc::default() }),
+            ("M07", Sc { st: all(|_| "link".into()), down: Some(40), ..Sc::default() }),
+            ("M08", Sc { st: with(with(ok.clone(), "voltage_v", "never"), "energy_wh", "stale:energy_wh stale: last update 45 s ago (ttl 30 s)"), ..Sc::default() }),
+            ("M09", Sc { top: Some(401), ..Sc::default() }),
+            ("M10", Sc { top: Some(500), ..Sc::default() }),
+            ("M11", Sc { top: Some(404), ..Sc::default() }),
+            ("M12", Sc { net: true, ..Sc::default() }),
+            ("M13", Sc { badjson: true, ..Sc::default() }),
+            ("M14", Sc { top: Some(504), ..Sc::default() }),
+        ]
+    }
+
+    fn answer(path: &str, sc: &Sc) -> (u16, String) {
+        if let Some(c) = sc.top {
+            return (c, if c == 504 { "<html>504 Gateway Time-out</html>".into() } else { format!("{{\"detail\":\"{c}\"}}") });
+        }
+        if sc.badjson { return (200, "<html>proxy</html>".into()); }
+        let state = |l: &str| sc.st.iter().find(|x| x.0 == l).map(|x| x.1.clone()).unwrap_or_default();
+        let kwh = |w: f64| (w.round()) / 1000.0;
+        if path == MYSTIQUE_SNAPSHOT_PATH {
+            let mut lv = serde_json::Map::new();
+            let mut stale = serde_json::Map::new();
+            let mut ld = Vec::new();
+            for (i, l) in L.iter().enumerate() {
+                let s = state(l);
+                lv.insert((*l).into(), if s == "ok" { VAL[i].into() } else { serde_json::Value::Null });
+                if s == "link" { ld.push(l.to_string()); }
+                if let Some(d) = s.strip_prefix("stale:") { stale.insert((*l).into(), d.into()); }
+            }
+            let ew = lv["energy_wh"].as_f64();
+            lv.insert("energy_kwh".into(), ew.map(|w| kwh(w).into()).unwrap_or(serde_json::Value::Null));
+            return (200, serde_json::json!({"leaves": lv, "stale": stale, "link_down": ld, "mqtt_down_for_s": sc.down, "as_of_t": 1.0}).to_string());
+        }
+        let route = [("power", 0), ("voltage", 1), ("current", 2), ("frequency", 3), ("energy", 4)];
+        if let Some(r) = path.strip_prefix("/telemetry/mystique/") {
+            if let Some((_, i)) = route.iter().find(|(n, _)| *n == r) {
+                let l = L[*i];
+                let s = state(l);
+                if s == "never" { return (503, format!("{{\"detail\":\"no {l} yet\"}}")); }
+                if s == "link" { return (504, format!("{{\"detail\":\"{l} stale: mqtt link down {} s (grace 15 s)\"}}", sc.down.unwrap_or(0))); }
+                if let Some(d) = s.strip_prefix("stale:") { return (504, serde_json::json!({"detail": d}).to_string()); }
+                if l == "energy_wh" { return (200, serde_json::json!({"energy_kwh": kwh(VAL[4]), "energy_wh": VAL[4]}).to_string()); }
+                return (200, serde_json::json!({ l: VAL[*i] }).to_string());
+            }
+        }
+        (404, "{\"detail\":\"Not Found\"}".into())
+    }
+
+    fn serve(sc: Arc<Mutex<Sc>>, log: Arc<Mutex<Vec<String>>>) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let sc = sc.clone();
+                let log = log.clone();
+                std::thread::spawn(move || {
+                    let mut buf = Vec::new();
+                    let mut b = [0u8; 1024];
+                    while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                        match s.read(&mut b) { Ok(0) | Err(_) => return, Ok(n) => buf.extend_from_slice(&b[..n]) }
+                    }
+                    let req = String::from_utf8_lossy(&buf).to_string();
+                    let path = req.split_whitespace().nth(1).unwrap_or("").to_string();
+                    log.lock().unwrap().push(path.clone());
+                    let (code, body) = answer(&path, &sc.lock().unwrap().clone());
+                    let _ = write!(s, "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+                });
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn val<T: serde::Serialize>(r: Result<T, String>) -> serde_json::Value {
+        match r { Ok(v) => serde_json::json!({ "ok": v }), Err(e) => serde_json::json!({ "err": e }) }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn mystique_snap_e2e_equals_singles_with_one_request() {
+        let sc = Arc::new(Mutex::new(Sc::default()));
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let url = serve(sc.clone(), log.clone());
+        std::env::set_var("MAGNETO_API_TOKEN", "check-dummy-token");
+        let mut fails = Vec::new();
+        let mut cases = serde_json::Map::new();
+        for (id, s) in scenarios() {
+            let net = s.net;
+            *sc.lock().unwrap() = s;
+            std::env::set_var("MAGNETO_API_BASE_URL", if net { "http://127.0.0.1:1".to_string() } else { url.clone() });
+            log.lock().unwrap().clear();
+            let got = match fetch_mystique_snapshot().await { Ok(v) => v, Err(e) => { fails.push(format!("{id} Err {e}")); continue } };
+            let calls = log.lock().unwrap().clone();
+            let n_want = if net { 0 } else { 1 };
+            if calls.len() != n_want || (n_want == 1 && calls[0] != MYSTIQUE_SNAPSHOT_PATH) {
+                fails.push(format!("{id} requests {calls:?} want {n_want} × snapshot"));
+            }
+            let singles = serde_json::json!({
+                "power": val(fetch_mystique_power().await),
+                "voltage": val(fetch_mystique_voltage().await),
+                "current": val(fetch_mystique_current().await),
+                "frequency": val(fetch_mystique_frequency().await),
+                "energy": val(fetch_mystique_energy().await),
+            });
+            for (k, _, _, _) in MYSTIQUE_LEAVES {
+                let route = if k == "power" { "/telemetry/mystique/power".to_string() } else { format!("/telemetry/mystique/{k}") };
+                let (g, w) = (got[k].to_string(), singles[k].to_string());
+                let want = if net {
+                    w.replace(&format!("{route})"), &format!("{MYSTIQUE_SNAPSHOT_PATH})"))
+                } else {
+                    w.replace(" (grace 15 s)", "")
+                };
+                if g != want { fails.push(format!("{id} {k}: got {g} want {want} (single {w})")); }
+                if net && !g.contains("fetch failed: ") { fails.push(format!("{id} {k}: V2 expected a fetch-failed text, got {g}")); }
+                if id == "M07" && !w.contains(" (grace 15 s)") { fails.push(format!("{id} {k}: state not link-down: {w}")); }
+            }
+            cases.insert(id.into(), serde_json::json!({ "singles": singles, "snapshot": got }));
+        }
+        if cases["M01"]["snapshot"]["power"] != serde_json::json!({"ok": {"power_w": 2410.5}}) { fails.push("M01 decimal power 2410.5 (Q3)".into()); }
+        let fpath = concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/fixtures/mystique-results.json");
+        // only portable cases are pinned (M12's text contains a host-specific reqwest message)
+        let mut pinned = cases.clone();
+        pinned.remove("M12");
+        let doc = serde_json::json!({ "_source": "v1.14 cargo mystique_snap_e2e (real single commands + real snapshot)", "cases": pinned });
+        if std::env::var("MYSTIQUE_GEN").ok().as_deref() == Some("1") {
+            std::fs::write(fpath, serde_json::to_string_pretty(&doc).unwrap() + "\n").unwrap();
+        } else {
+            let raw = std::fs::read_to_string(fpath).unwrap_or_default();
+            let fx: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
+            if fx != doc { fails.push("scripts/fixtures/mystique-results.json != live results (MYSTIQUE_GEN=1 to rewrite)".into()); }
+        }
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        let r = fetch_mystique_snapshot().await;
+        if r.as_ref().err().map(String::as_str) != Some("MAGNETO_API_TOKEN is not set") { fails.push(format!("missing token: {r:?}")); }
+        std::env::set_var("MAGNETO_API_TOKEN", "check-dummy-token");
+        assert!(fails.is_empty(), "mystique snapshot e2e: {} failed:\n{}", fails.len(), fails.join("\n"));
     }
 }

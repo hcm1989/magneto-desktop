@@ -1059,3 +1059,13 @@ The 25 single-route Tauri commands (`fetch_sabretooth_status` and `fetch_sabreto
 
 - `StatusOk` stays because `fetch_apocalypse_status` still returns it. The offline banner (`fetch_offline_status`, which makes its own status GET) and `/inputs` are unchanged.
 - `cargo test --locked snapshot_` still runs 6 tests. The end-to-end test now compares against the frozen `scripts/fixtures/snapshot-results.json` "singles", recorded by f0e7ef9's real commands; there is no `SNAPSHOT_GEN`. Both fixtures are pinned by sha256 in `scripts/check-snapshot.mjs`.
+
+## v1.14 — Mystique cards read one snapshot invoke
+
+`load()` now reads the five Mystique cards (power, voltage, current, frequency, energy) from one command, `fetch_mystique_snapshot` → `GET /telemetry/mystique/snapshot` (magneto-api 0.104.0), instead of five. Invokes per render: 9 instead of 13.
+
+- Every card, the €/h line, the Mystique strip light, the fault ticker, the peak / sparkline muting and the near-limit inputs are what the five single commands gave. `stale[leaf]` is the route's own 504 text; a `null` leaf in neither list is `no <leaf> yet (FastAPI 503)`.
+- Accepted changes: V1 the link-down text is `<leaf> stale: mqtt link down N s`, without `(grace G s)`; V2 a transport error names the snapshot URL (as in v1.11).
+- A failure of the whole request → every card shows what its own command would have shown. There is no per-leaf fallback.
+- `fetch_mystique_power / voltage / current / frequency / energy` stay registered but `load()` no longer invokes them (removal is a later slice). No new timer or listener.
+- Checked by `cargo test --locked mystique_snap_` (real snapshot vs real single commands, M01–M14) and `scripts/check-mystique-snapshot.mjs` (real `main.js`, DOM golden recorded on 567a95a).
