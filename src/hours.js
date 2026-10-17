@@ -392,7 +392,6 @@
       var bar = document.createElement("div");
       bar.setAttribute("role", "listitem");
       bar.title = b.tooltip || "";
-      bar.setAttribute("aria-label", b.tooltip || "");
       bar.setAttribute("data-state", b.state || "");
       var isGap = b.state === "gap";
       var isSlot = b.future || (b.empty && b.kwh <= 0 && !b.in_progress);

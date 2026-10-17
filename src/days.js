@@ -318,7 +318,6 @@
       var bar = document.createElement("div");
       bar.setAttribute("role", "listitem");
       bar.title = b.tooltip || "";
-      bar.setAttribute("aria-label", b.tooltip || "");
       bar.setAttribute("data-state", b.state || "");
       bar.setAttribute("data-day", b.day);
       bar.setAttribute("data-partial", b.partial ? "1" : "0");

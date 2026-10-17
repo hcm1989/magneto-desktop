@@ -96,8 +96,8 @@ function checkStrip(name, host, model, capText) {
   const items = (track ? track.children : []).filter((c) => c.attrs.role === "listitem");
   eq(items.length, model.bars.length, `${name}: one listitem per bar`);
   items.forEach((el, i) => {
-    assert(el.attrs["aria-label"] && el.attrs["aria-label"] === el.title, `${name} bar ${i}: aria-label === title`);
-    eq(el.attrs["aria-label"], model.bars[i].tooltip, `${name} bar ${i}: label === model tooltip`);
+    assert(el.title && !("aria-label" in el.attrs), `${name} bar ${i}: title only, no aria-label (v1.09)`);
+    eq(el.title, model.bars[i].tooltip, `${name} bar ${i}: name (title) === model tooltip`);
     eq(el.attrs["data-state"], model.bars[i].state, `${name} bar ${i}: data-state`);
     assert(!("aria-hidden" in el.attrs), `${name} bar ${i}: not aria-hidden`);
   });
@@ -152,8 +152,8 @@ eq(DB.DAYS_POLL_MS, 300000, "DAYS_POLL_MS unchanged");
 
 // ---------- titles / package ----------
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.08</title>") && html.includes("<h1>Magneto — v1.08</h1>") && html.includes("web v1.08 · desktop v1.08"), "html titles v1.08");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.08"'), "tauri title v1.08");
+assert(html.includes("<title>Magneto — v1.09</title>") && html.includes("<h1>Magneto — v1.09</h1>") && html.includes("web v1.09 · desktop v1.09"), "html titles v1.09");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.09"'), "tauri title v1.09");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "package unchanged");
 
 if (fails.length) {

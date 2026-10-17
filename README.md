@@ -1034,3 +1034,11 @@ The v1.07 compatibility path is gone. `fetch_sentinel_inputs` always makes exact
 - Every other state renders exactly as on main b14d9b0.
 - I07 and P504 are fake-only states, kept as golden checks.
 - Checked by `cargo test --locked inputs_batch` (5 tests; `inputs_parse` stays at 4) and `scripts/check-inputs-batch.mjs`.
+
+## v1.09 — bar tooltips read once
+
+Each bar on the hourly and weekly energy strips had both `bar.title` and an `aria-label` with the same tooltip text, so it was announced as name + description. `renderStrip` in `src/hours.js` and `src/days.js` now sets only `bar.title`: the hover tooltip is unchanged and it is the accessible name. No bar gets a Tab stop; the strips still write `textContent` only.
+
+- Visible text, every tooltip, the group label and its description are byte-identical to main 0e73c02 (golden `scripts/fixtures/bar-sr-golden.json`).
+- Checked in CI by `scripts/check-bar-sr.mjs`.
+- Merging waits for Helder's re-listen with Orca: one answer (once / twice / silent).

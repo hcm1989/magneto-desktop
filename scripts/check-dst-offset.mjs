@@ -72,7 +72,7 @@ eq(live.bars[2].tooltip, "01:00–02:00 (+00:00) · later today", "fold future h
 // the next-hour argument is gone
 eq(tooltipFor.length <= 2 ? tooltipFor({ start: FX.frames["2026-10-25"][1], wh: 1 }, true) : "arity", "01:00–02:00 (+01:00) · 1 Wh", "tooltipFor(bar, showOffset)");
 
-// REAL renderer: per-bar aria-label === title === tooltip on both DST days
+// REAL renderer: per-bar title === tooltip on both DST days (v1.09: title is the only name source; no aria-label)
 for (const day of ["2026-10-25", "2027-03-28"]) {
   const host = makeEl("div", log);
   HB.renderStrip(host, models[day]);
@@ -80,8 +80,8 @@ for (const day of ["2026-10-25", "2027-03-28"]) {
   const items = (track ? track.children : []).filter((c) => c.attrs.role === "listitem");
   eq(items.length, FX.frames[day].length, `${day}: rendered listitems`);
   items.forEach((el, i) => {
-    assert(el.attrs["aria-label"] === el.title, `${day} bar ${i}: aria-label === title`);
-    eq(el.attrs["aria-label"], models[day].bars[i].tooltip, `${day} bar ${i}: aria-label === model tooltip`);
+    assert(!("aria-label" in el.attrs), `${day} bar ${i}: no aria-label (title is the name)`);
+    eq(el.title, models[day].bars[i].tooltip, `${day} bar ${i}: name (title) === model tooltip`);
   });
 }
 eq(log.length, 0, "no innerHTML writes");
@@ -93,8 +93,8 @@ assert(/tooltipFor\(bars\[m\], frame\.length !== 24\)/.test(read("src/hours.js")
 
 // titles / package / no timers
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.08</title>") && html.includes("<h1>Magneto — v1.08</h1>") && html.includes("web v1.08 · desktop v1.08"), "html titles v1.08");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.08"'), "tauri title v1.08");
+assert(html.includes("<title>Magneto — v1.09</title>") && html.includes("<h1>Magneto — v1.09</h1>") && html.includes("web v1.09 · desktop v1.09"), "html titles v1.09");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.09"'), "tauri title v1.09");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "package unchanged");
 assert(!/setTimeout|setInterval/.test(strip(read("src/hours.js"))), "no timers in hours.js");
 

@@ -35,7 +35,7 @@ const render = (m) => { const h = makeEl("div", log); B.renderStrip(h, m); retur
 const H = Object.fromEntries(KEYS.map((k) => [k, render(M[k])]));
 const kids = (h) => h.children;
 const list = (h) => kids(h).find((c) => c.attrs.role === "list");
-const items = (h) => (list(h) ? list(h).children.map((b) => [b.title, b.attrs["aria-label"], b.attrs["data-state"], b.attrs["data-day"], b.attrs["data-partial"], b.attrs["data-today"]]) : []);
+const items = (h) => (list(h) ? list(h).children.map((b) => [b.title, ("aria-label" in b.attrs ? "ARIA-LABEL-PRESENT" : b.title), b.attrs["data-state"], b.attrs["data-day"], b.attrs["data-partial"], b.attrs["data-today"]]) : []);
 const core = (h) => ({ group: [h.attrs.role || null, h.attrs["aria-label"] || null], lists: kids(h).filter((c) => c.attrs.role === "list").length, items: items(h).filter((it) => !/so far| h day/.test(it[0])), all: items(h).map((it) => it.slice(2)) });
 const axisEl = (h) => kids(h).find((c) => c.className === "days-axis");
 const visible = (h) => ({
@@ -82,14 +82,14 @@ for (const k of Object.keys(WD)) {
   const order = kids(h).map((c) => c.attrs.role === "list" ? "list" : c.className === "days-axis" ? "axis" : c.attrs["data-text-alt"] ? "alt" : c.attrs["data-text-alt-sr"] ? "sr" : c.attrs["data-week-desc"] ? "desc" : "-").filter((x) => x !== "-").join(",");
   eq(order, "list,axis,alt,sr,desc", `T3 ${k} order`);
 }
-// T4 core vs golden; title === aria-label
+// T4 core vs golden; name (v1.09: title only, aria-label gone → second field must equal title)
 for (const k of KEYS) {
   eq(JSON.stringify(core(H[k])), JSON.stringify(G.core && G.core[k]), `T4 ${k} a11y core === 9b14f2f`);
-  assert(items(H[k]).every((it) => it[0] === it[1]), `T4 ${k} title === aria-label`);
+  assert(items(H[k]).every((it) => it[0] === it[1]), `T4 ${k} name === title (no aria-label)`);
 }
 assert(descOf(H.W1), "T4 W1 description present");
 // T5 what a screen reader reads; error path drops describedby on the REUSED host
-const spoken = (e, out = []) => { if (e.attrs["aria-hidden"] === "true") return out; if (e.attrs["aria-label"]) out.push(e.attrs["aria-label"]); else if (!e.children.length && e.textContent) out.push(e.textContent); e.children.forEach((c) => spoken(c, out)); return out; };
+const spoken = (e, out = []) => { if (e.attrs["aria-hidden"] === "true") return out; if (e.attrs["aria-label"]) out.push(e.attrs["aria-label"]); else if (e.title && !e.textContent) out.push(e.title); /* v1.09: bars named by title */ else if (!e.children.length && e.textContent) out.push(e.textContent); e.children.forEach((c) => spoken(c, out)); return out; };
 for (const k of ["W1", "W2", "W3"]) {
   const sp = spoken(H[k]);
   assert(!sp.some((s) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(s)), `T5 ${k} no bare weekday read`);
@@ -102,8 +102,8 @@ assert(!("aria-describedby" in H.W4.attrs), "T5 W4 error: no describedby");
 eq(log.length, 0, "T5 no innerHTML writes");
 // T6 pins
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.08</title>") && html.includes("<h1>Magneto — v1.08</h1>") && html.includes("web v1.08 · desktop v1.08"), "T6 html titles v1.08");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.08"'), "T6 tauri title v1.08");
+assert(html.includes("<title>Magneto — v1.09</title>") && html.includes("<h1>Magneto — v1.09</h1>") && html.includes("web v1.09 · desktop v1.09"), "T6 html titles v1.09");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.09"'), "T6 tauri title v1.09");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "T6 package 0.15.0");
 eq(B.DAYS_POLL_MS, 300000, "T6 days poll 300 s");
 assert(!/setInterval|setTimeout|magneto-refresh|innerHTML|insertAdjacentHTML/.test(strip(read("src/days.js"))), "T6 days.js: no timers/refresh/innerHTML");

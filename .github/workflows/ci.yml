@@ -58,6 +58,7 @@ jobs:
       - run: node scripts/check-sr-dst.mjs
       - run: node scripts/check-sr-axis.mjs
       - run: node scripts/check-sr-week.mjs
+      - run: node scripts/check-bar-sr.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
