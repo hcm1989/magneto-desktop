@@ -47,6 +47,7 @@ fn load_env() {
     let _ = dotenvy::dotenv();
 }
 
+fn v117_unused() {}
 fn base_url() -> String {
     env::var("MAGNETO_API_BASE_URL")
         .unwrap_or_else(|_| "http://192.168.68.109:8000".to_string())
