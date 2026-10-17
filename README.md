@@ -321,7 +321,7 @@ API / web / contract / MQTT / firmware / HA; strip tooltips; last-updated; api p
 | --- | --- | --- | --- | --- | --- |
 | MQTT | `fetch_health` ← `GET /health` | `up` | — | `down Ns` / err | `n/a` when grace ≤ 0; `…` while loading |
 | Sabretooth | `fetch_sentinel_snapshot` → `status` (v1.12; was `fetch_sabretooth_status`) | `online` | `offline` | 401 / 503 / 504 / net | `…` loading |
-| Mystique | `fetch_mystique_power` | `fresh` | `stale` (504) | else | `…` loading |
+| Mystique | `fetch_mystique_snapshot` → `power` (v1.14+) | `fresh` | `stale` (504) | else | `…` loading |
 | Apocalypse | `fetch_apocalypse_status` | `online` | `offline` | 401 / 503 / 504 / net | `…` loading |
 
 Cards unchanged. Window title, tab title and h1 read `Magneto — v0.56`. Versions stay 0.15.0.
@@ -835,7 +835,7 @@ for p in voltage current frequency energy; do
     http://192.168.68.109:8000/telemetry/mystique/$p; echo; done
 ```
 
-Rust commands (last in `generate_handler!`): `fetch_mystique_voltage` → `VoltageOk { voltage_v }`, `fetch_mystique_current` → `CurrentOk { current_a }`, `fetch_mystique_frequency` → `FrequencyOk { frequency_hz }`, `fetch_mystique_energy` → `EnergyOk { energy_kwh, energy_wh }`. Card states match web v0.27 (`a6fdaef`):
+Rust commands (history: removed in v1.15) (last in `generate_handler!`): `fetch_mystique_voltage` → `VoltageOk { voltage_v }`, `fetch_mystique_current` → `CurrentOk { current_a }`, `fetch_mystique_frequency` → `FrequencyOk { frequency_hz }`, `fetch_mystique_energy` → `EnergyOk { energy_kwh, energy_wh }`. Card states match web v0.27 (`a6fdaef`):
 
 | Case | Card shows (voltage; others alike) |
 | --- | --- |
@@ -1067,5 +1067,12 @@ The 25 single-route Tauri commands (`fetch_sabretooth_status` and `fetch_sabreto
 - Every card, the €/h line, the Mystique strip light, the fault ticker, the peak / sparkline muting and the near-limit inputs are what the five single commands gave. `stale[leaf]` is the route's own 504 text; a `null` leaf in neither list is `no <leaf> yet (FastAPI 503)`.
 - Accepted changes: V1 the link-down text is `<leaf> stale: mqtt link down N s`, without `(grace G s)`; V2 a transport error names the snapshot URL (as in v1.11).
 - A failure of the whole request → every card shows what its own command would have shown. There is no per-leaf fallback.
-- `fetch_mystique_power / voltage / current / frequency / energy` stay registered but `load()` no longer invokes them (removal is a later slice). No new timer or listener.
+- `fetch_mystique_power / voltage / current / frequency / energy` were left registered but uninvoked here; they are removed in v1.15. No new timer or listener.
 - Checked by `cargo test --locked mystique_snap_` (real snapshot vs real single commands, M01–M14) and `scripts/check-mystique-snapshot.mjs` (real `main.js`, DOM golden recorded on 567a95a).
+
+## v1.15 — the five per-reading Mystique commands removed
+
+`fetch_mystique_power / voltage / current / frequency / energy` (not invoked since v1.14) and their `PowerOk / VoltageOk / CurrentOk / FrequencyOk / EnergyOk` structs are deleted from `src-tauri/src/lib.rs` and from `generate_handler!`. Screens and invokes are unchanged (9 per render, one `fetch_mystique_snapshot`); only the titles read v1.15.
+
+- Stays: `stale_text`, `net_err` and every other command (`fetch_mystique_power_history`, energy today / hours / days, peak, bill-check, ingest, `fetch_offline_status`); near-limit is still computed in `load()`.
+- `cargo test --locked mystique_snap_` (5 tests) and `scripts/check-mystique-snapshot.mjs` compare the snapshot with the single-command results frozen in `scripts/fixtures/mystique-results.json` (recorded live by v1.14 on 567a95a, sha-pinned), and pin that the five commands and structs are gone.

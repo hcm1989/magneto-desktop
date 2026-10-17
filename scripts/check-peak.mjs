@@ -27,7 +27,7 @@ const lib = read("src-tauri/src/lib.rs");
 const conf = read("src-tauri/tauri.conf.json");
 
 // --- Wiring (fail on main) ---
-assert(html.includes("<title>Magneto — v1.14</title>") && conf.includes('"title": "Magneto — v1.14"'), "titles v1.14");
+assert(html.includes("<title>Magneto — v1.15</title>") && conf.includes('"title": "Magneto — v1.15"'), "titles v1.15");
 assert(/<p id="power" class="err">loading…<\/p>\s*(?:<!--[^]*?-->\s*)?<p id="power-peak"[^>]*>/.test(html), "#power-peak is the sibling right after #power (not inside it)");
 assert(/<script src="offline\.js"><\/script>\s*<script src="peak\.js"><\/script>\s*(?:<script src="nearlimit\.js"><\/script>\s*)?(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "peak.js loaded before main.js");
 assert(main.includes('invoke("fetch_mystique_power_peak")'), "main.js invokes fetch_mystique_power_peak");
@@ -79,10 +79,6 @@ const h = await loadRealMain(root, {
       const no = (l) => ({ err: `no ${l} yet (FastAPI 503)` });
       return { power: powerMode === "stale" ? { err: "power_w stale: last update 20 s ago (ttl 12 s)" } : { ok: { power_w: 512 } },
         voltage: no("voltage_v"), current: no("current_a"), frequency: no("frequency_hz"), energy: no("energy_wh") };
-    }
-    if (cmd === "fetch_mystique_power") {
-      if (powerMode === "stale") throw new Error("power_w stale: last update 20 s ago (ttl 12 s)");
-      return { power_w: 512 };
     }
     if (cmd === "fetch_mystique_power_peak") {
       if (peakMode === "503") throw "no peak yet";

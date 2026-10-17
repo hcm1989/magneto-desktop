@@ -3,7 +3,7 @@
  * CI: v1.14 the five Mystique cards (power, voltage, current, frequency, energy) from ONE fetch_mystique_snapshot
  * invoke per render (desktop).
  * Rust side: `cargo test --locked mystique_snap_` (expects 5 passed) runs the REAL fetch_mystique_snapshot AND the REAL
- * five single-route commands (kept, no longer invoked by load()) against one fake API, M01–M14, compares them card by
+ * five single-route commands (removed in v1.15; results frozen in the fixture) against one fake API, M01–M14, compares them card by
  * card (accepted: V1 link-down text without "(grace G s)", V2 transport error names the snapshot URL) and pins the
  * results in scripts/fixtures/mystique-results.json.
  * Here, the REAL src/*.js in the fake-DOM harness:
@@ -12,7 +12,7 @@
  *    fixture's "singles" (GEN=1 → scripts/fixtures/mystique-dom.json). M06/M07 differ only by V1.
  * G2 one fetch_mystique_snapshot per render, 0 of the five single invokes; 9 invokes in load(); a second render (12 s
  *    tick) makes exactly one more; no timer / listener of its own.
- * G3 pins: the five commands + registrations kept; the five card tasks' DOM code byte-identical to main (only the
+ * G3 pins: v1.15 the five commands, registrations and Ok structs removed; the five card tasks' DOM code byte-identical to main (only the
  *    invoke → mpick line changed); the new code writes no HTML; locked prices (src/eurh.js) untouched; fixtures sha256;
  *    titles v1.14; 0.15.0. Named FAILs, never a crash.
  */
@@ -138,8 +138,9 @@ eq((strip(js).match(/fetch_mystique_snapshot/g) || []).length, 1, "G2 Mystique s
 const rs = read("src-tauri/src/lib.rs");
 const reg = rs.slice(rs.indexOf("generate_handler!["), rs.indexOf("])", rs.indexOf("generate_handler![")));
 for (const k of KEYS) {
-  assert(new RegExp(`\\b${CMD(k)},`).test(reg) && new RegExp(`async fn ${CMD(k)}\\(\\)`).test(rs), `G3 ${CMD(k)} kept + registered (removal is a later slice)`);
+  assert(!new RegExp(`\\b${CMD(k)},`).test(reg) && !new RegExp(`async fn ${CMD(k)}\\(`).test(rs), `G3 ${CMD(k)} removed: not registered, no async fn (v1.15)`);
 }
+for (const st of ["PowerOk", "VoltageOk", "CurrentOk", "FrequencyOk", "EnergyOk"]) assert(!new RegExp(`\\bstruct ${st}\\b`).test(rs), `G3 struct ${st} removed (v1.15)`);
 assert(/\bfetch_mystique_snapshot,/.test(reg), "G3 fetch_mystique_snapshot registered");
 const fm = rs.slice(rs.indexOf("async fn fetch_mystique_snapshot"), rs.indexOf("\n}\n", rs.indexOf("async fn fetch_mystique_snapshot")));
 assert(fm.includes("MYSTIQUE_SNAPSHOT_PATH") && !/fetch_mystique_(power|voltage|current|frequency|energy)\(/.test(fm), "G3 no fallback to a single command");
@@ -156,7 +157,7 @@ eq(sha(read("scripts/fixtures/mystique-dom.json")), "e87423e3236605f23fe2b64a40f
 eq(sha(read("scripts/fixtures/mystique-results.json")), "19e5d91aa1c9d02175fd371d9132e5ea62fe68ff2ad38a2f51427f887089da94", "G3 mystique-results.json pinned (cargo mystique_snap_e2e)");
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.14</title>") && html.includes("<h1>Magneto — v1.14</h1>") && html.includes("web v1.14 · desktop v1.14") && conf.includes('"title": "Magneto — v1.14"'), "G3 titles v1.14");
+assert(html.includes("<title>Magneto — v1.15</title>") && html.includes("<h1>Magneto — v1.15</h1>") && html.includes("web v1.15 · desktop v1.15") && conf.includes('"title": "Magneto — v1.15"'), "G3 titles v1.15");
 eq(JSON.parse(read("package.json") || "{}").version, "0.15.0", "G3 package 0.15.0");
 assert(/^version = "0\.15\.0"$/m.test(read("src-tauri/Cargo.toml")) && JSON.parse(conf || "{}").version === "0.15.0", "G3 Cargo + tauri.conf 0.15.0");
 

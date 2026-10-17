@@ -31,7 +31,7 @@ const main = read("src/main.js");
 const lib = read("src/nearlimit.js");
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.14</title>") && conf.includes('"title": "Magneto — v1.14"'), "titles v1.14");
+assert(html.includes("<title>Magneto — v1.15</title>") && conf.includes('"title": "Magneto — v1.15"'), "titles v1.15");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/nearlimit.js exists");
 assert(/<script src="nearlimit\.js"><\/script>\s*(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "nearlimit.js loaded before main.js");
@@ -137,13 +137,8 @@ const stub = async (cmd) => {
       return { power: mode === "stale" ? { err: "power_w stale: last update 20 s ago (ttl 12 s)" } : { ok: { power_w: 3260 } },
         voltage: { ok: { voltage_v: 231 } }, current: { ok: { current_a: 14.1 } },
         frequency: { ok: { frequency_hz: 50 } }, energy: { ok: { energy_kwh: 1, energy_wh: 1000 } } };
-    case "fetch_mystique_power":
-      if (mode === "stale") throw "power_w stale: last update 20 s ago (ttl 12 s)";
-      return { power_w: 3260 };
     case "fetch_mystique_power_history":
       return { window_s: 3600, samples: hiS, min_w: 3260, max_w: 3260, now_w: 3260 };
-    case "fetch_mystique_voltage": return { voltage_v: 231 };
-    case "fetch_mystique_current": return { current_a: 14.1 };
     case "fetch_offline_status":
       if (mode === "moff") return { live_age_s: { power_w: 200, voltage_v: 200, current_a: 200, frequency_hz: 200, energy_wh: 200, dht: 4 }, sabretooth_status: "online" };
       return { live_age_s: { power_w: 1, voltage_v: 3, current_a: 3, frequency_hz: 3, energy_wh: 3, dht: 4 }, sabretooth_status: "online" };
@@ -160,7 +155,7 @@ if (h) {
   assert(txt() === "Near limit 3.3 kW of 3.45 kVA · 14 s", "first load renders the near-limit line: " + JSON.stringify(txt()));
   const amberSpans = banner ? banner.children.filter((c) => c.style.color === (h.ctx.OfflineBanner || {}).C_AMBER) : [];
   assert(amberSpans.length === 1 && amberSpans[0].textContent === "3.3 kW", "only the number is amber in the DOM");
-  const known = new Set(["fetch_mystique_snapshot", "fetch_mystique_power", "fetch_mystique_power_history", "fetch_mystique_voltage", "fetch_mystique_current", "fetch_offline_status"]);
+  const known = new Set(["fetch_mystique_snapshot", "fetch_mystique_power_history", "fetch_offline_status"]);
   const powerAt0 = h.count("fetch_mystique_snapshot");
   await h.advance(12_000);
   assert(h.count("fetch_mystique_snapshot") === powerAt0 + 1, "one Mystique snapshot invoke per 12 s load (v1.14)");
