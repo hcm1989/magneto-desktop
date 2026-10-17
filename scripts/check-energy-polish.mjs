@@ -123,8 +123,8 @@ eq(log.length, 0, "no innerHTML writes");
 
 // ---------- REAL main.js: Today line tokens + unchanged cadence ----------
 const stub = async (cmd) => {
-  if (cmd === "fetch_mystique_energy_today") return { today_kwh: 3.3, partial: true, since: "00:12", yesterday_kwh: 11.2, yesterday_partial: false };
-  if (cmd === "fetch_mystique_energy_hours") return hoursApi;
+  // v1.20: Energy today + hours ride one energy snapshot invoke
+  if (cmd === "fetch_mystique_energy_snapshot") return { today: { ok: { today_kwh: 3.3, partial: true, since: "00:12", yesterday_kwh: 11.2, yesterday_partial: false } }, hours: { ok: hoursApi } };
   if (cmd === "fetch_mystique_energy_days") return daysApi;
   throw new Error(cmd + " offline in test");
 };
@@ -142,7 +142,7 @@ if (h) {
   const d0 = h.count("fetch_mystique_energy_days");
   await h.advance(300000);
   eq(h.count("fetch_mystique_energy_days") - d0, 1, "days: one fetch per 5 min (no 12 s hook)");
-  eq(h.count("fetch_mystique_energy_hours"), h.count("fetch_mystique_energy_today"), "hours strip rides the existing card load (no own timer)");
+  eq(h.count("fetch_mystique_energy_hours") + h.count("fetch_mystique_energy_today"), 0, "hours strip rides the existing card load (no own timer; v1.20: the energy snapshot)");
 }
 const mainSrc = strip(read("src/main.js"));
 eq((mainSrc.match(/setTimeout\(/g) || []).length, 6, "main.js: timer count unchanged (6)");
@@ -152,8 +152,8 @@ eq(DB.DAYS_POLL_MS, 300000, "DAYS_POLL_MS unchanged");
 
 // ---------- titles / package ----------
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.15</title>") && html.includes("<h1>Magneto — v1.15</h1>") && html.includes("web v1.15 · desktop v1.15"), "html titles v1.15");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.15"'), "tauri title v1.15");
+assert(html.includes("<title>Magneto — v1.20</title>") && html.includes("<h1>Magneto — v1.20</h1>") && html.includes("web v1.20 · desktop v1.20"), "html titles v1.20");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.20"'), "tauri title v1.20");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "package unchanged");
 
 if (fails.length) {

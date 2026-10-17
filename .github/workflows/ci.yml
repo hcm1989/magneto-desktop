@@ -60,7 +60,7 @@ jobs:
       - run: node scripts/check-sr-week.mjs
       - run: node scripts/check-bar-sr.mjs
       - run: node scripts/check-snapshot.mjs
-      - run: node scripts/check-mystique-snapshot.mjs
+      - run: node scripts/check-mystique-snapshot.mjs && node scripts/check-energy-snapshot.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -128,12 +128,15 @@ jobs:
           out=$(cargo test --locked snapshot_ 2>&1)
           echo "$out"
           echo "$out" | grep -q '6 passed' || { echo "FAIL: expected 6 passed in snapshot_"; exit 1; }
-      - name: cargo test --locked (mystique snapshot, v1.14)
+      - name: cargo test --locked (mystique snapshot v1.14 + energy snapshot v1.20)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked mystique_snap_ 2>&1)
           echo "$out"
           echo "$out" | grep -q '5 passed' || { echo "FAIL: expected 5 passed in mystique_snap_"; exit 1; }
+          out=$(cargo test --locked energy_snap_ 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in energy_snap_ (v1.20)"; exit 1; }
       - name: cargo test --locked (offline status parse)
         working-directory: src-tauri
         run: |
@@ -145,4 +148,4 @@ jobs:
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 41 passed; 0 failed' || { echo "FAIL: expected 41 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 44 passed; 0 failed' || { echo "FAIL: expected 44 passed; 0 failed in the unfiltered run"; exit 1; }

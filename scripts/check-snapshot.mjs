@@ -116,7 +116,7 @@ if (h1) {
 const js = read("src/main.js");
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 const load = strip(js.slice(js.indexOf("async function load() {"), js.indexOf("\n}\n", js.indexOf("async function load() {"))));
-eq((load.match(/invoke\("/g) || []).length, 9, "G2 v1.14 9 invokes in load() (Sentinel + Mystique snapshots)");
+eq((load.match(/invoke\("/g) || []).length, 8, "G2 v1.20 8 invokes in load() (Sentinel + Mystique + energy snapshots)");
 eq((load.match(/invoke\("fetch_sentinel_snapshot"\)/g) || []).length, 1, "G2 one snapshot invoke in load()");
 eq((load.match(/\bpick\("/g) || []).length, 25, "G2 25 cards read the shared snapshot");
 eq(KEYS.filter((k) => load.includes(`"${CMD(k)}"`)).length, 0, "G2 load() names none of the 25 per-leaf commands");
@@ -142,7 +142,7 @@ for (const k of KEYS) {
 }
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.15</title>") && html.includes("<h1>Magneto — v1.15</h1>") && conf.includes('"title": "Magneto — v1.15"'), "G3 titles v1.15");
+assert(html.includes("<title>Magneto — v1.20</title>") && html.includes("<h1>Magneto — v1.20</h1>") && conf.includes('"title": "Magneto — v1.20"'), "G3 titles v1.20");
 eq(JSON.parse(read("package.json") || "{}").version, "0.15.0", "G3 package 0.15.0");
 const inp = rs.slice(rs.indexOf("const INPUTS_BATCH_PATH"), rs.indexOf("#[tauri::command]", rs.indexOf("async fn fetch_sentinel_inputs")));
 eq(crypto.createHash("sha256").update(inp).digest("hex"), "162cb6a6c9bc70f9af948f8801098c4b6a14cf0a9a18fc690ad6f0a888c2cefd", "G3 /inputs Rust code sha256 === main f0e7ef9");

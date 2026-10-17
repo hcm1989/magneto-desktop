@@ -34,8 +34,8 @@ assert(
   "days after hours before ingest",
 );
 assert(html.includes("days.js"), "days.js script");
-assert(html.includes("Magneto — v1.15"), "html title v1.15");
-assert(conf.includes('"title": "Magneto — v1.15"'), "tauri window title v1.15");
+assert(html.includes("Magneto — v1.20"), "html title v1.20");
+assert(conf.includes('"title": "Magneto — v1.20"'), "tauri window title v1.20");
 assert(main.includes("fetch_mystique_energy_days"), "invoke days");
 assert(main.includes("loadEnergyDays"), "loadEnergyDays");
 assert(main.includes("scheduleEnergyDays"), "scheduleEnergyDays");
