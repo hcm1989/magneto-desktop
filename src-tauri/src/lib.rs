@@ -2878,7 +2878,7 @@ mod energy_snap_e2e_tests {
             let got = match fetch_mystique_energy_snapshot().await { Ok(v) => v, Err(e) => { fails.push(format!("{id} Err {e}")); continue } };
             let calls = log.lock().unwrap().clone();
             let n_want = if net { 0 } else { 1 };
-            if calls.len() != n_want || (n_want == 1 && calls[0] != ENERGY_SNAPSHOT_PATH) {
+            if calls.len() != n_want || (n_want == 1 && calls[0] != "/telemetry/mystique/energy/snapshot?days=1") {
                 fails.push(format!("{id} requests {calls:?} want {n_want} × {ENERGY_SNAPSHOT_PATH}"));
             }
             for (k, label, _, _) in ENERGY_PARTS {
