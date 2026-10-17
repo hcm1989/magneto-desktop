@@ -627,6 +627,14 @@ async function load() {
     if (!r || "err" in r) throw r ? r.err : `invalid ${k} payload`;
     return r.ok;
   });
+  // v1.14: ONE Mystique snapshot invoke per render feeds the five Mystique cards (same Ok / Err per card as the
+  // single-route commands; no timer, no extra listener). 9 invokes per render instead of 13.
+  const msnap = invoke("fetch_mystique_snapshot");
+  const mpick = (k) => msnap.then((s) => {
+    const r = s && s[k];
+    if (!r || "err" in r) throw r ? r.err : `invalid ${k} payload`;
+    return r.ok;
+  });
   const healthEl = document.getElementById("health");
   const powerEl = document.getElementById("power");
   const statusEl = document.getElementById("status");
@@ -697,7 +705,7 @@ async function load() {
   tasks.push((async () => {
   let powerMuted = false;
   try {
-    const power = await invoke("fetch_mystique_power");
+    const power = await mpick("power");
     near.power_ok = true; // 200 only — a 504 (link / 12 s TTL) lands in catch: never warn on stale
     powerEl.className = "watts";
     powerEl.innerHTML =
@@ -853,7 +861,7 @@ async function load() {
 
   tasks.push((async () => {
   try {
-    const v = await invoke("fetch_mystique_voltage");
+    const v = await mpick("voltage");
     near.v_ok = true;
     near.voltage_v = v.voltage_v;
     voltageEl.className = "watts";
@@ -867,7 +875,7 @@ async function load() {
 
   tasks.push((async () => {
   try {
-    const v = await invoke("fetch_mystique_current");
+    const v = await mpick("current");
     near.i_ok = true;
     near.current_a = v.current_a;
     currentEl.className = "watts";
@@ -881,7 +889,7 @@ async function load() {
 
   tasks.push((async () => {
   try {
-    const v = await invoke("fetch_mystique_frequency");
+    const v = await mpick("frequency");
     frequencyEl.className = "watts";
     frequencyEl.innerHTML =
       `<span>${v.frequency_hz.toFixed(2)}</span><span class="unit">Hz</span>`;
@@ -893,7 +901,7 @@ async function load() {
 
   tasks.push((async () => {
   try {
-    const v = await invoke("fetch_mystique_energy");
+    const v = await mpick("energy");
     energyEl.className = "watts";
     energyEl.innerHTML =
       `<span>${v.energy_kwh.toFixed(3)}</span><span class="unit">kWh</span>`;

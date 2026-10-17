@@ -1,0 +1,529 @@
+{
+  "_source": "v1.14 cargo mystique_snap_e2e (real single commands + real snapshot)",
+  "cases": {
+    "M01": {
+      "singles": {
+        "current": {
+          "ok": {
+            "current_a": 10.1
+          }
+        },
+        "energy": {
+          "ok": {
+            "energy_kwh": 1234.567,
+            "energy_wh": 1234567.0
+          }
+        },
+        "frequency": {
+          "ok": {
+            "frequency_hz": 50.01
+          }
+        },
+        "power": {
+          "ok": {
+            "power_w": 2410.5
+          }
+        },
+        "voltage": {
+          "ok": {
+            "voltage_v": 231.4
+          }
+        }
+      },
+      "snapshot": {
+        "current": {
+          "ok": {
+            "current_a": 10.1
+          }
+        },
+        "energy": {
+          "ok": {
+            "energy_kwh": 1234.567,
+            "energy_wh": 1234567.0
+          }
+        },
+        "frequency": {
+          "ok": {
+            "frequency_hz": 50.01
+          }
+        },
+        "power": {
+          "ok": {
+            "power_w": 2410.5
+          }
+        },
+        "voltage": {
+          "ok": {
+            "voltage_v": 231.4
+          }
+        }
+      }
+    },
+    "M02": {
+      "singles": {
+        "current": {
+          "ok": {
+            "current_a": 10.1
+          }
+        },
+        "energy": {
+          "ok": {
+            "energy_kwh": 1234.567,
+            "energy_wh": 1234567.0
+          }
+        },
+        "frequency": {
+          "ok": {
+            "frequency_hz": 50.01
+          }
+        },
+        "power": {
+          "err": "power_w stale: last update 20 s ago (ttl 12 s)"
+        },
+        "voltage": {
+          "ok": {
+            "voltage_v": 231.4
+          }
+        }
+      },
+      "snapshot": {
+        "current": {
+          "ok": {
+            "current_a": 10.1
+          }
+        },
+        "energy": {
+          "ok": {
+            "energy_kwh": 1234.567,
+            "energy_wh": 1234567.0
+          }
+        },
+        "frequency": {
+          "ok": {
+            "frequency_hz": 50.01
+          }
+        },
+        "power": {
+          "err": "power_w stale: last update 20 s ago (ttl 12 s)"
+        },
+        "voltage": {
+          "ok": {
+            "voltage_v": 231.4
+          }
+        }
+      }
+    },
+    "M03": {
+      "singles": {
+        "current": {
+          "err": "current_a stale: restored, last update 90 s ago"
+        },
+        "energy": {
+          "err": "energy_wh stale: restored, last update 90 s ago"
+        },
+        "frequency": {
+          "err": "frequency_hz stale: restored, last update 90 s ago"
+        },
+        "power": {
+          "err": "power_w stale: restored, last update 90 s ago"
+        },
+        "voltage": {
+          "err": "voltage_v stale: restored, last update 90 s ago"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "err": "current_a stale: restored, last update 90 s ago"
+        },
+        "energy": {
+          "err": "energy_wh stale: restored, last update 90 s ago"
+        },
+        "frequency": {
+          "err": "frequency_hz stale: restored, last update 90 s ago"
+        },
+        "power": {
+          "err": "power_w stale: restored, last update 90 s ago"
+        },
+        "voltage": {
+          "err": "voltage_v stale: restored, last update 90 s ago"
+        }
+      }
+    },
+    "M04": {
+      "singles": {
+        "current": {
+          "ok": {
+            "current_a": 10.1
+          }
+        },
+        "energy": {
+          "err": "energy_wh stale: retained value, age unknown (ttl 30 s)"
+        },
+        "frequency": {
+          "err": "frequency_hz stale: retained value, age unknown (ttl 30 s)"
+        },
+        "power": {
+          "err": "power_w stale: retained value, age unknown (ttl 30 s)"
+        },
+        "voltage": {
+          "err": "voltage_v stale: retained value, age unknown (ttl 30 s)"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "ok": {
+            "current_a": 10.1
+          }
+        },
+        "energy": {
+          "err": "energy_wh stale: retained value, age unknown (ttl 30 s)"
+        },
+        "frequency": {
+          "err": "frequency_hz stale: retained value, age unknown (ttl 30 s)"
+        },
+        "power": {
+          "err": "power_w stale: retained value, age unknown (ttl 30 s)"
+        },
+        "voltage": {
+          "err": "voltage_v stale: retained value, age unknown (ttl 30 s)"
+        }
+      }
+    },
+    "M05": {
+      "singles": {
+        "current": {
+          "err": "no current_a yet (FastAPI 503)"
+        },
+        "energy": {
+          "err": "no energy_wh yet (FastAPI 503)"
+        },
+        "frequency": {
+          "err": "no frequency_hz yet (FastAPI 503)"
+        },
+        "power": {
+          "err": "no power_w yet (FastAPI 503)"
+        },
+        "voltage": {
+          "err": "no voltage_v yet (FastAPI 503)"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "err": "no current_a yet (FastAPI 503)"
+        },
+        "energy": {
+          "err": "no energy_wh yet (FastAPI 503)"
+        },
+        "frequency": {
+          "err": "no frequency_hz yet (FastAPI 503)"
+        },
+        "power": {
+          "err": "no power_w yet (FastAPI 503)"
+        },
+        "voltage": {
+          "err": "no voltage_v yet (FastAPI 503)"
+        }
+      }
+    },
+    "M06": {
+      "singles": {
+        "current": {
+          "err": "current_a stale: mqtt link down 40 s (grace 15 s)"
+        },
+        "energy": {
+          "err": "energy_wh stale: mqtt link down 40 s (grace 15 s)"
+        },
+        "frequency": {
+          "err": "no frequency_hz yet (FastAPI 503)"
+        },
+        "power": {
+          "err": "power_w stale: mqtt link down 40 s (grace 15 s)"
+        },
+        "voltage": {
+          "err": "voltage_v stale: mqtt link down 40 s (grace 15 s)"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "err": "current_a stale: mqtt link down 40 s"
+        },
+        "energy": {
+          "err": "energy_wh stale: mqtt link down 40 s"
+        },
+        "frequency": {
+          "err": "no frequency_hz yet (FastAPI 503)"
+        },
+        "power": {
+          "err": "power_w stale: mqtt link down 40 s"
+        },
+        "voltage": {
+          "err": "voltage_v stale: mqtt link down 40 s"
+        }
+      }
+    },
+    "M07": {
+      "singles": {
+        "current": {
+          "err": "current_a stale: mqtt link down 40 s (grace 15 s)"
+        },
+        "energy": {
+          "err": "energy_wh stale: mqtt link down 40 s (grace 15 s)"
+        },
+        "frequency": {
+          "err": "frequency_hz stale: mqtt link down 40 s (grace 15 s)"
+        },
+        "power": {
+          "err": "power_w stale: mqtt link down 40 s (grace 15 s)"
+        },
+        "voltage": {
+          "err": "voltage_v stale: mqtt link down 40 s (grace 15 s)"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "err": "current_a stale: mqtt link down 40 s"
+        },
+        "energy": {
+          "err": "energy_wh stale: mqtt link down 40 s"
+        },
+        "frequency": {
+          "err": "frequency_hz stale: mqtt link down 40 s"
+        },
+        "power": {
+          "err": "power_w stale: mqtt link down 40 s"
+        },
+        "voltage": {
+          "err": "voltage_v stale: mqtt link down 40 s"
+        }
+      }
+    },
+    "M08": {
+      "singles": {
+        "current": {
+          "ok": {
+            "current_a": 10.1
+          }
+        },
+        "energy": {
+          "err": "energy_wh stale: last update 45 s ago (ttl 30 s)"
+        },
+        "frequency": {
+          "ok": {
+            "frequency_hz": 50.01
+          }
+        },
+        "power": {
+          "ok": {
+            "power_w": 2410.5
+          }
+        },
+        "voltage": {
+          "err": "no voltage_v yet (FastAPI 503)"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "ok": {
+            "current_a": 10.1
+          }
+        },
+        "energy": {
+          "err": "energy_wh stale: last update 45 s ago (ttl 30 s)"
+        },
+        "frequency": {
+          "ok": {
+            "frequency_hz": 50.01
+          }
+        },
+        "power": {
+          "ok": {
+            "power_w": 2410.5
+          }
+        },
+        "voltage": {
+          "err": "no voltage_v yet (FastAPI 503)"
+        }
+      }
+    },
+    "M09": {
+      "singles": {
+        "current": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "energy": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "frequency": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "power": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "voltage": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "energy": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "frequency": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "power": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "voltage": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        }
+      }
+    },
+    "M10": {
+      "singles": {
+        "current": {
+          "err": "mystique current HTTP 500"
+        },
+        "energy": {
+          "err": "mystique energy HTTP 500"
+        },
+        "frequency": {
+          "err": "mystique frequency HTTP 500"
+        },
+        "power": {
+          "err": "power HTTP 500"
+        },
+        "voltage": {
+          "err": "mystique voltage HTTP 500"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "err": "mystique current HTTP 500"
+        },
+        "energy": {
+          "err": "mystique energy HTTP 500"
+        },
+        "frequency": {
+          "err": "mystique frequency HTTP 500"
+        },
+        "power": {
+          "err": "power HTTP 500"
+        },
+        "voltage": {
+          "err": "mystique voltage HTTP 500"
+        }
+      }
+    },
+    "M11": {
+      "singles": {
+        "current": {
+          "err": "mystique current HTTP 404"
+        },
+        "energy": {
+          "err": "mystique energy HTTP 404"
+        },
+        "frequency": {
+          "err": "mystique frequency HTTP 404"
+        },
+        "power": {
+          "err": "power HTTP 404"
+        },
+        "voltage": {
+          "err": "mystique voltage HTTP 404"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "err": "mystique current HTTP 404"
+        },
+        "energy": {
+          "err": "mystique energy HTTP 404"
+        },
+        "frequency": {
+          "err": "mystique frequency HTTP 404"
+        },
+        "power": {
+          "err": "power HTTP 404"
+        },
+        "voltage": {
+          "err": "mystique voltage HTTP 404"
+        }
+      }
+    },
+    "M13": {
+      "singles": {
+        "current": {
+          "err": "mystique current JSON: error decoding response body"
+        },
+        "energy": {
+          "err": "mystique energy JSON: error decoding response body"
+        },
+        "frequency": {
+          "err": "mystique frequency JSON: error decoding response body"
+        },
+        "power": {
+          "err": "power JSON: error decoding response body"
+        },
+        "voltage": {
+          "err": "mystique voltage JSON: error decoding response body"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "err": "mystique current JSON: error decoding response body"
+        },
+        "energy": {
+          "err": "mystique energy JSON: error decoding response body"
+        },
+        "frequency": {
+          "err": "mystique frequency JSON: error decoding response body"
+        },
+        "power": {
+          "err": "power JSON: error decoding response body"
+        },
+        "voltage": {
+          "err": "mystique voltage JSON: error decoding response body"
+        }
+      }
+    },
+    "M14": {
+      "singles": {
+        "current": {
+          "err": "current_a stale (HTTP 504)"
+        },
+        "energy": {
+          "err": "energy_wh stale (HTTP 504)"
+        },
+        "frequency": {
+          "err": "frequency_hz stale (HTTP 504)"
+        },
+        "power": {
+          "err": "power_w stale (HTTP 504)"
+        },
+        "voltage": {
+          "err": "voltage_v stale (HTTP 504)"
+        }
+      },
+      "snapshot": {
+        "current": {
+          "err": "current_a stale (HTTP 504)"
+        },
+        "energy": {
+          "err": "energy_wh stale (HTTP 504)"
+        },
+        "frequency": {
+          "err": "frequency_hz stale (HTTP 504)"
+        },
+        "power": {
+          "err": "power_w stale (HTTP 504)"
+        },
+        "voltage": {
+          "err": "voltage_v stale (HTTP 504)"
+        }
+      }
+    }
+  }
+}

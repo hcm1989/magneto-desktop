@@ -31,7 +31,7 @@ const conf = read("src-tauri/tauri.conf.json");
 const main = read("src/main.js");
 const lib = read("src/bus.js");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.12</title>") && conf.includes('"title": "Magneto — v1.12"'), "titles v1.12");
+assert(html.includes("<title>Magneto — v1.14</title>") && conf.includes('"title": "Magneto — v1.14"'), "titles v1.14");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/bus.js exists");
 assert(/<script src="bus\.js"><\/script>\s*<script src="main\.js">/.test(html), "bus.js loaded before main.js");

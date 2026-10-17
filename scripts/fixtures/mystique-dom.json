@@ -1,0 +1,867 @@
+{
+ "_source": "magneto-desktop 567a95a GEN=1 (five single invokes)",
+ "doms": {
+  "M01": {
+   "cards": {
+    "power": [
+     "watts",
+     "",
+     [
+      "<span>2410.5</span><span class=\"unit\">W</span>"
+     ],
+     [
+      [
+       "unit",
+       "≈ €0.395/h",
+       "energy only, 0.1638 €/kWh, no VAT/fixed"
+      ]
+     ]
+    ],
+    "voltage": [
+     "watts",
+     "",
+     [
+      "<span>231.40</span><span class=\"unit\">V</span>"
+     ],
+     []
+    ],
+    "current": [
+     "watts",
+     "",
+     [
+      "<span>10.100</span><span class=\"unit\">A</span>"
+     ],
+     []
+    ],
+    "frequency": [
+     "watts",
+     "",
+     [
+      "<span>50.01</span><span class=\"unit\">Hz</span>"
+     ],
+     []
+    ],
+    "energy": [
+     "watts",
+     "",
+     [
+      "<span>1234.567</span><span class=\"unit\">kWh</span>"
+     ],
+     []
+    ]
+   },
+   "strip": [
+    "fresh",
+    "#6ee7a8",
+    "fresh"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M02": {
+   "cards": {
+    "power": [
+     "stale",
+     "power_w stale: last update 20 s ago (ttl 12 s)",
+     [],
+     []
+    ],
+    "voltage": [
+     "watts",
+     "",
+     [
+      "<span>231.40</span><span class=\"unit\">V</span>"
+     ],
+     []
+    ],
+    "current": [
+     "watts",
+     "",
+     [
+      "<span>10.100</span><span class=\"unit\">A</span>"
+     ],
+     []
+    ],
+    "frequency": [
+     "watts",
+     "",
+     [
+      "<span>50.01</span><span class=\"unit\">Hz</span>"
+     ],
+     []
+    ],
+    "energy": [
+     "watts",
+     "",
+     [
+      "<span>1234.567</span><span class=\"unit\">kWh</span>"
+     ],
+     []
+    ]
+   },
+   "strip": [
+    "stale",
+    "#f0d78c",
+    "power_w stale: last update 20 s ago (ttl 12 s)"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique stale",
+      "#f0d78c"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M03": {
+   "cards": {
+    "power": [
+     "stale",
+     "power_w stale: restored, last update 90 s ago",
+     [],
+     []
+    ],
+    "voltage": [
+     "stale",
+     "voltage_v stale: restored, last update 90 s ago",
+     [],
+     []
+    ],
+    "current": [
+     "stale",
+     "current_a stale: restored, last update 90 s ago",
+     [],
+     []
+    ],
+    "frequency": [
+     "stale",
+     "frequency_hz stale: restored, last update 90 s ago",
+     [],
+     []
+    ],
+    "energy": [
+     "stale",
+     "energy_wh stale: restored, last update 90 s ago",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "stale",
+    "#f0d78c",
+    "power_w stale: restored, last update 90 s ago"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique stale",
+      "#f0d78c"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M04": {
+   "cards": {
+    "power": [
+     "stale",
+     "power_w stale: retained value, age unknown (ttl 30 s)",
+     [],
+     []
+    ],
+    "voltage": [
+     "stale",
+     "voltage_v stale: retained value, age unknown (ttl 30 s)",
+     [],
+     []
+    ],
+    "current": [
+     "watts",
+     "",
+     [
+      "<span>10.100</span><span class=\"unit\">A</span>"
+     ],
+     []
+    ],
+    "frequency": [
+     "stale",
+     "frequency_hz stale: retained value, age unknown (ttl 30 s)",
+     [],
+     []
+    ],
+    "energy": [
+     "stale",
+     "energy_wh stale: retained value, age unknown (ttl 30 s)",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "stale",
+    "#f0d78c",
+    "power_w stale: retained value, age unknown (ttl 30 s)"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique stale",
+      "#f0d78c"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M05": {
+   "cards": {
+    "power": [
+     "waiting",
+     "no power_w yet (FastAPI 503)",
+     [],
+     []
+    ],
+    "voltage": [
+     "waiting",
+     "no voltage_v yet (FastAPI 503)",
+     [],
+     []
+    ],
+    "current": [
+     "waiting",
+     "no current_a yet (FastAPI 503)",
+     [],
+     []
+    ],
+    "frequency": [
+     "waiting",
+     "no frequency_hz yet (FastAPI 503)",
+     [],
+     []
+    ],
+    "energy": [
+     "waiting",
+     "no energy_wh yet (FastAPI 503)",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "waiting",
+    "#6b7280",
+    "waiting"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique waiting",
+      "#6b7280"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M06": {
+   "cards": {
+    "power": [
+     "stale",
+     "power_w stale: mqtt link down 40 s (grace 15 s)",
+     [],
+     []
+    ],
+    "voltage": [
+     "stale",
+     "voltage_v stale: mqtt link down 40 s (grace 15 s)",
+     [],
+     []
+    ],
+    "current": [
+     "stale",
+     "current_a stale: mqtt link down 40 s (grace 15 s)",
+     [],
+     []
+    ],
+    "frequency": [
+     "waiting",
+     "no frequency_hz yet (FastAPI 503)",
+     [],
+     []
+    ],
+    "energy": [
+     "stale",
+     "energy_wh stale: mqtt link down 40 s (grace 15 s)",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "stale",
+    "#f0d78c",
+    "power_w stale: mqtt link down 40 s (grace 15 s)"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique stale",
+      "#f0d78c"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M07": {
+   "cards": {
+    "power": [
+     "stale",
+     "power_w stale: mqtt link down 40 s (grace 15 s)",
+     [],
+     []
+    ],
+    "voltage": [
+     "stale",
+     "voltage_v stale: mqtt link down 40 s (grace 15 s)",
+     [],
+     []
+    ],
+    "current": [
+     "stale",
+     "current_a stale: mqtt link down 40 s (grace 15 s)",
+     [],
+     []
+    ],
+    "frequency": [
+     "stale",
+     "frequency_hz stale: mqtt link down 40 s (grace 15 s)",
+     [],
+     []
+    ],
+    "energy": [
+     "stale",
+     "energy_wh stale: mqtt link down 40 s (grace 15 s)",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "stale",
+    "#f0d78c",
+    "power_w stale: mqtt link down 40 s (grace 15 s)"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique stale",
+      "#f0d78c"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M08": {
+   "cards": {
+    "power": [
+     "watts",
+     "",
+     [
+      "<span>2410.5</span><span class=\"unit\">W</span>"
+     ],
+     [
+      [
+       "unit",
+       "≈ €0.395/h",
+       "energy only, 0.1638 €/kWh, no VAT/fixed"
+      ]
+     ]
+    ],
+    "voltage": [
+     "waiting",
+     "no voltage_v yet (FastAPI 503)",
+     [],
+     []
+    ],
+    "current": [
+     "watts",
+     "",
+     [
+      "<span>10.100</span><span class=\"unit\">A</span>"
+     ],
+     []
+    ],
+    "frequency": [
+     "watts",
+     "",
+     [
+      "<span>50.01</span><span class=\"unit\">Hz</span>"
+     ],
+     []
+    ],
+    "energy": [
+     "stale",
+     "energy_wh stale: last update 45 s ago (ttl 30 s)",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "fresh",
+    "#6ee7a8",
+    "fresh"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M09": {
+   "cards": {
+    "power": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)",
+     [],
+     []
+    ],
+    "voltage": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)",
+     [],
+     []
+    ],
+    "current": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)",
+     [],
+     []
+    ],
+    "frequency": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)",
+     [],
+     []
+    ],
+    "energy": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "err",
+    "#f0a8a8",
+    "unauthorized (check MAGNETO_API_TOKEN)"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M10": {
+   "cards": {
+    "power": [
+     "err",
+     "power HTTP 500",
+     [],
+     []
+    ],
+    "voltage": [
+     "err",
+     "mystique voltage HTTP 500",
+     [],
+     []
+    ],
+    "current": [
+     "err",
+     "mystique current HTTP 500",
+     [],
+     []
+    ],
+    "frequency": [
+     "err",
+     "mystique frequency HTTP 500",
+     [],
+     []
+    ],
+    "energy": [
+     "err",
+     "mystique energy HTTP 500",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "err",
+    "#f0a8a8",
+    "power HTTP 500"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M11": {
+   "cards": {
+    "power": [
+     "err",
+     "power HTTP 404",
+     [],
+     []
+    ],
+    "voltage": [
+     "err",
+     "mystique voltage HTTP 404",
+     [],
+     []
+    ],
+    "current": [
+     "err",
+     "mystique current HTTP 404",
+     [],
+     []
+    ],
+    "frequency": [
+     "err",
+     "mystique frequency HTTP 404",
+     [],
+     []
+    ],
+    "energy": [
+     "err",
+     "mystique energy HTTP 404",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "err",
+    "#f0a8a8",
+    "power HTTP 404"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M13": {
+   "cards": {
+    "power": [
+     "err",
+     "power JSON: error decoding response body",
+     [],
+     []
+    ],
+    "voltage": [
+     "err",
+     "mystique voltage JSON: error decoding response body",
+     [],
+     []
+    ],
+    "current": [
+     "err",
+     "mystique current JSON: error decoding response body",
+     [],
+     []
+    ],
+    "frequency": [
+     "err",
+     "mystique frequency JSON: error decoding response body",
+     [],
+     []
+    ],
+    "energy": [
+     "err",
+     "mystique energy JSON: error decoding response body",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "err",
+    "#f0a8a8",
+    "power JSON: error decoding response body"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "M14": {
+   "cards": {
+    "power": [
+     "stale",
+     "power_w stale (HTTP 504)",
+     [],
+     []
+    ],
+    "voltage": [
+     "stale",
+     "voltage_v stale (HTTP 504)",
+     [],
+     []
+    ],
+    "current": [
+     "stale",
+     "current_a stale (HTTP 504)",
+     [],
+     []
+    ],
+    "frequency": [
+     "stale",
+     "frequency_hz stale (HTTP 504)",
+     [],
+     []
+    ],
+    "energy": [
+     "stale",
+     "energy_wh stale (HTTP 504)",
+     [],
+     []
+    ]
+   },
+   "strip": [
+    "stale",
+    "#f0d78c",
+    "power_w stale (HTTP 504)"
+   ],
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique stale",
+      "#f0d78c"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  }
+ }
+}
