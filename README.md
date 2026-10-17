@@ -1025,3 +1025,12 @@ The `fetch_sentinel_inputs` command now makes one request per 5 s tick, `GET /te
 - **404** (the API is older than 0.102.0) → falls back to the v0.93 12-call path, kept verbatim as `fetch_sentinel_inputs_fanout`. The 404 is remembered for 60 s (same idea as v1.01's `notfound` precedent).
 - **Any other status** (5xx, proxy 504) → looks exactly as if all 12 calls had returned that status.
 - `main.js` and `src/inputs.js` are unchanged; the line is written with `textContent` only. Not tied to the 12 s tick. Checked by `cargo test --locked inputs_batch` (5 tests, including an end-to-end test against a local fake API with goldens recorded on main bd6bc88) and `scripts/check-inputs-batch.mjs`.
+
+## v1.08 — inputs line: no 12-call fallback
+
+The v1.07 compatibility path is gone. `fetch_sentinel_inputs` always makes exactly one `GET /telemetry/sabretooth/sentinel/inputs` per 5 s tick. `fetch_sentinel_inputs_fanout`, the 60 s 404 memo and `InputsBatch::Fallback` are removed. Helder's v1.06 Pi proof showed the Pi serving magneto-api 0.102.0.
+
+- **404** → plain "inputs unavailable", the same as 401, a network error or bad JSON.
+- Every other state renders exactly as on main b14d9b0.
+- I07 and P504 are fake-only states, kept as golden checks.
+- Checked by `cargo test --locked inputs_batch` (5 tests; `inputs_parse` stays at 4) and `scripts/check-inputs-batch.mjs`.

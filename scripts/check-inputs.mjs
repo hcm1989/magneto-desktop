@@ -30,7 +30,7 @@ const main = read("src/main.js");
 const lib = read("src/inputs.js");
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.07</title>") && conf.includes('"title": "Magneto — v1.07"'), "titles v1.07");
+assert(html.includes("<title>Magneto — v1.08</title>") && conf.includes('"title": "Magneto — v1.08"'), "titles v1.08");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/inputs.js exists");
 assert(/<script src="inputs\.js"><\/script>\s*(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "inputs.js loaded before main.js");
@@ -38,7 +38,7 @@ assert(/aria-label="Sentinel" open>\s*<summary>[\s\S]*?<\/summary>\s*(?:<!--[\s\
 assert(/async fn fetch_sentinel_inputs\(\)/.test(rs) && /fetch_offline_status,\s*fetch_sentinel_inputs,/.test(rs), "Tauri command fetch_sentinel_inputs registered");
 const rsi = rs.slice(rs.indexOf("const INPUT_LEAVES"), rs.indexOf("async fn fetch_mystique_ingest"));
 assert(/const INPUT_LEAVES: \[&str; 11\] = \["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "manual", "auto"\];/.test(rsi), "exactly k1..k9 + manual + auto");
-assert(rsi.includes('"/telemetry/sabretooth/status"') && rsi.includes('format!("/telemetry/sabretooth/sentinel/{n}")'), "existing routes only");
+assert(rsi.includes('const INPUTS_BATCH_PATH: &str = "/telemetry/sabretooth/sentinel/inputs";') && rsi.includes("get_input(INPUTS_BATCH_PATH.to_string())") && !rsi.includes('format!("/telemetry/sabretooth/sentinel/{n}")'), "v1.08: batch route only (no 12-call fan-out)");
 assert(/\.as_str\(\)\)\s*\.filter\(\|s\| \*s == "ON" \|\| \*s == "OFF"\)/.test(rsi), "Rust parses exact ON/OFF strings");
 assert(!/relay\/|\/set|\.post\(|\.put\(|\.patch\(|\.delete\(|ENABLE_RELAYS/.test(rsi.replace(/^\s*\/\/.*$/gm, "")), "Rust: GET only, no relay, no /set, no writes");
 assert(/if code == 504 \{\s*link_down\.push\(n\.to_string\(\)\);/.test(rsi), "504 → link_down (last known kept)");

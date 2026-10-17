@@ -93,8 +93,8 @@ assert(/tooltipFor\(bars\[m\], frame\.length !== 24\)/.test(read("src/hours.js")
 
 // titles / package / no timers
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.07</title>") && html.includes("<h1>Magneto — v1.07</h1>") && html.includes("web v1.07 · desktop v1.07"), "html titles v1.07");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.07"'), "tauri title v1.07");
+assert(html.includes("<title>Magneto — v1.08</title>") && html.includes("<h1>Magneto — v1.08</h1>") && html.includes("web v1.08 · desktop v1.08"), "html titles v1.08");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.08"'), "tauri title v1.08");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "package unchanged");
 assert(!/setTimeout|setInterval/.test(strip(read("src/hours.js"))), "no timers in hours.js");
 
