@@ -635,6 +635,14 @@ async function load() {
     if (!r || "err" in r) throw r ? r.err : `invalid ${k} payload`;
     return r.ok;
   });
+  // v1.20: ONE energy snapshot invoke per render (GET /telemetry/mystique/energy/snapshot?days=1) feeds Energy today and
+  // the hours strip (same Ok / Err as the kept single commands; no timer, no extra listener). 8 invokes per render instead of 9.
+  const esnap = invoke("fetch_mystique_energy_snapshot");
+  const epick = (k) => esnap.then((s) => {
+    const r = s && s[k];
+    if (!r || "err" in r) throw r ? r.err : `invalid ${k} payload`;
+    return r.ok;
+  });
   const healthEl = document.getElementById("health");
   const powerEl = document.getElementById("power");
   const statusEl = document.getElementById("status");
@@ -913,7 +921,7 @@ async function load() {
 
   tasks.push((async () => {
   try {
-    const v = await invoke("fetch_mystique_energy_today");
+    const v = await epick("today");
     energyTodayEl.className = "watts";
     energyTodayEl.replaceChildren();
     // v0.95: each value is a nowrap token; a plain space text node between tokens is the only wrap point
@@ -949,7 +957,7 @@ async function load() {
   // v0.81 hours strip — never breaks Energy today card
   const hoursHost = document.getElementById("energy-hours");
   try {
-    const h = await invoke("fetch_mystique_energy_hours");
+    const h = await epick("hours");
     if (window.HoursBars && hoursHost) {
       window.HoursBars.renderStrip(hoursHost, window.HoursBars.buildBarModel(h));
     }

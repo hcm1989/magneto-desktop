@@ -441,6 +441,11 @@ async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
         .json()
         .await
         .map_err(|e| net_err("mystique energy today", "JSON", e))?;
+    parse_energy_today_body(&body)
+}
+
+/// Parse /energy/today JSON body (v1.20: shared with fetch_mystique_energy_snapshot's parts.today).
+pub fn parse_energy_today_body(body: &serde_json::Value) -> Result<EnergyTodayOk, String> {
     let tz = body
         .get("tz")
         .and_then(|v| v.as_str())
@@ -1508,6 +1513,107 @@ fn net_text(label: &str, stage: &str, timeout: bool, connect: bool, msg: &str) -
     }
 }
 
+// v1.20: Energy today card + hours strip from ONE GET /telemetry/mystique/energy/snapshot?days=1 (magneto-api 0.105.0).
+// days=1 (Benje): the days part is unused in the render; the days strip keeps its own fetch_mystique_energy_days (300 s).
+// Pure mapper onto exactly the Ok / Err the kept (uncalled) fetch_mystique_energy_today / _hours give (frozen in
+// scripts/fixtures/energy-singles.json). Accepted: V1 link-down text without "(grace G s)"; V2 a transport error names the
+// snapshot URL. No fallback to the single routes (also on 404).
+const ENERGY_SNAPSHOT_PATH: &str = "/telemetry/mystique/energy/snapshot?days=1";
+/// (part, single-command label, builder-None default detail, invalid-payload text)
+const ENERGY_PARTS: [(&str, &str, &str, &str); 2] = [
+    ("today", "mystique energy today", "no energy today yet", "invalid mystique energy today payload"),
+    ("hours", "mystique energy hours", "no energy hours yet", "invalid mystique energy hours payload"),
+];
+
+fn energy_fail(text: impl Fn(&str) -> String) -> serde_json::Value {
+    let mut m = serde_json::Map::new();
+    for (part, label, _, _) in ENERGY_PARTS {
+        m.insert(part.into(), snap_err(text(label)));
+    }
+    serde_json::Value::Object(m)
+}
+
+fn energy_ok<T: Serialize>(r: Result<T, String>) -> serde_json::Value {
+    match r {
+        Ok(v) => serde_json::json!({ "ok": v }),
+        Err(e) => snap_err(e),
+    }
+}
+
+/// Pure mapper: HTTP code + parsed body (None if not JSON) → {"today": {ok|err}, "hours": {ok|err}}.
+fn energy_texts(code: u16, body: Option<&serde_json::Value>) -> serde_json::Value {
+    let detail = body.and_then(|b| b.get("detail")).and_then(|v| v.as_str());
+    if !(200..300).contains(&code) {
+        let mut m = serde_json::Map::new();
+        for (part, label, dflt, _) in ENERGY_PARTS {
+            let t = match code {
+                503 => format!("{} (FastAPI 503)", detail.unwrap_or(dflt)),
+                401 => "unauthorized (check MAGNETO_API_TOKEN)".to_string(),
+                504 => mystique_stale("energy_wh", detail),
+                _ => format!("{label} HTTP {code}"),
+            };
+            m.insert(part.into(), snap_err(t));
+        }
+        return serde_json::Value::Object(m);
+    }
+    let b = body.cloned().unwrap_or(serde_json::Value::Null);
+    let parts = b.get("parts").and_then(|v| v.as_object());
+    let un = b.get("unavailable").and_then(|v| v.as_object());
+    let stale = b.get("stale").and_then(|v| v.as_object());
+    let ld: Vec<&str> = b.get("link_down").and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+    let down = b.get("mqtt_down_for_s").and_then(|v| v.as_f64()).filter(|x| x.is_finite());
+    let mut m = serde_json::Map::new();
+    for (part, _, dflt, invalid) in ENERGY_PARTS {
+        let pv = parts.and_then(|p| p.get(part)).filter(|v| v.is_object());
+        let r = if let Some(v) = pv {
+            if part == "today" { energy_ok(parse_energy_today_body(v)) } else { energy_ok(parse_energy_hours_body(v)) }
+        } else if ld.contains(&part) {
+            snap_err(match down {
+                Some(n) => format!("energy_wh stale: mqtt link down {} s", n.round() as i64),
+                None => "energy_wh stale (HTTP 504)".to_string(),
+            })
+        } else if stale.map(|s| s.contains_key(part)).unwrap_or(false) {
+            snap_err(mystique_stale("energy_wh", stale.and_then(|s| s.get(part)).and_then(|v| v.as_str())))
+        } else if un.map(|s| s.contains_key(part)).unwrap_or(false) {
+            snap_err(format!("{} (FastAPI 503)", un.and_then(|s| s.get(part)).and_then(|v| v.as_str()).unwrap_or(dflt)))
+        } else {
+            snap_err(invalid.to_string())
+        };
+        m.insert(part.into(), r);
+    }
+    serde_json::Value::Object(m)
+}
+
+#[tauri::command]
+async fn fetch_mystique_energy_snapshot() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}{ENERGY_SNAPSHOT_PATH}", base_url());
+    let client = http()?;
+    let res = match client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => {
+            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
+            return Ok(energy_fail(|label| net_text(label, "fetch failed", to, co, &msg)));
+        }
+    };
+    let code = res.status().as_u16();
+    match res.json::<serde_json::Value>().await {
+        Ok(b) => Ok(energy_texts(code, Some(&b))),
+        Err(_) if !(200..300).contains(&code) => Ok(energy_texts(code, None)),
+        Err(e) => {
+            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
+            Ok(energy_fail(|label| net_text(label, "JSON", to, co, &msg)))
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -1521,6 +1627,7 @@ pub fn run() {
             fetch_apocalypse_status,
             fetch_mystique_energy_today,
             fetch_mystique_energy_hours,
+            fetch_mystique_energy_snapshot,
             fetch_mystique_energy_days,
             fetch_mystique_ingest,
             fetch_mystique_power_peak,
@@ -2767,7 +2874,29 @@ mod energy_snap_e2e_tests {
             std::env::set_var("MAGNETO_API_BASE_URL", if net { "http://127.0.0.1:1".to_string() } else { url.clone() });
             // the kept single commands (uncalled by main.js since v1.20)
             let singles = serde_json::json!({ "today": res(fetch_mystique_energy_today().await), "hours": res(fetch_mystique_energy_hours().await) });
-            //SNAPSHOT_HOOK
+            log.lock().unwrap().clear();
+            let got = match fetch_mystique_energy_snapshot().await { Ok(v) => v, Err(e) => { fails.push(format!("{id} Err {e}")); continue } };
+            let calls = log.lock().unwrap().clone();
+            let n_want = if net { 0 } else { 1 };
+            if calls.len() != n_want || (n_want == 1 && calls[0] != ENERGY_SNAPSHOT_PATH) {
+                fails.push(format!("{id} requests {calls:?} want {n_want} × {ENERGY_SNAPSHOT_PATH}"));
+            }
+            for (k, label, _, _) in ENERGY_PARTS {
+                let g = got[k].to_string();
+                if net {
+                    // V2 pinned directly: "<label> fetch failed: …(http://127.0.0.1:1/telemetry/mystique/energy/snapshot?days=1)…"
+                    let head = format!("{{\"err\":\"{label} fetch failed: ");
+                    let u = format!("(http://127.0.0.1:1{ENERGY_SNAPSHOT_PATH})");
+                    if !g.starts_with(&head) || !g.contains(&u) { fails.push(format!("{id} {k}: V2 got {g} want {head}…{u}")); }
+                } else {
+                    let w = singles[k].to_string();
+                    let frozen = fx["cases"][id]["singles"][k].to_string();
+                    let want = frozen.replace(" (grace 15 s)", "");
+                    if g != want { fails.push(format!("{id} {k}: snapshot {g} want frozen single {want}")); }
+                    if w != frozen { fails.push(format!("{id} {k}: kept single {w} != frozen {frozen}")); }
+                    if id == "E06" && !frozen.contains(" (grace 15 s)") { fails.push(format!("{id} {k}: state not link-down: {frozen}")); }
+                }
+            }
             if !net { live.insert(id.into(), serde_json::json!({ "singles": singles })); }
         }
         let doc = serde_json::json!({ "_source": "magneto-desktop be2ad7b real fetch_mystique_energy_today + fetch_mystique_energy_hours (cargo energy_snap_e2e, ENERGY_GEN=1, v1.20)", "cases": live });
@@ -2776,6 +2905,62 @@ mod energy_snap_e2e_tests {
         } else if fx != doc {
             fails.push("scripts/fixtures/energy-singles.json != the kept single commands' live results".into());
         }
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        let r = fetch_mystique_energy_snapshot().await;
+        if r.as_ref().err().map(String::as_str) != Some("MAGNETO_API_TOKEN is not set") { fails.push(format!("missing token: {r:?}")); }
+        std::env::set_var("MAGNETO_API_TOKEN", "check-dummy-token");
         assert!(fails.is_empty(), "energy snapshot e2e: {} failed:\n{}", fails.len(), fails.join("\n"));
     }
 }
+
+#[cfg(test)]
+mod energy_snap_unit_tests {
+    use super::energy_texts;
+    use serde_json::json;
+
+    fn today() -> serde_json::Value {
+        json!({"tz": "Europe/Lisbon", "day_start": "2026-10-17T00:00:00+01:00", "today_kwh": 9.84, "partial": false, "since": null,
+            "yesterday_kwh": null, "yesterday_partial": null, "as_of": "2026-10-17T15:00:00+01:00"})
+    }
+    fn body(x: serde_json::Value) -> serde_json::Value {
+        let mut b = json!({"parts": {"today": null, "hours": null, "days": null}, "unavailable": {}, "stale": {}, "link_down": [], "mqtt_down_for_s": null, "days": 1});
+        for (k, v) in x.as_object().unwrap() { b[k] = v.clone(); }
+        b
+    }
+    fn err(v: &serde_json::Value, k: &str) -> String { v[k]["err"].as_str().unwrap_or("<ok>").to_string() }
+
+    #[test]
+    fn energy_snap_unit_null_parts() {
+        let r = energy_texts(200, Some(&body(json!({"unavailable": {"today": "no energy today yet", "hours": 7}}))));
+        assert_eq!(err(&r, "today"), "no energy today yet (FastAPI 503)");
+        assert_eq!(err(&r, "hours"), "no energy hours yet (FastAPI 503)");
+        let r = energy_texts(200, Some(&body(json!({"link_down": ["today", "hours"], "mqtt_down_for_s": 40.4, "stale": {"today": "energy_wh stale: a"}}))));
+        assert_eq!(err(&r, "today"), "energy_wh stale: mqtt link down 40 s");
+        let r = energy_texts(200, Some(&body(json!({"link_down": ["today"]}))));
+        assert_eq!(err(&r, "today"), "energy_wh stale (HTTP 504)");
+        let r = energy_texts(200, Some(&body(json!({"stale": {"today": format!("energy_wh stale: {}", "x".repeat(143)), "hours": format!("energy_wh stale: {}", "x".repeat(144))}}))));
+        assert_eq!(err(&r, "today").chars().count(), 160);
+        assert_eq!(err(&r, "hours"), "energy_wh stale (HTTP 504)");
+        let r = energy_texts(200, Some(&body(json!({"stale": {"today": "power_w stale: x"}}))));
+        assert_eq!(err(&r, "today"), "energy_wh stale (HTTP 504)");
+        let r = energy_texts(200, Some(&body(json!({}))));
+        assert_eq!(err(&r, "today"), "invalid mystique energy today payload");
+        assert_eq!(err(&r, "hours"), "invalid mystique energy hours payload");
+    }
+
+    #[test]
+    fn energy_snap_unit_parts_and_codes() {
+        let r = energy_texts(200, Some(&body(json!({"parts": {"today": today(), "hours": {"tz": "x"}}}))));
+        assert_eq!(r["today"]["ok"]["today_kwh"], json!(9.84));
+        assert_eq!(err(&r, "hours"), "invalid mystique energy hours payload");
+        let mut bad = today(); bad["partial"] = json!("no");
+        assert_eq!(err(&energy_texts(200, Some(&body(json!({"parts": {"today": bad}})))), "today"), "invalid mystique energy today payload");
+        for (c, t, h) in [(401, "unauthorized (check MAGNETO_API_TOKEN)", "unauthorized (check MAGNETO_API_TOKEN)"), (404, "mystique energy today HTTP 404", "mystique energy hours HTTP 404"),
+            (500, "mystique energy today HTTP 500", "mystique energy hours HTTP 500"), (504, "energy_wh stale (HTTP 504)", "energy_wh stale (HTTP 504)"), (503, "no energy today yet (FastAPI 503)", "no energy hours yet (FastAPI 503)")] {
+            let r = energy_texts(c, None);
+            assert_eq!((err(&r, "today").as_str(), err(&r, "hours").as_str()), (t, h), "code {c}");
+        }
+        assert_eq!(err(&energy_texts(503, Some(&json!({"detail": "Service Unavailable"}))), "hours"), "Service Unavailable (FastAPI 503)");
+    }
+}
+

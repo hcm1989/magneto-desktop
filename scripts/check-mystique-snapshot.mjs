@@ -129,7 +129,7 @@ if (h1) {
 const js = read("src/main.js");
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 const load = strip(js.slice(js.indexOf("async function load() {"), js.indexOf("\n}\n", js.indexOf("async function load() {"))));
-eq((load.match(/invoke\("/g) || []).length, 9, "G2 9 invokes in load()");
+eq((load.match(/invoke\("/g) || []).length, 8, "G2 8 invokes in load() (v1.20: energy snapshot)");
 eq((load.match(/invoke\("fetch_mystique_snapshot"\)/g) || []).length, 1, "G2 one Mystique snapshot invoke in load()");
 eq((load.match(/mpick\("/g) || []).length, 5, "G2 five cards read the shared Mystique snapshot");
 eq(KEYS.filter((k) => load.includes(`"${CMD(k)}"`)).length, 0, "G2 load() names none of the five single commands");
@@ -157,7 +157,7 @@ eq(sha(read("scripts/fixtures/mystique-dom.json")), "e87423e3236605f23fe2b64a40f
 eq(sha(read("scripts/fixtures/mystique-results.json")), "19e5d91aa1c9d02175fd371d9132e5ea62fe68ff2ad38a2f51427f887089da94", "G3 mystique-results.json pinned (cargo mystique_snap_e2e)");
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.15</title>") && html.includes("<h1>Magneto — v1.15</h1>") && html.includes("web v1.15 · desktop v1.15") && conf.includes('"title": "Magneto — v1.15"'), "G3 titles v1.15");
+assert(html.includes("<title>Magneto — v1.20</title>") && html.includes("<h1>Magneto — v1.20</h1>") && html.includes("web v1.20 · desktop v1.20") && conf.includes('"title": "Magneto — v1.20"'), "G3 titles v1.20");
 eq(JSON.parse(read("package.json") || "{}").version, "0.15.0", "G3 package 0.15.0");
 assert(/^version = "0\.15\.0"$/m.test(read("src-tauri/Cargo.toml")) && JSON.parse(conf || "{}").version === "0.15.0", "G3 Cargo + tauri.conf 0.15.0");
 
