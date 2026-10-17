@@ -73,6 +73,14 @@ const TOTAL_TIMEOUT: Duration = Duration::from_secs(5);
 // Below uvicorn's default 5 s keep-alive, so a pooled connection is never reused after the server closed it.
 const POOL_IDLE_TIMEOUT: Duration = Duration::from_secs(4);
 
+/// v1.18 (tests only): the e2e tests point the process-wide MAGNETO_API_BASE_URL / MAGNETO_API_TOKEN at
+/// their own fake server, so they must not overlap. Each env-touching test holds this for its whole run.
+#[cfg(test)]
+pub(crate) fn env_lock() -> std::sync::MutexGuard<'static, ()> {
+    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner()) // poison-safe: a failed test must not fail the others
+}
+
 static CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
 
 fn http() -> Result<&'static reqwest::Client, String> {
@@ -2120,6 +2128,7 @@ mod inputs_batch_e2e_tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn inputs_batch_e2e_goldens_and_request_counts() {
+        let _env = crate::env_lock();
         let sc = Arc::new(Mutex::new(Sc::default()));
         let log = Arc::new(Mutex::new(Vec::new()));
         let url = serve(sc.clone(), log.clone());
@@ -2341,6 +2350,7 @@ mod snapshot_e2e_tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn snapshot_e2e_equals_frozen_singles_with_one_request() {
+        let _env = crate::env_lock();
         let sc = Arc::new(Mutex::new(Sc::default()));
         let log = Arc::new(Mutex::new(Vec::new()));
         let url = serve(sc.clone(), log.clone());
@@ -2565,6 +2575,7 @@ mod mystique_snap_e2e_tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn mystique_snap_e2e_equals_singles_with_one_request() {
+        let _env = crate::env_lock();
         let sc = Arc::new(Mutex::new(Sc::default()));
         let log = Arc::new(Mutex::new(Vec::new()));
         let url = serve(sc.clone(), log.clone());

@@ -140,3 +140,9 @@ jobs:
           out=$(cargo test --locked offline_status_parse 2>&1)
           echo "$out"
           echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in offline_status_parse"; exit 1; }
+      - name: cargo test --locked (unfiltered, parallel, v1.18)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 41 passed; 0 failed' || { echo "FAIL: expected 41 passed; 0 failed in the unfiltered run"; exit 1; }
