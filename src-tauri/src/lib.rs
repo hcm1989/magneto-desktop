@@ -2624,3 +2624,11 @@ mod mystique_snap_e2e_tests {
         assert!(fails.is_empty(), "mystique snapshot e2e: {} failed:\n{}", fails.len(), fails.join("\n"));
     }
 }
+
+#[cfg(test)]
+mod v117t {
+    #[test]
+    fn t() {
+        let x = 1;
+    }
+}
