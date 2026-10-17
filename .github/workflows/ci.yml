@@ -59,6 +59,7 @@ jobs:
       - run: node scripts/check-sr-axis.mjs
       - run: node scripts/check-sr-week.mjs
       - run: node scripts/check-bar-sr.mjs
+      - run: node scripts/check-snapshot.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -111,6 +112,12 @@ jobs:
           out=$(cargo test --locked inputs_batch 2>&1)
           echo "$out"
           echo "$out" | grep -q '5 passed' || { echo "FAIL: expected 5 passed in inputs_batch"; exit 1; }
+      - name: cargo test --locked (sentinel snapshot, v1.11)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked snapshot_ 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '6 passed' || { echo "FAIL: expected 6 passed in snapshot_"; exit 1; }
       - name: cargo test --locked (offline status parse)
         working-directory: src-tauri
         run: |

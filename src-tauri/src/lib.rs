@@ -2495,6 +2495,111 @@ async fn fetch_sabretooth_sentinel_id1() -> Result<SentinelId1Ok, String> {
     Ok(SentinelId1Ok { id1 })
 }
 
+// v1.11: ONE GET /telemetry/sabretooth/sentinel/snapshot (magneto-api 0.103.0) feeds the 25 Sabretooth cards.
+// Each card gets exactly the Ok / Err text its single-route command gives (the 25 commands stay registered).
+// Only visible difference (accepted, pinned): a transport error names the snapshot URL.
+const SNAPSHOT_LEAVES: [(&str, &str); 24] = [
+    ("door", "door"), ("manual", "manual"), ("auto", "auto"), ("cmd-230v", "cmd_230v"),
+    ("d1", "d1"), ("d2", "d2"), ("d3", "d3"), ("d4", "d4"), ("d5", "d5"), ("d6", "d6"), ("d7", "d7"),
+    ("d8", "d8"), ("d9", "d9"), ("kb", "kb"), ("k1", "k1"), ("k2", "k2"), ("k3", "k3"), ("k4", "k4"),
+    ("k5", "k5"), ("k6", "k6"), ("k7", "k7"), ("k8", "k8"), ("k9", "k9"), ("id1", "id1"),
+];
+
+fn snap_err(t: String) -> serde_json::Value {
+    serde_json::json!({ "err": t })
+}
+
+/// Same error for every card, labelled per card (transport / JSON failure of the one request).
+fn snapshot_fail(text: impl Fn(&str) -> String) -> serde_json::Value {
+    let mut m = serde_json::Map::new();
+    m.insert("status".into(), snap_err(text("status")));
+    for (n, _) in SNAPSHOT_LEAVES {
+        m.insert(n.into(), snap_err(text(n)));
+    }
+    serde_json::Value::Object(m)
+}
+
+/// Pure mapper: HTTP code + parsed body (2xx) → {"status": {ok|err}, "<route name>": {ok|err}, ...}.
+fn snapshot_texts(code: u16, body: Option<&serde_json::Value>) -> serde_json::Value {
+    if !(200..300).contains(&code) || body.is_none() {
+        return snapshot_fail(|n| {
+            if code == 503 {
+                if n == "status" { "no status yet (FastAPI 503)".to_string() } else { format!("no sentinel {n} yet (FastAPI 503)") }
+            } else if code == 401 {
+                "unauthorized (check MAGNETO_API_TOKEN)".to_string()
+            } else {
+                format!("{n} HTTP {code}")
+            }
+        });
+    }
+    let b = body.unwrap();
+    let mut m = serde_json::Map::new();
+    let ld: Vec<&str> = b.get("link_down").and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str()).collect()).unwrap_or_default();
+    let st = b.get("status");
+    m.insert("status".into(), match st.and_then(|v| v.as_str()) {
+        Some(s) if s == "online" || s == "offline" => serde_json::json!({ "ok": { "status": s } }),
+        _ if st.map(|v| v.is_null()).unwrap_or(false) && b.get("status_link_down").and_then(|v| v.as_bool()) == Some(true) =>
+            snap_err("status HTTP 504".into()),
+        _ if st.map(|v| v.is_null()).unwrap_or(false) && b.get("status_link_down").map(|v| v.is_boolean()).unwrap_or(false) =>
+            snap_err("no status yet (FastAPI 503)".into()),
+        _ => snap_err("invalid status payload".into()),
+    });
+    let leaves = b.get("leaves").and_then(|v| v.as_object());
+    for (n, key) in SNAPSHOT_LEAVES {
+        let v = leaves.and_then(|l| l.get(n));
+        let good = |s: &str| if n == "door" { s == "OPEN" || s == "CLOSED" } else { s == "ON" || s == "OFF" };
+        let r = match v {
+            Some(serde_json::Value::String(s)) if good(s) => serde_json::json!({ "ok": { key: s } }),
+            Some(serde_json::Value::Null) if ld.contains(&n) => snap_err(format!("{n} HTTP 504")),
+            Some(serde_json::Value::Null) => snap_err(format!("no sentinel {n} yet (FastAPI 503)")),
+            _ => snap_err(format!("invalid {key} payload")),
+        };
+        m.insert(n.into(), r);
+    }
+    serde_json::Value::Object(m)
+}
+
+#[tauri::command]
+async fn fetch_sentinel_snapshot() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = token()?;
+    let url = format!("{}/telemetry/sabretooth/sentinel/snapshot", base_url());
+    let client = http()?;
+    let res = match client
+        .get(&url)
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => {
+            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
+            return Ok(snapshot_fail(|n| net_text(n, "fetch failed", to, co, &msg)));
+        }
+    };
+    let code = res.status().as_u16();
+    if !(200..300).contains(&code) {
+        return Ok(snapshot_texts(code, None));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(b) => Ok(snapshot_texts(code, Some(&b))),
+        Err(e) => {
+            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
+            Ok(snapshot_fail(|n| net_text(n, "JSON", to, co, &msg)))
+        }
+    }
+}
+
+/// net_err's text, from the parts of one reqwest::Error (so one error can be labelled for 25 cards).
+fn net_text(label: &str, stage: &str, timeout: bool, connect: bool, msg: &str) -> String {
+    if timeout {
+        if connect { format!("{label} connect timeout") } else { format!("{label} timeout") }
+    } else {
+        format!("{label} {stage}: {msg}")
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -2544,7 +2649,8 @@ pub fn run() {
             fetch_sabretooth_sentinel_k7,
             fetch_sabretooth_sentinel_k8,
             fetch_sabretooth_sentinel_k9,
-            fetch_sabretooth_sentinel_id1
+            fetch_sabretooth_sentinel_id1,
+            fetch_sentinel_snapshot
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -3191,5 +3297,241 @@ mod inputs_batch_e2e_tests {
         let (_, c4) = tick(&log).await;
         if c4.len() != 1 { fails.push(format!("upgraded API right after 404 ticks: {} requests want 1", c4.len())); }
         assert!(fails.is_empty(), "inputs_batch e2e: {} failed:\n{}", fails.len(), fails.join("\n"));
+    }
+}
+
+#[cfg(test)]
+mod snapshot_unit_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn base() -> serde_json::Value {
+        let mut l = serde_json::Map::new();
+        for (n, _) in SNAPSHOT_LEAVES {
+            l.insert(n.into(), (if n == "door" { "CLOSED" } else { "OFF" }).into());
+        }
+        json!({"status": "online", "status_link_down": false, "leaves": l, "link_down": [], "mqtt_down_for_s": null, "as_of_t": 1.0})
+    }
+
+    #[test]
+    fn snapshot_unit_200_ok_keys_and_cmd_230v() {
+        let v = snapshot_texts(200, Some(&base()));
+        assert_eq!(v["status"], json!({"ok": {"status": "online"}}));
+        assert_eq!(v["door"], json!({"ok": {"door": "CLOSED"}}));
+        assert_eq!(v["cmd-230v"], json!({"ok": {"cmd_230v": "OFF"}}));
+        assert_eq!(v.as_object().unwrap().len(), 25);
+    }
+
+    #[test]
+    fn snapshot_unit_null_503_vs_link_down_504() {
+        let mut b = base();
+        b["leaves"]["k3"] = json!(null);
+        b["leaves"]["kb"] = json!(null);
+        b["link_down"] = json!(["k3"]);
+        b["status"] = json!(null);
+        b["status_link_down"] = json!(true);
+        let v = snapshot_texts(200, Some(&b));
+        assert_eq!(v["k3"]["err"], "k3 HTTP 504");
+        assert_eq!(v["kb"]["err"], "no sentinel kb yet (FastAPI 503)");
+        assert_eq!(v["status"]["err"], "status HTTP 504");
+        b["status_link_down"] = json!(false);
+        assert_eq!(snapshot_texts(200, Some(&b))["status"]["err"], "no status yet (FastAPI 503)");
+    }
+
+    #[test]
+    fn snapshot_unit_whole_request_codes() {
+        let v = snapshot_texts(503, None);
+        assert_eq!(v["status"]["err"], "no status yet (FastAPI 503)");
+        assert_eq!(v["cmd-230v"]["err"], "no sentinel cmd-230v yet (FastAPI 503)");
+        assert_eq!(snapshot_texts(401, None)["d4"]["err"], "unauthorized (check MAGNETO_API_TOKEN)");
+        assert_eq!(snapshot_texts(404, None)["id1"]["err"], "id1 HTTP 404", "no fallback on 404");
+        assert_eq!(snapshot_texts(504, None)["status"]["err"], "status HTTP 504");
+        assert_eq!(snapshot_texts(500, None)["k9"]["err"], "k9 HTTP 500");
+    }
+
+    #[test]
+    fn snapshot_unit_invalid_payloads() {
+        let mut b = base();
+        b["leaves"]["door"] = json!("ON");
+        b["leaves"]["cmd-230v"] = json!("on");
+        b["status"] = json!("ONLINE");
+        let v = snapshot_texts(200, Some(&b));
+        assert_eq!(v["door"]["err"], "invalid door payload");
+        assert_eq!(v["cmd-230v"]["err"], "invalid cmd_230v payload");
+        assert_eq!(v["status"]["err"], "invalid status payload");
+        let v = snapshot_texts(200, Some(&json!({"status": "online"})));
+        assert_eq!(v["k1"]["err"], "invalid k1 payload");
+        assert_eq!(v["status"], json!({"ok": {"status": "online"}}));
+    }
+
+    #[test]
+    fn snapshot_unit_net_text_matches_net_err() {
+        assert_eq!(net_text("door", "fetch failed", true, false, "x"), "door timeout");
+        assert_eq!(net_text("door", "fetch failed", true, true, "x"), "door connect timeout");
+        assert_eq!(net_text("k1", "JSON", false, false, "error decoding response body"), "k1 JSON: error decoding response body");
+        let v = snapshot_fail(|n| format!("{n} timeout"));
+        assert_eq!(v["status"]["err"], "status timeout");
+        assert_eq!(v.as_object().unwrap().len(), 25);
+    }
+}
+
+// v1.11 end-to-end: the REAL fetch_sentinel_snapshot vs the 25 REAL single-route commands (main f0e7ef9's code,
+// unchanged) against a std TcpListener fake API that answers /snapshot and the 25 singles consistently, S01–S12.
+// Every card must equal its single command's Ok/Err; only S12 (connection refused) may differ, and only by the
+// URL inside the reqwest text (accepted, pinned). Exactly 1 request per snapshot, never a leaf route.
+#[cfg(test)]
+mod snapshot_e2e_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone, Default)]
+    struct Sc { never: Vec<&'static str>, no_status: bool, link: bool, offline: bool, vals: Vec<(&'static str, &'static str)>, top: Option<u16>, badjson: bool, net: bool }
+
+    fn scenarios() -> Vec<(&'static str, Sc)> {
+        let all: Vec<&'static str> = SNAPSHOT_LEAVES.iter().map(|(n, _)| *n).collect();
+        vec![
+            ("S01", Sc::default()),
+            ("S02", Sc { offline: true, ..Sc::default() }),
+            ("S03", Sc { never: all, no_status: true, ..Sc::default() }),
+            ("S04", Sc { link: true, ..Sc::default() }),
+            ("S05", Sc { link: true, never: vec!["kb"], ..Sc::default() }),
+            ("S06", Sc { vals: vec![("door", "OPEN"), ("k3", "ON"), ("d4", "ON"), ("auto", "ON")], ..Sc::default() }),
+            ("S07", Sc { top: Some(401), ..Sc::default() }),
+            ("S08", Sc { top: Some(504), ..Sc::default() }),
+            ("S09", Sc { top: Some(500), ..Sc::default() }),
+            ("S10", Sc { top: Some(404), ..Sc::default() }),
+            ("S11", Sc { badjson: true, ..Sc::default() }),
+            ("S12", Sc { net: true, ..Sc::default() }),
+        ]
+    }
+
+    fn val(sc: &Sc, k: &str) -> String {
+        if let Some((_, v)) = sc.vals.iter().find(|(n, _)| *n == k) { return v.to_string(); }
+        (if k == "door" { "CLOSED" } else if ["k1", "manual", "k7"].contains(&k) { "ON" } else { "OFF" }).to_string()
+    }
+
+    fn answer(path: &str, sc: &Sc) -> (u16, String) {
+        if let Some(c) = sc.top {
+            return (c, if c == 504 { "<html>504 Gateway Time-out</html>".into() } else { format!("{{\"detail\":\"{c}\"}}") });
+        }
+        if sc.badjson { return (200, "<html>proxy</html>".into()); }
+        if path == "/telemetry/sabretooth/sentinel/snapshot" {
+            let mut l = serde_json::Map::new();
+            let mut ld = Vec::new();
+            for (n, _) in SNAPSHOT_LEAVES {
+                let never = sc.never.contains(&n);
+                if !never && sc.link { ld.push(n.to_string()); }
+                l.insert(n.into(), if never || sc.link { serde_json::Value::Null } else { val(sc, n).into() });
+            }
+            let st = if sc.link || sc.no_status { serde_json::Value::Null } else if sc.offline { "offline".into() } else { "online".into() };
+            return (200, serde_json::json!({"status": st, "status_link_down": sc.link && !sc.no_status, "leaves": l, "link_down": ld, "mqtt_down_for_s": null, "as_of_t": 1.0}).to_string());
+        }
+        if path == "/telemetry/sabretooth/status" {
+            if sc.no_status { return (503, "{\"detail\":\"no data yet\"}".into()); }
+            if sc.link { return (504, "{\"detail\":\"stale\"}".into()); }
+            return (200, format!("{{\"status\":\"{}\"}}", if sc.offline { "offline" } else { "online" }));
+        }
+        if let Some(k) = path.strip_prefix("/telemetry/sabretooth/sentinel/") {
+            if let Some((_, key)) = SNAPSHOT_LEAVES.iter().find(|(n, _)| *n == k) {
+                if sc.never.contains(&k) { return (503, "{\"detail\":\"no data yet\"}".into()); }
+                if sc.link { return (504, "{\"detail\":\"stale\"}".into()); }
+                return (200, format!("{{\"{key}\":\"{}\"}}", val(sc, k)));
+            }
+        }
+        (404, "{\"detail\":\"Not Found\"}".into())
+    }
+
+    fn serve(sc: Arc<Mutex<Sc>>, log: Arc<Mutex<Vec<String>>>) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let sc = sc.clone();
+                let log = log.clone();
+                std::thread::spawn(move || {
+                    let mut buf = Vec::new();
+                    let mut b = [0u8; 1024];
+                    while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                        match s.read(&mut b) { Ok(0) | Err(_) => return, Ok(n) => buf.extend_from_slice(&b[..n]) }
+                    }
+                    let req = String::from_utf8_lossy(&buf).to_string();
+                    let path = req.split_whitespace().nth(1).unwrap_or("").to_string();
+                    log.lock().unwrap().push(path.clone());
+                    let (code, body) = answer(&path, &sc.lock().unwrap().clone());
+                    let _ = write!(s, "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+                });
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn j<T: serde::Serialize>(r: Result<T, String>) -> serde_json::Value {
+        match r { Ok(v) => serde_json::json!({ "ok": v }), Err(e) => serde_json::json!({ "err": e }) }
+    }
+
+    async fn singles() -> serde_json::Value {
+        serde_json::json!({
+            "status": j(fetch_sabretooth_status().await), "door": j(fetch_sabretooth_sentinel_door().await),
+            "manual": j(fetch_sabretooth_sentinel_manual().await), "auto": j(fetch_sabretooth_sentinel_auto().await),
+            "cmd-230v": j(fetch_sabretooth_sentinel_cmd_230v().await),
+            "d1": j(fetch_sabretooth_sentinel_d1().await), "d2": j(fetch_sabretooth_sentinel_d2().await),
+            "d3": j(fetch_sabretooth_sentinel_d3().await), "d4": j(fetch_sabretooth_sentinel_d4().await),
+            "d5": j(fetch_sabretooth_sentinel_d5().await), "d6": j(fetch_sabretooth_sentinel_d6().await),
+            "d7": j(fetch_sabretooth_sentinel_d7().await), "d8": j(fetch_sabretooth_sentinel_d8().await),
+            "d9": j(fetch_sabretooth_sentinel_d9().await), "kb": j(fetch_sabretooth_sentinel_kb().await),
+            "k1": j(fetch_sabretooth_sentinel_k1().await), "k2": j(fetch_sabretooth_sentinel_k2().await),
+            "k3": j(fetch_sabretooth_sentinel_k3().await), "k4": j(fetch_sabretooth_sentinel_k4().await),
+            "k5": j(fetch_sabretooth_sentinel_k5().await), "k6": j(fetch_sabretooth_sentinel_k6().await),
+            "k7": j(fetch_sabretooth_sentinel_k7().await), "k8": j(fetch_sabretooth_sentinel_k8().await),
+            "k9": j(fetch_sabretooth_sentinel_k9().await), "id1": j(fetch_sabretooth_sentinel_id1().await),
+        })
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn snapshot_e2e_equals_25_single_commands_with_one_request() {
+        let sc = Arc::new(Mutex::new(Sc::default()));
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let url = serve(sc.clone(), log.clone());
+        std::env::set_var("MAGNETO_API_TOKEN", "check-dummy-token");
+        let mut fails = Vec::new();
+        let fpath = concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/fixtures/snapshot-results.json");
+        let fx: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fpath).unwrap_or_default()).unwrap_or_default();
+        let mut rec = serde_json::Map::new();
+        for (id, s) in scenarios() {
+            let net = s.net;
+            *sc.lock().unwrap() = s;
+            std::env::set_var("MAGNETO_API_BASE_URL", if net { "http://127.0.0.1:1".to_string() } else { url.clone() });
+            let want = singles().await;
+            log.lock().unwrap().clear();
+            let got = match fetch_sentinel_snapshot().await { Ok(v) => v, Err(e) => { fails.push(format!("{id} Err {e}")); continue } };
+            let calls = log.lock().unwrap().clone();
+            rec.insert(id.into(), serde_json::json!({ "singles": want, "snapshot": got }));
+            if fx["cases"][id] != rec[id] { fails.push(format!("{id}: scripts/fixtures/snapshot-results.json is stale (SNAPSHOT_GEN=1)")); }
+            let n_want = if net { 0 } else { 1 };
+            if calls.len() != n_want || (n_want == 1 && calls[0] != "/telemetry/sabretooth/sentinel/snapshot") {
+                fails.push(format!("{id} requests {calls:?} want {n_want} × snapshot"));
+            }
+            for (k, w) in want.as_object().unwrap() {
+                let g = &got[k];
+                let (gs, ws) = (g.to_string(), w.to_string());
+                let same = if net {
+                    let leaf = if k == "status" { "/telemetry/sabretooth/status".to_string() } else { format!("/telemetry/sabretooth/sentinel/{k}") };
+                    gs == ws.replace(&leaf, "/telemetry/sabretooth/sentinel/snapshot") && gs.contains(&format!("\"{k} fetch failed: "))
+                } else { gs == ws };
+                if !same { fails.push(format!("{id} {k}: got {gs} want {ws}")); }
+            }
+        }
+        if std::env::var("SNAPSHOT_GEN").as_deref() == Ok("1") {
+            let v = serde_json::json!({"_source": "magneto-desktop SNAPSHOT_GEN=1: singles = the 25 single-route commands (main f0e7ef9 code, unchanged); snapshot = fetch_sentinel_snapshot", "cases": rec});
+            std::fs::write(fpath, serde_json::to_string_pretty(&v).unwrap() + "\n").unwrap();
+            fails.retain(|f| !f.contains("is stale"));
+        }
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        let r = fetch_sentinel_snapshot().await;
+        if r.as_ref().err().map(String::as_str) != Some("MAGNETO_API_TOKEN is not set") { fails.push(format!("missing token: {r:?}")); }
+        std::env::set_var("MAGNETO_API_TOKEN", "check-dummy-token");
+        assert!(fails.is_empty(), "snapshot e2e: {} failed:\n{}", fails.len(), fails.join("\n"));
     }
 }

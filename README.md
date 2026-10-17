@@ -1042,3 +1042,13 @@ Each bar on the hourly and weekly energy strips had both `bar.title` and an `ari
 - Visible text, every tooltip, the group label and its description are byte-identical to main 0e73c02 (golden `scripts/fixtures/bar-sr-golden.json`).
 - Checked in CI by `scripts/check-bar-sr.mjs`.
 - Merging waits for Helder's re-listen with Orca: one answer (once / twice / silent).
+
+## v1.11 — Sentinel cards read one snapshot invoke
+
+`load()` now feeds Sabretooth status and the 24 Sentinel cards from one `fetch_sentinel_snapshot` invoke, `GET /telemetry/sabretooth/sentinel/snapshot` (magneto-api 0.103.0), instead of 25 invokes. That makes 13 invokes per render instead of 37. Each card gets exactly the Ok/Err its single-route command gives, so card text and class, the mission strip and the fault ticker are unchanged.
+
+- A `null` reading listed in `link_down` → `L HTTP 504`. A `null` not listed → `no sentinel L yet (FastAPI 503)`. Status keeps `no status yet (FastAPI 503)`.
+- A failure of the whole request is labelled per card, as `net_err` does. There is no fallback, also on 404.
+- **Accepted, pinned:** on a network error the reqwest text names the snapshot URL instead of the card's own route.
+- The 25 single commands stay registered, but the render no longer invokes them. `textContent` only. DHT and `/inputs` are unchanged.
+- Checked by `cargo test --locked snapshot_` (6 passed), which compares against the 25 real single commands live, and by `scripts/check-snapshot.mjs`, against a DOM golden recorded on f0e7ef9.
