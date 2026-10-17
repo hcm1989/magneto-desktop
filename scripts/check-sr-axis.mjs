@@ -36,7 +36,7 @@ const core = (h) => {
   const alt = kids(h).find((c) => c.tagName === "P" && c.className === "sr-only");
   return {
     group: [h.attrs.role || null, h.attrs["aria-label"] || null],
-    items: list ? list.children.map((b) => [b.attrs.role, b.title, b.attrs["aria-label"], b.attrs["data-state"]]) : null,
+    items: list ? list.children.map((b) => [b.attrs.role, b.title, ("aria-label" in b.attrs ? "ARIA-LABEL-PRESENT" : b.title), b.attrs["data-state"]] /* v1.09: name = title (no aria-label) */) : null,
     axisPct: axis ? axis.children.map((s) => [s.attrs["data-axis-label"], s.attrs["data-axis-pct"], s.textContent]) : null,
     textAlt: alt ? alt.textContent : null,
   };
@@ -95,8 +95,8 @@ for (const d of DAYS) {
 eq(log.length, 0, "T5 no innerHTML writes");
 // T6 pins: titles v1.04, package 0.15.0, no timers in hours.js
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.08</title>") && html.includes("<h1>Magneto — v1.08</h1>") && html.includes("web v1.08 · desktop v1.08"), "T6 html titles v1.08");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.08"'), "T6 tauri title v1.08");
+assert(html.includes("<title>Magneto — v1.09</title>") && html.includes("<h1>Magneto — v1.09</h1>") && html.includes("web v1.09 · desktop v1.09"), "T6 html titles v1.09");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.09"'), "T6 tauri title v1.09");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "T6 package 0.15.0");
 const src = strip(read("src/hours.js"));
 assert(!/setInterval|setTimeout|magneto-refresh|innerHTML/.test(src), "T6 hours.js: no timers/refresh/innerHTML");

@@ -1,0 +1,243 @@
+{
+ "recordedAt": "0e73c02",
+ "scenarios": {
+  "H 2026-10-15": {
+   "group": "Today by hour, max 1.5 kWh, peaks 10:00 1.24 kWh, 01:00 900 Wh, 02:00 800 Wh",
+   "describedby": "energy-hours-axis-desc",
+   "desc": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+   "tooltips": [
+    "00:00–01:00 · 90 Wh",
+    "01:00–02:00 · 900 Wh",
+    "02:00–03:00 · 800 Wh",
+    "03:00–04:00 · 40 Wh",
+    "04:00–05:00 · 300 Wh",
+    "05:00–06:00 · 200 Wh · partial",
+    "06:00–07:00 · 80 Wh",
+    "07:00–08:00 · 150 Wh",
+    "08:00–09:00 · no data",
+    "09:00–10:00 · 700 Wh",
+    "10:00–11:00 · 1.24 kWh",
+    "11:00–12:00 · 420 Wh",
+    "12:00–13:00 · 260 Wh so far",
+    "13:00–14:00 · later today",
+    "14:00–15:00 · later today",
+    "15:00–16:00 · later today",
+    "16:00–17:00 · later today",
+    "17:00–18:00 · later today",
+    "18:00–19:00 · later today",
+    "19:00–20:00 · later today",
+    "20:00–21:00 · later today",
+    "21:00–22:00 · later today",
+    "22:00–23:00 · later today",
+    "23:00–00:00 · later today"
+   ],
+   "srText": [
+    "Top hours: 10:00 1.24 kWh; 01:00 900 Wh; 02:00 800 Wh."
+   ],
+   "visible": [
+    "Today by hour",
+    "max 1.5 kWh",
+    "00",
+    "06",
+    "12",
+    "18"
+   ]
+  },
+  "H 2026-10-25": {
+   "group": "Today by hour, max 1.5 kWh, peaks 09:00 (+00:00) 1.24 kWh, 01:00 (+01:00) 900 Wh, 01:00 (+00:00) 800 Wh",
+   "describedby": "energy-hours-axis-desc",
+   "desc": "Hour marks 00, 06, 12 and 18; 25 bars, 01:00 twice (+01:00, then +00:00).",
+   "tooltips": [
+    "00:00–01:00 (+01:00) · 90 Wh",
+    "01:00–02:00 (+01:00) · 900 Wh",
+    "01:00–02:00 (+00:00) · 800 Wh",
+    "02:00–03:00 (+00:00) · 40 Wh",
+    "03:00–04:00 (+00:00) · 300 Wh",
+    "04:00–05:00 (+00:00) · 200 Wh · partial",
+    "05:00–06:00 (+00:00) · 80 Wh",
+    "06:00–07:00 (+00:00) · 150 Wh",
+    "07:00–08:00 (+00:00) · no data",
+    "08:00–09:00 (+00:00) · 700 Wh",
+    "09:00–10:00 (+00:00) · 1.24 kWh",
+    "10:00–11:00 (+00:00) · 420 Wh",
+    "11:00–12:00 (+00:00) · 260 Wh so far",
+    "12:00–13:00 (+00:00) · later today",
+    "13:00–14:00 (+00:00) · later today",
+    "14:00–15:00 (+00:00) · later today",
+    "15:00–16:00 (+00:00) · later today",
+    "16:00–17:00 (+00:00) · later today",
+    "17:00–18:00 (+00:00) · later today",
+    "18:00–19:00 (+00:00) · later today",
+    "19:00–20:00 (+00:00) · later today",
+    "20:00–21:00 (+00:00) · later today",
+    "21:00–22:00 (+00:00) · later today",
+    "22:00–23:00 (+00:00) · later today",
+    "23:00–00:00 (+00:00) · later today"
+   ],
+   "srText": [
+    "Top hours: 09:00 (+00:00) 1.24 kWh; 01:00 (+01:00) 900 Wh; 01:00 (+00:00) 800 Wh."
+   ],
+   "visible": [
+    "Today by hour",
+    "max 1.5 kWh",
+    "00",
+    "06",
+    "12",
+    "18"
+   ]
+  },
+  "H 2027-03-28": {
+   "group": "Today by hour, max 1.5 kWh, peaks 11:00 (+01:00) 1.24 kWh, 02:00 (+01:00) 900 Wh, 03:00 (+01:00) 800 Wh",
+   "describedby": "energy-hours-axis-desc",
+   "desc": "Hour marks 00, 06, 12 and 18; 23 bars, 01:00 skipped (clocks forward).",
+   "tooltips": [
+    "00:00–01:00 (+00:00) · 90 Wh",
+    "02:00–03:00 (+01:00) · 900 Wh",
+    "03:00–04:00 (+01:00) · 800 Wh",
+    "04:00–05:00 (+01:00) · 40 Wh",
+    "05:00–06:00 (+01:00) · 300 Wh",
+    "06:00–07:00 (+01:00) · 200 Wh · partial",
+    "07:00–08:00 (+01:00) · 80 Wh",
+    "08:00–09:00 (+01:00) · 150 Wh",
+    "09:00–10:00 (+01:00) · no data",
+    "10:00–11:00 (+01:00) · 700 Wh",
+    "11:00–12:00 (+01:00) · 1.24 kWh",
+    "12:00–13:00 (+01:00) · 420 Wh",
+    "13:00–14:00 (+01:00) · 260 Wh so far",
+    "14:00–15:00 (+01:00) · later today",
+    "15:00–16:00 (+01:00) · later today",
+    "16:00–17:00 (+01:00) · later today",
+    "17:00–18:00 (+01:00) · later today",
+    "18:00–19:00 (+01:00) · later today",
+    "19:00–20:00 (+01:00) · later today",
+    "20:00–21:00 (+01:00) · later today",
+    "21:00–22:00 (+01:00) · later today",
+    "22:00–23:00 (+01:00) · later today",
+    "23:00–00:00 (+01:00) · later today"
+   ],
+   "srText": [
+    "Top hours: 11:00 (+01:00) 1.24 kWh; 02:00 (+01:00) 900 Wh; 03:00 (+01:00) 800 Wh."
+   ],
+   "visible": [
+    "Today by hour",
+    "max 1.5 kWh",
+    "00",
+    "06",
+    "12",
+    "18"
+   ]
+  },
+  "W1": {
+   "group": "Last 7 days, max 12.5 kWh, peaks Mon 12.4 kWh, Wed 10.4 kWh, Tue 9.1 kWh",
+   "describedby": "energy-days-desc",
+   "desc": "7 days, Sat 10 Oct to Fri 16 Oct; Fri 16 Oct is today, in progress.",
+   "tooltips": [
+    "Sat 10 Oct · 8.4 kWh",
+    "Sun 11 Oct · no data",
+    "Mon 12 Oct · 12.4 kWh",
+    "Tue 13 Oct · 9.1 kWh · partial",
+    "Wed 14 Oct · 10.4 kWh",
+    "Thu 15 Oct · 7.6 kWh",
+    "Fri 16 Oct · today · 3.2 kWh so far"
+   ],
+   "srText": [
+    "Top days: 2026-10-12 12.4 kWh; 2026-10-14 10.4 kWh; 2026-10-13 9.1 kWh."
+   ],
+   "visible": [
+    "Last 7 days",
+    "max 12.5 kWh",
+    "Sat",
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri"
+   ]
+  },
+  "W2": {
+   "group": "Last 7 days, max 12.5 kWh, peaks Fri 12.4 kWh, Sun 10.4 kWh, Sat 9.1 kWh",
+   "describedby": "energy-days-desc",
+   "desc": "7 days, Wed 21 Oct to Tue 27 Oct; Tue 27 Oct is today, in progress; Sun 25 Oct had 25 hours (clocks back).",
+   "tooltips": [
+    "Wed 21 Oct · 8.4 kWh",
+    "Thu 22 Oct · no data",
+    "Fri 23 Oct · 12.4 kWh",
+    "Sat 24 Oct · 9.1 kWh · partial",
+    "Sun 25 Oct · 10.4 kWh · 25 h day (clocks back)",
+    "Mon 26 Oct · 7.6 kWh",
+    "Tue 27 Oct · today · 3.2 kWh so far"
+   ],
+   "srText": [
+    "Top days: 2026-10-23 12.4 kWh; 2026-10-25 10.4 kWh; 2026-10-24 9.1 kWh."
+   ],
+   "visible": [
+    "Last 7 days",
+    "max 12.5 kWh",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat",
+    "Sun",
+    "Mon",
+    "Tue"
+   ]
+  },
+  "W3": {
+   "group": "Last 7 days, max 12.5 kWh, peaks Fri 12.4 kWh, Sun 10.4 kWh, Sat 9.1 kWh",
+   "describedby": "energy-days-desc",
+   "desc": "7 days, Wed 24 Mar to Tue 30 Mar; Tue 30 Mar is today, in progress; Sun 28 Mar had 23 hours (clocks forward).",
+   "tooltips": [
+    "Wed 24 Mar · 8.4 kWh",
+    "Thu 25 Mar · no data",
+    "Fri 26 Mar · 12.4 kWh",
+    "Sat 27 Mar · 9.1 kWh · partial",
+    "Sun 28 Mar · 10.4 kWh · 23 h day (clocks forward)",
+    "Mon 29 Mar · 7.6 kWh",
+    "Tue 30 Mar · today · 3.2 kWh so far"
+   ],
+   "srText": [
+    "Top days: 2027-03-26 12.4 kWh; 2027-03-28 10.4 kWh; 2027-03-27 9.1 kWh."
+   ],
+   "visible": [
+    "Last 7 days",
+    "max 12.5 kWh",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat",
+    "Sun",
+    "Mon",
+    "Tue"
+   ]
+  },
+  "W5": {
+   "group": "Last 7 days, max 12.5 kWh, peaks Mon 12.4 kWh, Wed 10.4 kWh, Tue 9.1 kWh",
+   "describedby": "energy-days-desc",
+   "desc": "7 days, Sat 10 Oct to Fri 16 Oct.",
+   "tooltips": [
+    "Sat 10 Oct · 8.4 kWh",
+    "Sun 11 Oct · no data",
+    "Mon 12 Oct · 12.4 kWh",
+    "Tue 13 Oct · 9.1 kWh · partial",
+    "Wed 14 Oct · 10.4 kWh",
+    "Thu 15 Oct · 7.6 kWh",
+    "Fri 16 Oct · 3.2 kWh"
+   ],
+   "srText": [
+    "Top days: 2026-10-12 12.4 kWh; 2026-10-14 10.4 kWh; 2026-10-13 9.1 kWh."
+   ],
+   "visible": [
+    "Last 7 days",
+    "max 12.5 kWh",
+    "Sat",
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri"
+   ]
+  }
+ }
+}

@@ -55,7 +55,7 @@ const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
 const pkg = JSON.parse(read("package.json") || "{}");
 const ci = read(".github/workflows/ci.yml");
-assert(html.includes("<title>Magneto — v1.08</title>") && conf.includes('"title": "Magneto — v1.08"'), "titles v1.08");
+assert(html.includes("<title>Magneto — v1.09</title>") && conf.includes('"title": "Magneto — v1.09"'), "titles v1.09");
 assert(pkg.version === "0.15.0", "package 0.15.0");
 assert(rs.includes('const INPUTS_BATCH_PATH: &str = "/telemetry/sabretooth/sentinel/inputs";'), "batch route constant");
 assert(!/fetch_sentinel_inputs_fanout|INPUTS_BATCH_404_MEMO|INPUTS_BATCH_MISSING_UNTIL|inputs_batch_missing|inputs_batch_memo_expire_for_test|InputsBatch/.test(rs), "v1.08: no fan-out, no 404 memo, no Fallback");
