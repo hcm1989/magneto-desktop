@@ -14,11 +14,6 @@ pub struct HealthOk {
 }
 
 #[derive(Serialize)]
-pub struct PowerOk {
-    pub power_w: f64,
-}
-
-#[derive(Serialize)]
 pub struct StatusOk {
     pub status: String,
 }
@@ -27,27 +22,6 @@ pub struct StatusOk {
 pub struct DhtOk {
     pub temperature_c: f64,
     pub humidity_pct: f64,
-}
-
-#[derive(Serialize)]
-pub struct VoltageOk {
-    pub voltage_v: f64,
-}
-
-#[derive(Serialize)]
-pub struct CurrentOk {
-    pub current_a: f64,
-}
-
-#[derive(Serialize)]
-pub struct FrequencyOk {
-    pub frequency_hz: f64,
-}
-
-#[derive(Serialize)]
-pub struct EnergyOk {
-    pub energy_kwh: f64,
-    pub energy_wh: f64,
 }
 
 
@@ -178,42 +152,6 @@ async fn fetch_health() -> Result<HealthOk, String> {
         mqtt,
         mqtt_down_for_s,
     })
-}
-
-#[tauri::command]
-async fn fetch_mystique_power() -> Result<PowerOk, String> {
-    load_env();
-    let tok = token()?;
-    let url = format!("{}/telemetry/mystique/power", base_url());
-    let client = http()?;
-    let res = client
-        .get(&url)
-        .header("Authorization", format!("Bearer {tok}"))
-        .send()
-        .await
-        .map_err(|e| net_err("power", "fetch failed", e))?;
-    let status = res.status();
-    if status.as_u16() == 503 {
-        return Err("no power_w yet (FastAPI 503)".to_string());
-    }
-    if status.as_u16() == 401 {
-        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
-    }
-    if status.as_u16() == 504 {
-        return Err(stale_text(res, "power_w").await);
-    }
-    if !status.is_success() {
-        return Err(format!("power HTTP {}", status.as_u16()));
-    }
-    let body: serde_json::Value = res
-        .json()
-        .await
-        .map_err(|e| net_err("power", "JSON", e))?;
-    let power_w = body
-        .get("power_w")
-        .and_then(|v| v.as_f64())
-        .ok_or_else(|| "invalid power payload".to_string())?;
-    Ok(PowerOk { power_w })
 }
 
 
@@ -457,161 +395,8 @@ async fn fetch_apocalypse_status() -> Result<StatusOk, String> {
     Ok(StatusOk { status: st })
 }
 
-#[tauri::command]
-async fn fetch_mystique_voltage() -> Result<VoltageOk, String> {
-    load_env();
-    let tok = token()?;
-    let url = format!("{}/telemetry/mystique/voltage", base_url());
-    let client = http()?;
-    let res = client
-        .get(&url)
-        .header("Authorization", format!("Bearer {tok}"))
-        .send()
-        .await
-        .map_err(|e| net_err("mystique voltage", "fetch failed", e))?;
-    let status = res.status();
-    if status.as_u16() == 503 {
-        return Err("no voltage_v yet (FastAPI 503)".to_string());
-    }
-    if status.as_u16() == 401 {
-        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
-    }
-    if status.as_u16() == 504 {
-        return Err(stale_text(res, "voltage_v").await);
-    }
-    if !status.is_success() {
-        return Err(format!("mystique voltage HTTP {}", status.as_u16()));
-    }
-    let body: serde_json::Value = res
-        .json()
-        .await
-        .map_err(|e| net_err("mystique voltage", "JSON", e))?;
-    let voltage_v = body
-        .get("voltage_v")
-        .and_then(|v| v.as_f64())
-        .filter(|x| x.is_finite())
-        .ok_or_else(|| "invalid mystique voltage payload".to_string())?;
-    Ok(VoltageOk { voltage_v })
-}
 
-#[tauri::command]
-async fn fetch_mystique_current() -> Result<CurrentOk, String> {
-    load_env();
-    let tok = token()?;
-    let url = format!("{}/telemetry/mystique/current", base_url());
-    let client = http()?;
-    let res = client
-        .get(&url)
-        .header("Authorization", format!("Bearer {tok}"))
-        .send()
-        .await
-        .map_err(|e| net_err("mystique current", "fetch failed", e))?;
-    let status = res.status();
-    if status.as_u16() == 503 {
-        return Err("no current_a yet (FastAPI 503)".to_string());
-    }
-    if status.as_u16() == 401 {
-        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
-    }
-    if status.as_u16() == 504 {
-        return Err(stale_text(res, "current_a").await);
-    }
-    if !status.is_success() {
-        return Err(format!("mystique current HTTP {}", status.as_u16()));
-    }
-    let body: serde_json::Value = res
-        .json()
-        .await
-        .map_err(|e| net_err("mystique current", "JSON", e))?;
-    let current_a = body
-        .get("current_a")
-        .and_then(|v| v.as_f64())
-        .filter(|x| x.is_finite())
-        .ok_or_else(|| "invalid mystique current payload".to_string())?;
-    Ok(CurrentOk { current_a })
-}
 
-#[tauri::command]
-async fn fetch_mystique_frequency() -> Result<FrequencyOk, String> {
-    load_env();
-    let tok = token()?;
-    let url = format!("{}/telemetry/mystique/frequency", base_url());
-    let client = http()?;
-    let res = client
-        .get(&url)
-        .header("Authorization", format!("Bearer {tok}"))
-        .send()
-        .await
-        .map_err(|e| net_err("mystique frequency", "fetch failed", e))?;
-    let status = res.status();
-    if status.as_u16() == 503 {
-        return Err("no frequency_hz yet (FastAPI 503)".to_string());
-    }
-    if status.as_u16() == 401 {
-        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
-    }
-    if status.as_u16() == 504 {
-        return Err(stale_text(res, "frequency_hz").await);
-    }
-    if !status.is_success() {
-        return Err(format!("mystique frequency HTTP {}", status.as_u16()));
-    }
-    let body: serde_json::Value = res
-        .json()
-        .await
-        .map_err(|e| net_err("mystique frequency", "JSON", e))?;
-    let frequency_hz = body
-        .get("frequency_hz")
-        .and_then(|v| v.as_f64())
-        .filter(|x| x.is_finite())
-        .ok_or_else(|| "invalid mystique frequency payload".to_string())?;
-    Ok(FrequencyOk { frequency_hz })
-}
-
-#[tauri::command]
-async fn fetch_mystique_energy() -> Result<EnergyOk, String> {
-    load_env();
-    let tok = token()?;
-    let url = format!("{}/telemetry/mystique/energy", base_url());
-    let client = http()?;
-    let res = client
-        .get(&url)
-        .header("Authorization", format!("Bearer {tok}"))
-        .send()
-        .await
-        .map_err(|e| net_err("mystique energy", "fetch failed", e))?;
-    let status = res.status();
-    if status.as_u16() == 503 {
-        return Err("no energy_wh yet (FastAPI 503)".to_string());
-    }
-    if status.as_u16() == 401 {
-        return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
-    }
-    if status.as_u16() == 504 {
-        return Err(stale_text(res, "energy_wh").await);
-    }
-    if !status.is_success() {
-        return Err(format!("mystique energy HTTP {}", status.as_u16()));
-    }
-    let body: serde_json::Value = res
-        .json()
-        .await
-        .map_err(|e| net_err("mystique energy", "JSON", e))?;
-    let energy_kwh = body
-        .get("energy_kwh")
-        .and_then(|v| v.as_f64())
-        .filter(|x| x.is_finite())
-        .ok_or_else(|| "invalid mystique energy payload".to_string())?;
-    let energy_wh = body
-        .get("energy_wh")
-        .and_then(|v| v.as_f64())
-        .filter(|x| x.is_finite())
-        .ok_or_else(|| "invalid mystique energy payload".to_string())?;
-    Ok(EnergyOk {
-        energy_kwh,
-        energy_wh,
-    })
-}
 
 
 #[tauri::command]
@@ -1598,8 +1383,8 @@ async fn fetch_sentinel_snapshot() -> Result<serde_json::Value, String> {
 }
 
 // v1.14: ONE GET /telemetry/mystique/snapshot (magneto-api 0.104.0) feeds the five Mystique cards of the 12 s render.
-// Each card gets exactly the Ok / Err text its single-route command gives (fetch_mystique_power / voltage /
-// current / frequency / energy: kept, no longer invoked by load(); removal is a later slice). Accepted changes:
+// Each card gets exactly the Ok / Err text the five single-route commands gave (removed in v1.15; their results
+// are frozen in scripts/fixtures/mystique-results.json "singles"). Accepted changes:
 // V1 the link-down text has no "(grace G s)" part (not in the snapshot); V2 a transport error names the snapshot URL.
 const MYSTIQUE_SNAPSHOT_PATH: &str = "/telemetry/mystique/snapshot";
 /// (card key, snapshot leaf, single-command label, invalid-payload text) in card order.
@@ -1722,15 +1507,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             fetch_health,
             fetch_mystique_snapshot,
-            fetch_mystique_power,
             fetch_mystique_power_history,
             fetch_events,
             fetch_sabretooth_dht,
             fetch_apocalypse_status,
-            fetch_mystique_voltage,
-            fetch_mystique_current,
-            fetch_mystique_frequency,
-            fetch_mystique_energy,
             fetch_mystique_energy_today,
             fetch_mystique_energy_hours,
             fetch_mystique_energy_days,
@@ -2677,12 +2457,13 @@ mod mystique_snap_unit_tests {
     }
 }
 
-// v1.14 end-to-end: the REAL fetch_mystique_snapshot vs the REAL five single-route commands (kept, uncalled by
-// load()) against one std TcpListener fake API that answers both consistently (magneto-api 0.104.0), M01–M14.
+// v1.14 end-to-end (v1.15: the five single-route commands are removed): the REAL fetch_mystique_snapshot vs their
+// results FROZEN in scripts/fixtures/mystique-results.json "singles" (recorded live by v1.14 on 567a95a), against a std
+// TcpListener fake API (magneto-api 0.104.0), M01–M14.
 // Every card must equal its single command's Ok/Err, except the accepted V1 (link-down text drops
 // " (grace G s)") and V2 (a transport error names the snapshot URL). Exactly 1 request per snapshot.
-// The results are pinned in scripts/fixtures/mystique-results.json (MYSTIQUE_GEN=1 rewrites it), which
-// scripts/check-mystique-snapshot.mjs feeds to the REAL main.js.
+// The fixture is frozen (no GEN any more: the singles can no longer be re-recorded) and sha-pinned by, and fed to,
+// scripts/check-mystique-snapshot.mjs (REAL main.js).
 #[cfg(test)]
 mod mystique_snap_e2e_tests {
     use super::*;
@@ -2782,10 +2563,6 @@ mod mystique_snap_e2e_tests {
         format!("http://{addr}")
     }
 
-    fn val<T: serde::Serialize>(r: Result<T, String>) -> serde_json::Value {
-        match r { Ok(v) => serde_json::json!({ "ok": v }), Err(e) => serde_json::json!({ "err": e }) }
-    }
-
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn mystique_snap_e2e_equals_singles_with_one_request() {
         let sc = Arc::new(Mutex::new(Sc::default()));
@@ -2794,6 +2571,10 @@ mod mystique_snap_e2e_tests {
         std::env::set_var("MAGNETO_API_TOKEN", "check-dummy-token");
         let mut fails = Vec::new();
         let mut cases = serde_json::Map::new();
+        let fpath = concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/fixtures/mystique-results.json");
+        let fx: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fpath).unwrap_or_default()).unwrap_or_default();
+        let fx_singles: std::collections::HashMap<String, serde_json::Value> = fx["cases"].as_object().map(|o| o.iter()
+            .map(|(id, c)| (id.clone(), c["singles"].clone())).collect()).unwrap_or_default();
         for (id, s) in scenarios() {
             let net = s.net;
             *sc.lock().unwrap() = s;
@@ -2805,40 +2586,37 @@ mod mystique_snap_e2e_tests {
             if calls.len() != n_want || (n_want == 1 && calls[0] != MYSTIQUE_SNAPSHOT_PATH) {
                 fails.push(format!("{id} requests {calls:?} want {n_want} × snapshot"));
             }
-            let singles = serde_json::json!({
-                "power": val(fetch_mystique_power().await),
-                "voltage": val(fetch_mystique_voltage().await),
-                "current": val(fetch_mystique_current().await),
-                "frequency": val(fetch_mystique_frequency().await),
-                "energy": val(fetch_mystique_energy().await),
-            });
-            for (k, _, _, _) in MYSTIQUE_LEAVES {
-                let route = if k == "power" { "/telemetry/mystique/power".to_string() } else { format!("/telemetry/mystique/{k}") };
-                let (g, w) = (got[k].to_string(), singles[k].to_string());
-                let want = if net {
-                    w.replace(&format!("{route})"), &format!("{MYSTIQUE_SNAPSHOT_PATH})"))
+            // v1.15: the single commands are removed; compare with their results frozen by v1.14 (recorded live on 567a95a).
+            let singles = if net {
+                // M12 is not pinned (host-specific reqwest text): the single texts named their own route
+                serde_json::json!({})
+            } else {
+                fx_singles.get(id).cloned().unwrap_or_else(|| { fails.push(format!("{id}: no frozen singles in mystique-results.json")); serde_json::json!({}) })
+            };
+            for (k, _, label, _) in MYSTIQUE_LEAVES {
+                let g = got[k].to_string();
+                if net {
+                    // V2 pinned directly: "<label> fetch failed: …(http://127.0.0.1:1/telemetry/mystique/snapshot)…"
+                    let head = format!("{{\"err\":\"{label} fetch failed: ");
+                    let url = format!("(http://127.0.0.1:1{MYSTIQUE_SNAPSHOT_PATH})");
+                    if !g.starts_with(&head) || !g.contains(&url) { fails.push(format!("{id} {k}: V2 got {g} want {head}…{url}")); }
                 } else {
-                    w.replace(" (grace 15 s)", "")
-                };
-                if g != want { fails.push(format!("{id} {k}: got {g} want {want} (single {w})")); }
+                    let w = singles[k].to_string();
+                    let want = w.replace(" (grace 15 s)", "");
+                    if g != want { fails.push(format!("{id} {k}: got {g} want {want} (frozen single {w})")); }
+                }
                 if net && !g.contains("fetch failed: ") { fails.push(format!("{id} {k}: V2 expected a fetch-failed text, got {g}")); }
-                if id == "M07" && !w.contains(" (grace 15 s)") { fails.push(format!("{id} {k}: state not link-down: {w}")); }
+                if id == "M07" && !singles[k].to_string().contains(" (grace 15 s)") { fails.push(format!("{id} {k}: state not link-down: {}", singles[k])); }
             }
             cases.insert(id.into(), serde_json::json!({ "singles": singles, "snapshot": got }));
         }
         if cases["M01"]["snapshot"]["power"] != serde_json::json!({"ok": {"power_w": 2410.5}}) { fails.push("M01 decimal power 2410.5 (Q3)".into()); }
-        let fpath = concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/fixtures/mystique-results.json");
         // only portable cases are pinned (M12's text contains a host-specific reqwest message)
         let mut pinned = cases.clone();
         pinned.remove("M12");
         let doc = serde_json::json!({ "_source": "v1.14 cargo mystique_snap_e2e (real single commands + real snapshot)", "cases": pinned });
-        if std::env::var("MYSTIQUE_GEN").ok().as_deref() == Some("1") {
-            std::fs::write(fpath, serde_json::to_string_pretty(&doc).unwrap() + "\n").unwrap();
-        } else {
-            let raw = std::fs::read_to_string(fpath).unwrap_or_default();
-            let fx: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
-            if fx != doc { fails.push("scripts/fixtures/mystique-results.json != live results (MYSTIQUE_GEN=1 to rewrite)".into()); }
-        }
+        // v1.15: the fixture is frozen (its singles can no longer be re-recorded); the live snapshot must reproduce it.
+        if fx != doc { fails.push("scripts/fixtures/mystique-results.json != frozen singles + live snapshot".into()); }
         std::env::set_var("MAGNETO_API_TOKEN", "");
         let r = fetch_mystique_snapshot().await;
         if r.as_ref().err().map(String::as_str) != Some("MAGNETO_API_TOKEN is not set") { fails.push(format!("missing token: {r:?}")); }
