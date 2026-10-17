@@ -1,0 +1,3824 @@
+{
+ "_source": "magneto-desktop be2ad7b GEN=1 (two single energy invokes fed the frozen singles)",
+ "doms": {
+  "E01": {
+   "today": {
+    "tag": "P",
+    "cls": "watts",
+    "text": "",
+    "attrs": {
+     "class": "err"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "",
+      "text": "Today 9.8 kWh",
+      "attrs": {
+       "data-today-token": "today"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     },
+     {
+      "tag": "#text",
+      "cls": "",
+      "text": " "
+     },
+     {
+      "tag": "SPAN",
+      "cls": "unit",
+      "text": "· yesterday 12.3 kWh",
+      "attrs": {
+       "data-today-token": "yesterday"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     }
+    ]
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1",
+     "role": "group",
+     "aria-label": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+     "aria-describedby": "energy-hours-axis-desc"
+    },
+    "style": {
+     "position": "relative",
+     "marginTop": "10px"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "hours-caption",
+      "text": "Today by hour",
+      "attrs": {
+       "data-caption": "1",
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "left": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "hours-max",
+      "text": "max 1.0 kWh",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "right": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5",
+       "fontVariantNumeric": "tabular-nums"
+      }
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-track",
+      "text": "",
+      "attrs": {
+       "role": "list"
+      },
+      "style": {
+       "display": "flex",
+       "alignItems": "flex-end",
+       "gap": "2px",
+       "height": "56px",
+       "borderBottom": "1px solid rgba(255,255,255,0.12)",
+       "paddingTop": "14px"
+      },
+      "kids": [
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "30%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "00:00–01:00 · 300 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "33.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "01:00–02:00 · 337 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "37.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "02:00–03:00 · 374 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "41.099999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "03:00–04:00 · 411 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "44.800000000000004%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "04:00–05:00 · 448 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "48.5%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "05:00–06:00 · 485 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "52.2%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "06:00–07:00 · 522 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "55.900000000000006%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "07:00–08:00 · 559 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "59.599999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "08:00–09:00 · 596 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "63.3%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "09:00–10:00 · 633 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "67%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "10:00–11:00 · 670 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "70.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "11:00–12:00 · 707 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "74.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "12:00–13:00 · 744 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "78.10000000000001%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "13:00–14:00 · 781 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "81.8%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "14:00–15:00 · 818 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "live"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "85.5%",
+         "background": "rgba(110, 231, 168, 0.85)",
+         "boxShadow": "inset 0 1px 0 rgba(229, 231, 235, 0.6)"
+        },
+        "title": "15:00–16:00 · 855 Wh so far"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "16:00–17:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "17:00–18:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "18:00–19:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "19:00–20:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "20:00–21:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "21:00–22:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "22:00–23:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "23:00–00:00 · later today"
+       }
+      ]
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-axis",
+      "text": "",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "relative",
+       "height": "1.1em",
+       "marginTop": "4px",
+       "fontSize": "0.7rem",
+       "opacity": "0.45",
+       "fontVariantNumeric": "tabular-nums"
+      },
+      "kids": [
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "00",
+        "attrs": {
+         "data-axis-pct": "0",
+         "data-axis-label": "00"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "0%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "06",
+        "attrs": {
+         "data-axis-pct": "25",
+         "data-axis-label": "06"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "25%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "12",
+        "attrs": {
+         "data-axis-pct": "50",
+         "data-axis-label": "12"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "50%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "18",
+        "attrs": {
+         "data-axis-pct": "75",
+         "data-axis-label": "18"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "75%"
+        }
+       }
+      ]
+     },
+     {
+      "tag": "P",
+      "cls": "sr-only",
+      "text": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh.",
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "sr-only",
+      "text": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+      "attrs": {
+       "id": "energy-hours-axis-desc",
+       "aria-hidden": "true",
+       "data-axis-desc": "1"
+      },
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E02": {
+   "today": {
+    "tag": "P",
+    "cls": "watts",
+    "text": "",
+    "attrs": {
+     "class": "err"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "",
+      "text": "Today 9.8 kWh",
+      "attrs": {
+       "data-today-token": "today"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     },
+     {
+      "tag": "#text",
+      "cls": "",
+      "text": " "
+     },
+     {
+      "tag": "SPAN",
+      "cls": "unit",
+      "text": "· yesterday 4.1 kWh (partial)",
+      "attrs": {
+       "data-today-token": "yesterday"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     },
+     {
+      "tag": "#text",
+      "cls": "",
+      "text": " "
+     },
+     {
+      "tag": "SPAN",
+      "cls": "unit",
+      "text": "· counting since 2026-10-17T08:12:00+01:00",
+      "attrs": {
+       "data-today-token": "since"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     }
+    ]
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1",
+     "role": "group",
+     "aria-label": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+     "aria-describedby": "energy-hours-axis-desc"
+    },
+    "style": {
+     "position": "relative",
+     "marginTop": "10px"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "hours-caption",
+      "text": "Today by hour",
+      "attrs": {
+       "data-caption": "1",
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "left": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "hours-max",
+      "text": "max 1.0 kWh",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "right": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5",
+       "fontVariantNumeric": "tabular-nums"
+      }
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-track",
+      "text": "",
+      "attrs": {
+       "role": "list"
+      },
+      "style": {
+       "display": "flex",
+       "alignItems": "flex-end",
+       "gap": "2px",
+       "height": "56px",
+       "borderBottom": "1px solid rgba(255,255,255,0.12)",
+       "paddingTop": "14px"
+      },
+      "kids": [
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "30%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "00:00–01:00 · 300 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "33.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "01:00–02:00 · 337 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "37.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "02:00–03:00 · 374 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "41.099999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "03:00–04:00 · 411 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "44.800000000000004%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "04:00–05:00 · 448 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "48.5%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "05:00–06:00 · 485 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "52.2%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "06:00–07:00 · 522 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "55.900000000000006%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "07:00–08:00 · 559 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "59.599999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "08:00–09:00 · 596 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "63.3%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "09:00–10:00 · 633 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "67%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "10:00–11:00 · 670 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "70.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "11:00–12:00 · 707 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "74.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "12:00–13:00 · 744 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "78.10000000000001%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "13:00–14:00 · 781 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "81.8%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "14:00–15:00 · 818 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "live"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "85.5%",
+         "background": "rgba(110, 231, 168, 0.85)",
+         "boxShadow": "inset 0 1px 0 rgba(229, 231, 235, 0.6)"
+        },
+        "title": "15:00–16:00 · 855 Wh so far"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "16:00–17:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "17:00–18:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "18:00–19:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "19:00–20:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "20:00–21:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "21:00–22:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "22:00–23:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "23:00–00:00 · later today"
+       }
+      ]
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-axis",
+      "text": "",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "relative",
+       "height": "1.1em",
+       "marginTop": "4px",
+       "fontSize": "0.7rem",
+       "opacity": "0.45",
+       "fontVariantNumeric": "tabular-nums"
+      },
+      "kids": [
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "00",
+        "attrs": {
+         "data-axis-pct": "0",
+         "data-axis-label": "00"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "0%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "06",
+        "attrs": {
+         "data-axis-pct": "25",
+         "data-axis-label": "06"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "25%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "12",
+        "attrs": {
+         "data-axis-pct": "50",
+         "data-axis-label": "12"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "50%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "18",
+        "attrs": {
+         "data-axis-pct": "75",
+         "data-axis-label": "18"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "75%"
+        }
+       }
+      ]
+     },
+     {
+      "tag": "P",
+      "cls": "sr-only",
+      "text": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh.",
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "sr-only",
+      "text": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+      "attrs": {
+       "id": "energy-hours-axis-desc",
+       "aria-hidden": "true",
+       "data-axis-desc": "1"
+      },
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E03": {
+   "today": {
+    "tag": "P",
+    "cls": "watts",
+    "text": "",
+    "attrs": {
+     "class": "err"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "",
+      "text": "Today 9.8 kWh",
+      "attrs": {
+       "data-today-token": "today"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     },
+     {
+      "tag": "#text",
+      "cls": "",
+      "text": " "
+     },
+     {
+      "tag": "SPAN",
+      "cls": "unit",
+      "text": "· yesterday 12.3 kWh",
+      "attrs": {
+       "data-today-token": "yesterday"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     }
+    ]
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E04": {
+   "today": {
+    "tag": "P",
+    "cls": "waiting",
+    "text": "no energy today yet (FastAPI 503)",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1",
+     "role": "group",
+     "aria-label": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+     "aria-describedby": "energy-hours-axis-desc"
+    },
+    "style": {
+     "position": "relative",
+     "marginTop": "10px"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "hours-caption",
+      "text": "Today by hour",
+      "attrs": {
+       "data-caption": "1",
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "left": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "hours-max",
+      "text": "max 1.0 kWh",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "right": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5",
+       "fontVariantNumeric": "tabular-nums"
+      }
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-track",
+      "text": "",
+      "attrs": {
+       "role": "list"
+      },
+      "style": {
+       "display": "flex",
+       "alignItems": "flex-end",
+       "gap": "2px",
+       "height": "56px",
+       "borderBottom": "1px solid rgba(255,255,255,0.12)",
+       "paddingTop": "14px"
+      },
+      "kids": [
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "30%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "00:00–01:00 · 300 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "33.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "01:00–02:00 · 337 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "37.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "02:00–03:00 · 374 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "41.099999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "03:00–04:00 · 411 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "44.800000000000004%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "04:00–05:00 · 448 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "48.5%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "05:00–06:00 · 485 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "52.2%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "06:00–07:00 · 522 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "55.900000000000006%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "07:00–08:00 · 559 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "59.599999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "08:00–09:00 · 596 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "63.3%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "09:00–10:00 · 633 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "67%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "10:00–11:00 · 670 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "70.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "11:00–12:00 · 707 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "74.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "12:00–13:00 · 744 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "78.10000000000001%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "13:00–14:00 · 781 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "81.8%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "14:00–15:00 · 818 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "live"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "85.5%",
+         "background": "rgba(110, 231, 168, 0.85)",
+         "boxShadow": "inset 0 1px 0 rgba(229, 231, 235, 0.6)"
+        },
+        "title": "15:00–16:00 · 855 Wh so far"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "16:00–17:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "17:00–18:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "18:00–19:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "19:00–20:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "20:00–21:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "21:00–22:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "22:00–23:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "23:00–00:00 · later today"
+       }
+      ]
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-axis",
+      "text": "",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "relative",
+       "height": "1.1em",
+       "marginTop": "4px",
+       "fontSize": "0.7rem",
+       "opacity": "0.45",
+       "fontVariantNumeric": "tabular-nums"
+      },
+      "kids": [
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "00",
+        "attrs": {
+         "data-axis-pct": "0",
+         "data-axis-label": "00"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "0%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "06",
+        "attrs": {
+         "data-axis-pct": "25",
+         "data-axis-label": "06"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "25%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "12",
+        "attrs": {
+         "data-axis-pct": "50",
+         "data-axis-label": "12"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "50%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "18",
+        "attrs": {
+         "data-axis-pct": "75",
+         "data-axis-label": "18"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "75%"
+        }
+       }
+      ]
+     },
+     {
+      "tag": "P",
+      "cls": "sr-only",
+      "text": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh.",
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "sr-only",
+      "text": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+      "attrs": {
+       "id": "energy-hours-axis-desc",
+       "aria-hidden": "true",
+       "data-axis-desc": "1"
+      },
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E05": {
+   "today": {
+    "tag": "P",
+    "cls": "waiting",
+    "text": "no energy_wh yet (FastAPI 503)",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E06": {
+   "today": {
+    "tag": "P",
+    "cls": "stale",
+    "text": "energy_wh stale: mqtt link down 40 s (grace 15 s)",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E07": {
+   "today": {
+    "tag": "P",
+    "cls": "stale",
+    "text": "energy_wh stale: last update 45 s ago (ttl 30 s)",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E08": {
+   "today": {
+    "tag": "P",
+    "cls": "stale",
+    "text": "energy_wh stale: restored, last update 90 s ago",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E09": {
+   "today": {
+    "tag": "P",
+    "cls": "stale",
+    "text": "energy_wh stale: retained value, age unknown (ttl 30 s)",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E10": {
+   "today": {
+    "tag": "P",
+    "cls": "stale",
+    "text": "energy_wh stale (HTTP 504)",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E11": {
+   "today": {
+    "tag": "P",
+    "cls": "err",
+    "text": "invalid mystique energy today payload",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1",
+     "role": "group",
+     "aria-label": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+     "aria-describedby": "energy-hours-axis-desc"
+    },
+    "style": {
+     "position": "relative",
+     "marginTop": "10px"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "hours-caption",
+      "text": "Today by hour",
+      "attrs": {
+       "data-caption": "1",
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "left": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "hours-max",
+      "text": "max 1.0 kWh",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "right": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5",
+       "fontVariantNumeric": "tabular-nums"
+      }
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-track",
+      "text": "",
+      "attrs": {
+       "role": "list"
+      },
+      "style": {
+       "display": "flex",
+       "alignItems": "flex-end",
+       "gap": "2px",
+       "height": "56px",
+       "borderBottom": "1px solid rgba(255,255,255,0.12)",
+       "paddingTop": "14px"
+      },
+      "kids": [
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "30%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "00:00–01:00 · 300 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "33.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "01:00–02:00 · 337 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "37.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "02:00–03:00 · 374 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "41.099999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "03:00–04:00 · 411 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "44.800000000000004%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "04:00–05:00 · 448 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "48.5%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "05:00–06:00 · 485 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "52.2%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "06:00–07:00 · 522 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "55.900000000000006%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "07:00–08:00 · 559 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "59.599999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "08:00–09:00 · 596 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "63.3%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "09:00–10:00 · 633 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "67%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "10:00–11:00 · 670 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "70.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "11:00–12:00 · 707 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "74.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "12:00–13:00 · 744 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "78.10000000000001%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "13:00–14:00 · 781 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "81.8%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "14:00–15:00 · 818 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "live"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "85.5%",
+         "background": "rgba(110, 231, 168, 0.85)",
+         "boxShadow": "inset 0 1px 0 rgba(229, 231, 235, 0.6)"
+        },
+        "title": "15:00–16:00 · 855 Wh so far"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "16:00–17:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "17:00–18:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "18:00–19:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "19:00–20:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "20:00–21:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "21:00–22:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "22:00–23:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "23:00–00:00 · later today"
+       }
+      ]
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-axis",
+      "text": "",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "relative",
+       "height": "1.1em",
+       "marginTop": "4px",
+       "fontSize": "0.7rem",
+       "opacity": "0.45",
+       "fontVariantNumeric": "tabular-nums"
+      },
+      "kids": [
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "00",
+        "attrs": {
+         "data-axis-pct": "0",
+         "data-axis-label": "00"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "0%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "06",
+        "attrs": {
+         "data-axis-pct": "25",
+         "data-axis-label": "06"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "25%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "12",
+        "attrs": {
+         "data-axis-pct": "50",
+         "data-axis-label": "12"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "50%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "18",
+        "attrs": {
+         "data-axis-pct": "75",
+         "data-axis-label": "18"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "75%"
+        }
+       }
+      ]
+     },
+     {
+      "tag": "P",
+      "cls": "sr-only",
+      "text": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh.",
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "sr-only",
+      "text": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+      "attrs": {
+       "id": "energy-hours-axis-desc",
+       "aria-hidden": "true",
+       "data-axis-desc": "1"
+      },
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E12": {
+   "today": {
+    "tag": "P",
+    "cls": "watts",
+    "text": "",
+    "attrs": {
+     "class": "err"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "",
+      "text": "Today 9.8 kWh",
+      "attrs": {
+       "data-today-token": "today"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     },
+     {
+      "tag": "#text",
+      "cls": "",
+      "text": " "
+     },
+     {
+      "tag": "SPAN",
+      "cls": "unit",
+      "text": "· yesterday 12.3 kWh",
+      "attrs": {
+       "data-today-token": "yesterday"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     }
+    ]
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E13": {
+   "today": {
+    "tag": "P",
+    "cls": "err",
+    "text": "unauthorized (check MAGNETO_API_TOKEN)",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E14": {
+   "today": {
+    "tag": "P",
+    "cls": "err",
+    "text": "mystique energy today HTTP 500",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E15": {
+   "today": {
+    "tag": "P",
+    "cls": "err",
+    "text": "mystique energy today HTTP 404",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E17": {
+   "today": {
+    "tag": "P",
+    "cls": "err",
+    "text": "mystique energy today JSON: error decoding response body",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E18": {
+   "today": {
+    "tag": "P",
+    "cls": "stale",
+    "text": "energy_wh stale (HTTP 504)",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E19": {
+   "today": {
+    "tag": "P",
+    "cls": "err",
+    "text": "Service Unavailable (FastAPI 503)",
+    "attrs": {
+     "class": "err"
+    }
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1"
+    },
+    "kids": [
+     {
+      "tag": "P",
+      "cls": "hours-err",
+      "text": "hours unavailable",
+      "style": {
+       "margin": "8px 0 0",
+       "fontSize": "0.8rem",
+       "opacity": "0.55",
+       "color": "#9ca3af"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  },
+  "E20": {
+   "today": {
+    "tag": "P",
+    "cls": "watts",
+    "text": "",
+    "attrs": {
+     "class": "err"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "",
+      "text": "Today 9.8 kWh",
+      "attrs": {
+       "data-today-token": "today"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     },
+     {
+      "tag": "#text",
+      "cls": "",
+      "text": " "
+     },
+     {
+      "tag": "SPAN",
+      "cls": "unit",
+      "text": "· counting since 2026-10-17T08:00:00+01:00",
+      "attrs": {
+       "data-today-token": "since"
+      },
+      "style": {
+       "whiteSpace": "nowrap"
+      }
+     }
+    ]
+   },
+   "hours": {
+    "tag": "DIV",
+    "cls": "energy-hours",
+    "text": "",
+    "attrs": {
+     "data-energy-hours": "1",
+     "role": "group",
+     "aria-label": "Today by hour, max 1.0 kWh, peaks 15:00 855 Wh, 14:00 818 Wh, 13:00 781 Wh",
+     "aria-describedby": "energy-hours-axis-desc"
+    },
+    "style": {
+     "position": "relative",
+     "marginTop": "10px"
+    },
+    "kids": [
+     {
+      "tag": "SPAN",
+      "cls": "hours-caption",
+      "text": "Today by hour",
+      "attrs": {
+       "data-caption": "1",
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "left": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "hours-max",
+      "text": "max 1.0 kWh",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "absolute",
+       "top": "0",
+       "right": "0",
+       "fontSize": "0.65rem",
+       "opacity": "0.5",
+       "fontVariantNumeric": "tabular-nums"
+      }
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-track",
+      "text": "",
+      "attrs": {
+       "role": "list"
+      },
+      "style": {
+       "display": "flex",
+       "alignItems": "flex-end",
+       "gap": "2px",
+       "height": "56px",
+       "borderBottom": "1px solid rgba(255,255,255,0.12)",
+       "paddingTop": "14px"
+      },
+      "kids": [
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "30%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "00:00–01:00 · 300 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "33.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "01:00–02:00 · 337 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "37.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "02:00–03:00 · 374 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "41.099999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "03:00–04:00 · 411 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "44.800000000000004%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "04:00–05:00 · 448 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "48.5%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "05:00–06:00 · 485 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "52.2%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "06:00–07:00 · 522 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "55.900000000000006%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "07:00–08:00 · 559 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "59.599999999999994%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "08:00–09:00 · 596 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "63.3%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "09:00–10:00 · 633 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "67%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "10:00–11:00 · 670 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "70.7%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "11:00–12:00 · 707 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "74.4%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "12:00–13:00 · 744 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "78.10000000000001%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "13:00–14:00 · 781 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "value"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "81.8%",
+         "background": "rgba(110, 231, 168, 0.55)"
+        },
+        "title": "14:00–15:00 · 818 Wh"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "live"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "1",
+         "height": "85.5%",
+         "background": "rgba(110, 231, 168, 0.85)",
+         "boxShadow": "inset 0 1px 0 rgba(229, 231, 235, 0.6)"
+        },
+        "title": "15:00–16:00 · 855 Wh so far"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "16:00–17:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "17:00–18:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "18:00–19:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "19:00–20:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "20:00–21:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "21:00–22:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "22:00–23:00 · later today"
+       },
+       {
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "attrs": {
+         "role": "listitem",
+         "data-state": "future"
+        },
+        "style": {
+         "flex": "1",
+         "minWidth": "0",
+         "alignSelf": "flex-end",
+         "borderRadius": "2px 2px 0 0",
+         "opacity": "0.25",
+         "height": "2px",
+         "background": "transparent",
+         "boxShadow": "inset 0 0 0 1px rgba(255,255,255,0.08)"
+        },
+        "title": "23:00–00:00 · later today"
+       }
+      ]
+     },
+     {
+      "tag": "DIV",
+      "cls": "hours-axis",
+      "text": "",
+      "attrs": {
+       "aria-hidden": "true"
+      },
+      "style": {
+       "position": "relative",
+       "height": "1.1em",
+       "marginTop": "4px",
+       "fontSize": "0.7rem",
+       "opacity": "0.45",
+       "fontVariantNumeric": "tabular-nums"
+      },
+      "kids": [
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "00",
+        "attrs": {
+         "data-axis-pct": "0",
+         "data-axis-label": "00"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "0%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "06",
+        "attrs": {
+         "data-axis-pct": "25",
+         "data-axis-label": "06"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "25%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "12",
+        "attrs": {
+         "data-axis-pct": "50",
+         "data-axis-label": "12"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "50%"
+        }
+       },
+       {
+        "tag": "SPAN",
+        "cls": "",
+        "text": "18",
+        "attrs": {
+         "data-axis-pct": "75",
+         "data-axis-label": "18"
+        },
+        "style": {
+         "position": "absolute",
+         "left": "75%"
+        }
+       }
+      ]
+     },
+     {
+      "tag": "P",
+      "cls": "sr-only",
+      "text": "Top hours: 15:00 855 Wh; 14:00 818 Wh; 13:00 781 Wh.",
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     },
+     {
+      "tag": "SPAN",
+      "cls": "sr-only",
+      "text": "Hour marks 00, 06, 12 and 18; 24 bars, one per hour from 00:00.",
+      "attrs": {
+       "id": "energy-hours-axis-desc",
+       "aria-hidden": "true",
+       "data-axis-desc": "1"
+      },
+      "style": {
+       "position": "absolute",
+       "width": "1px",
+       "height": "1px",
+       "overflow": "hidden",
+       "clip": "rect(0,0,0,0)"
+      }
+     }
+    ]
+   },
+   "htmlWrites": 0
+  }
+ }
+}
