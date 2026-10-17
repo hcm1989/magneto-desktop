@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * CI: v1.07 Sentinel inputs line (desktop) — batch route wiring + rendered-line goldens.
- * The Rust side (one request per tick, 404-only fallback, 60 s memo, results === main) is checked by
- * `cargo test --locked inputs_batch` (expects 5 passed). Here: every I01–I12 + P504 result recorded on
- * main bd6bc88 (scripts/fixtures/inputs-batch-golden.json) goes through main.js's invoke mapping and the
- * REAL src/inputs.js renderer into a fake DOM; text / opacity / colours must equal the lines recorded on
- * main (scripts/fixtures/inputs-batch-lines.json, GEN=1). Plus wiring pins. Named FAILs, never a crash.
+ * CI: v1.08 Sentinel inputs line (desktop) — batch route only (no 12-call fallback, no 404 memo) + line goldens.
+ * The Rust side (exactly 1 request per tick even on a 404, results === main, 404 → main's 401 result) is checked
+ * by `cargo test --locked inputs_batch` (expects 5 passed). Here: every I01–I12 + P504 result recorded on main
+ * b14d9b0 (scripts/fixtures/inputs-batch-golden.json) goes through main.js's invoke mapping and the REAL
+ * src/inputs.js renderer into a fake DOM; text / opacity / colours must equal the lines recorded on main
+ * (scripts/fixtures/inputs-batch-lines.json, GEN=1). I07 / P504 are fake-only states. Plus pins. Named FAILs.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -33,7 +33,9 @@ if (SI) {
   const prev = SI.stepInputs(null, { ok: true, status: "online", status_link_down: false, link_down: [], leaves: Object.fromEntries(KEYS.map((k) => [k, "ON"])) });
   for (const [id, s] of Object.entries(cases)) {
     const host = makeEl("p", []);
-    SI.renderInputsLine(host, SI.buildInputsLine(SI.stepInputs(prev, asInvoke(s))));
+    // v1.08: the I10 (404) command result is main's I08 (401) result — asserted by the cargo e2e test
+    const r = !process.env.GEN && id === "I10" ? cases.I08 : s;
+    SI.renderInputsLine(host, SI.buildInputsLine(SI.stepInputs(prev, asInvoke(r))));
     lines[id] = { text: host.text, opacity: host.style.opacity, greyed: host.getAttribute("data-greyed"), colors: host.children.map((c) => c.style.color).join(",") };
   }
 }
@@ -42,7 +44,8 @@ const G = JSON.parse(read("scripts/fixtures/inputs-batch-lines.json") || "{}").l
 const ids = ["I01", "I02", "I03", "I04", "I05", "I06", "I07", "I08", "I09", "I10", "I11", "I12", "P504"];
 for (const id of ids) {
   assert(id in cases, `golden result ${id} present`);
-  assert(JSON.stringify(lines[id]) === JSON.stringify(G[id]), `${id} rendered line === main: got ${JSON.stringify(lines[id])} want ${JSON.stringify(G[id])}`);
+  const want = id === "I10" ? "I08" : id; // v1.08: 404 → main's 401 line
+  assert(JSON.stringify(lines[id]) === JSON.stringify(G[want]), `${id} rendered line === main ${want}${["I07", "P504"].includes(id) ? " [fake-only]" : ""}: got ${JSON.stringify(lines[id])} want ${JSON.stringify(G[want])}`);
 }
 assert(G.I08 && G.I08.text === "inputs unavailable" && G.I04 && G.I04.greyed === "1", "golden sanity: 401 unavailable, 504 greyed");
 
@@ -52,13 +55,14 @@ const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
 const pkg = JSON.parse(read("package.json") || "{}");
 const ci = read(".github/workflows/ci.yml");
-assert(html.includes("<title>Magneto — v1.07</title>") && conf.includes('"title": "Magneto — v1.07"'), "titles v1.07");
+assert(html.includes("<title>Magneto — v1.08</title>") && conf.includes('"title": "Magneto — v1.08"'), "titles v1.08");
 assert(pkg.version === "0.15.0", "package 0.15.0");
 assert(rs.includes('const INPUTS_BATCH_PATH: &str = "/telemetry/sabretooth/sentinel/inputs";'), "batch route constant");
-assert(/const INPUTS_BATCH_404_MEMO: Duration = Duration::from_secs\(60\);/.test(rs), "404 memo 60 s");
-const fb = rs.slice(rs.indexOf("pub fn inputs_from_batch"), rs.indexOf("fn inputs_batch_missing"));
-assert(/if code == 404 \{\s*return InputsBatch::Fallback;/.test(fb) && (fb.match(/InputsBatch::Fallback/g) || []).length === 1, "fallback on 404 only");
-const cmd = rs.slice(rs.indexOf("async fn fetch_sentinel_inputs()"), rs.indexOf("async fn fetch_sentinel_inputs_fanout()"));
+assert(!/fetch_sentinel_inputs_fanout|INPUTS_BATCH_404_MEMO|INPUTS_BATCH_MISSING_UNTIL|inputs_batch_missing|inputs_batch_memo_expire_for_test|InputsBatch/.test(rs), "v1.08: no fan-out, no 404 memo, no Fallback");
+const fb = rs.slice(rs.indexOf("pub fn inputs_from_batch"), rs.indexOf("#[tauri::command]\nasync fn fetch_sentinel_inputs()"));
+assert(/if code == 401 \|\| code == 404 \{\s*return Err\("inputs unavailable"\.to_string\(\)\);/.test(fb), "404 → inputs unavailable (same as 401)");
+const cmd = rs.slice(rs.indexOf("async fn fetch_sentinel_inputs()"), rs.indexOf("// v1.01: read-only load-shed dry-run SUMMARY"));
+assert(/inputs_from_batch\(code, body\.as_ref\(\)\)\s*\}/.test(cmd) && (cmd.match(/get_input\(/g) || []).length === 1, "command: exactly one get_input (the batch)");
 assert(/get_input\(INPUTS_BATCH_PATH\.to_string\(\)\)\.await\.map_err\(\|_\| "inputs unavailable"\.to_string\(\)\)\?/.test(cmd), "network / bad JSON → unavailable, no fallback");
 assert(!/relay\/|\/set|\.post\(|\.put\(|\.patch\(|\.delete\(/.test((fb + cmd).replace(/^\s*\/\/.*$/gm, "")), "GET only");
 const main = read("src/main.js");

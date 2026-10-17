@@ -1,5 +1,5 @@
 {
-  "_source": "magneto-desktop bd6bc88 INPUTS_BATCH_GEN=1 (12-call fetch_sentinel_inputs)",
+  "_source": "magneto-desktop b14d9b0 INPUTS_BATCH_GEN=1 (v1.07 fetch_sentinel_inputs)",
   "cases": {
     "I01": "{\"status\":\"online\",\"status_link_down\":false,\"leaves\":{\"auto\":\"OFF\",\"k1\":\"ON\",\"k2\":\"OFF\",\"k3\":\"ON\",\"k4\":\"OFF\",\"k5\":\"OFF\",\"k6\":\"OFF\",\"k7\":\"ON\",\"k8\":\"OFF\",\"k9\":\"OFF\",\"manual\":\"ON\"},\"link_down\":[]}",
     "I02": "{\"status\":\"online\",\"status_link_down\":false,\"leaves\":{\"auto\":\"OFF\",\"k1\":\"ON\",\"k2\":\"OFF\",\"k3\":null,\"k4\":\"OFF\",\"k5\":\"OFF\",\"k6\":\"OFF\",\"k7\":\"ON\",\"k8\":\"OFF\",\"k9\":\"OFF\",\"manual\":\"ON\"},\"link_down\":[]}",

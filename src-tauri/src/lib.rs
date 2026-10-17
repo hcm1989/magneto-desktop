@@ -1553,24 +1553,14 @@ async fn fetch_loadshed_dryrun() -> Result<serde_json::Value, String> {
 }
 
 // v1.07: one GET /telemetry/sabretooth/sentinel/inputs per tick (magneto-api 0.102.0 / v1.06) instead of 12.
-// 401 → Err (unavailable); 404 (API older than 0.102.0) → the v0.93 12-call path below, remembered 60 s;
+// v1.08: no 12-call fallback, no 404 memo — 401 / 404 → Err (inputs unavailable), always 1 request;
 // any other code X → exactly what 12 answers of X give (504 → all link_down + status_link_down);
-// network / bad JSON → Err, no fallback. Output identical to the 12-call path. GET only.
+// network / bad JSON → Err. GET only.
 const INPUTS_BATCH_PATH: &str = "/telemetry/sabretooth/sentinel/inputs";
-const INPUTS_BATCH_404_MEMO: Duration = Duration::from_secs(60);
-static INPUTS_BATCH_MISSING_UNTIL: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
 
-pub enum InputsBatch {
-    Done(Result<SentinelInputsOk, String>),
-    Fallback,
-}
-
-pub fn inputs_from_batch(code: u16, body: Option<&serde_json::Value>) -> InputsBatch {
-    if code == 401 {
-        return InputsBatch::Done(Err("inputs unavailable".to_string()));
-    }
-    if code == 404 {
-        return InputsBatch::Fallback;
+pub fn inputs_from_batch(code: u16, body: Option<&serde_json::Value>) -> Result<SentinelInputsOk, String> {
+    if code == 401 || code == 404 {
+        return Err("inputs unavailable".to_string());
     }
     let mut leaves = std::collections::BTreeMap::new();
     let mut link_down = Vec::new();
@@ -1581,7 +1571,7 @@ pub fn inputs_from_batch(code: u16, body: Option<&serde_json::Value>) -> InputsB
                 link_down.push(n.to_string());
             }
         }
-        return InputsBatch::Done(Ok(SentinelInputsOk { status: None, status_link_down: code == 504, leaves, link_down }));
+        return Ok(SentinelInputsOk { status: None, status_link_down: code == 504, leaves, link_down });
     }
     let empty = serde_json::json!({});
     let b = body.unwrap_or(&empty);
@@ -1597,75 +1587,20 @@ pub fn inputs_from_batch(code: u16, body: Option<&serde_json::Value>) -> InputsB
             link_down.push(n.to_string());
         }
     }
-    InputsBatch::Done(Ok(SentinelInputsOk {
+    Ok(SentinelInputsOk {
         status: parse_input_status(b),
         status_link_down: b.get("status_link_down").and_then(|v| v.as_bool()) == Some(true),
         leaves,
         link_down,
-    }))
-}
-
-fn inputs_batch_missing() -> bool {
-    let g = INPUTS_BATCH_MISSING_UNTIL.lock().unwrap_or_else(|e| e.into_inner());
-    matches!(*g, Some(t) if std::time::Instant::now() < t)
-}
-
-#[cfg(test)]
-pub fn inputs_batch_memo_expire_for_test() {
-    *INPUTS_BATCH_MISSING_UNTIL.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    })
 }
 
 #[tauri::command]
 async fn fetch_sentinel_inputs() -> Result<SentinelInputsOk, String> {
     load_env();
     token()?;
-    if inputs_batch_missing() {
-        return fetch_sentinel_inputs_fanout().await;
-    }
     let (code, body) = get_input(INPUTS_BATCH_PATH.to_string()).await.map_err(|_| "inputs unavailable".to_string())?;
-    match inputs_from_batch(code, body.as_ref()) {
-        InputsBatch::Done(r) => r,
-        InputsBatch::Fallback => {
-            *INPUTS_BATCH_MISSING_UNTIL.lock().unwrap_or_else(|e| e.into_inner()) =
-                Some(std::time::Instant::now() + INPUTS_BATCH_404_MEMO);
-            fetch_sentinel_inputs_fanout().await
-        }
-    }
-}
-
-// v0.93 path, kept verbatim as the v1.07 fallback for APIs older than 0.102.0 (batch 404).
-async fn fetch_sentinel_inputs_fanout() -> Result<SentinelInputsOk, String> {
-    load_env();
-    token()?;
-    let st = tokio::spawn(get_input("/telemetry/sabretooth/status".to_string()));
-    let hs: Vec<_> = INPUT_LEAVES
-        .iter()
-        .map(|n| tokio::spawn(get_input(format!("/telemetry/sabretooth/sentinel/{n}"))))
-        .collect();
-    let unavailable = || "inputs unavailable".to_string();
-    let (sc, sb) = st.await.map_err(|_| unavailable())?.map_err(|_| unavailable())?;
-    let mut leaves = std::collections::BTreeMap::new();
-    let mut link_down = Vec::new();
-    let mut any_401 = sc == 401;
-    for (n, h) in INPUT_LEAVES.iter().zip(hs) {
-        let (code, body) = h.await.map_err(|_| unavailable())?.map_err(|_| unavailable())?;
-        if code == 401 {
-            any_401 = true;
-        }
-        if code == 504 {
-            link_down.push(n.to_string());
-        }
-        leaves.insert(n.to_string(), body.as_ref().and_then(|b| parse_input_leaf(b, n)));
-    }
-    if any_401 {
-        return Err(unavailable());
-    }
-    Ok(SentinelInputsOk {
-        status: sb.as_ref().and_then(parse_input_status),
-        status_link_down: sc == 504,
-        leaves,
-        link_down,
-    })
+    inputs_from_batch(code, body.as_ref())
 }
 
 // v1.01: read-only load-shed dry-run SUMMARY (existing GET /loadshed/dryrun/summary, magneto-api v0.100).
@@ -3052,11 +2987,10 @@ mod inputs_batch_unit_tests {
     use super::*;
     use serde_json::json;
 
-    fn ok(r: InputsBatch) -> SentinelInputsOk {
+    fn ok(r: Result<SentinelInputsOk, String>) -> SentinelInputsOk {
         match r {
-            InputsBatch::Done(Ok(v)) => v,
-            InputsBatch::Done(Err(e)) => panic!("unexpected Err {e}"),
-            InputsBatch::Fallback => panic!("unexpected Fallback"),
+            Ok(v) => v,
+            Err(e) => panic!("unexpected Err {e}"),
         }
     }
 
@@ -3078,9 +3012,9 @@ mod inputs_batch_unit_tests {
     }
 
     #[test]
-    fn inputs_batch_unit_401_unavailable_404_fallback() {
-        assert!(matches!(inputs_from_batch(401, None), InputsBatch::Done(Err(ref e)) if e == "inputs unavailable"));
-        assert!(matches!(inputs_from_batch(404, None), InputsBatch::Fallback));
+    fn inputs_batch_unit_401_and_404_unavailable() {
+        assert_eq!(inputs_from_batch(401, None).err().as_deref(), Some("inputs unavailable"));
+        assert_eq!(inputs_from_batch(404, None).err().as_deref(), Some("inputs unavailable"), "v1.08: 404 → unavailable, no fallback");
     }
 
     #[test]
@@ -3102,9 +3036,10 @@ mod inputs_batch_unit_tests {
     }
 }
 
-// v1.07 end-to-end: the REAL fetch_sentinel_inputs command against a std TcpListener fake API on
+// v1.08 end-to-end: the REAL fetch_sentinel_inputs command against a std TcpListener fake API on
 // 127.0.0.1 that answers the batch route AND the 12 single routes consistently. Results must equal the
-// golden recorded on main bd6bc88 (12-call path, INPUTS_BATCH_GEN=1); request counts per tick checked.
+// golden recorded on main b14d9b0 (INPUTS_BATCH_GEN=1); I10 (404) is pinned to main's I08 (401).
+// I07 and P504 are fake-only states. Exactly 1 request per tick in every state, even on a 404.
 #[cfg(test)]
 mod inputs_batch_e2e_tests {
     use super::*;
@@ -3215,8 +3150,11 @@ mod inputs_batch_e2e_tests {
         let gpath = concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/fixtures/inputs-batch-golden.json");
         let mut got = serde_json::Map::new();
         let mut counts = std::collections::BTreeMap::new();
-        for (id, s) in scenarios() {
-            inputs_batch_memo_expire_for_test();
+        // I10 (404) last so main's 60 s memo (when recording goldens on main) cannot leak into other states
+        let mut order = scenarios();
+        let i10 = order.remove(9);
+        order.push(i10);
+        for (id, s) in order {
             *sc.lock().unwrap() = s;
             std::env::set_var("MAGNETO_API_BASE_URL", if id == "I09" { "http://127.0.0.1:1".to_string() } else { url.clone() });
             let (r, calls) = tick(&log).await;
@@ -3224,39 +3162,34 @@ mod inputs_batch_e2e_tests {
             counts.insert(id, calls);
         }
         if std::env::var("INPUTS_BATCH_GEN").as_deref() == Ok("1") {
-            let v = serde_json::json!({"_source": "magneto-desktop bd6bc88 INPUTS_BATCH_GEN=1 (12-call fetch_sentinel_inputs)", "cases": got});
+            let v = serde_json::json!({"_source": "magneto-desktop b14d9b0 INPUTS_BATCH_GEN=1 (v1.07 fetch_sentinel_inputs)", "cases": got});
             std::fs::write(gpath, serde_json::to_string_pretty(&v).unwrap() + "\n").unwrap();
             return;
         }
         let g: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(gpath).unwrap_or_default()).unwrap_or_default();
         let mut fails = Vec::new();
         for (id, _) in scenarios() {
-            if g["cases"][id] != got[id] { fails.push(format!("{id} result != main: got {} want {}", got[id], g["cases"][id])); }
+            let want = if id == "I10" { "I08" } else { id };
+            if g["cases"][want] != got[id] { fails.push(format!("{id} result != main {want}: got {} want {}", got[id], g["cases"][want])); }
         }
         let b = "/telemetry/sabretooth/sentinel/inputs";
         for (id, calls) in &counts {
-            let want = match *id { "I09" => 0, "I10" => 13, _ => 1 };
+            let want = if *id == "I09" { 0 } else { 1 };
             if calls.len() != want { fails.push(format!("{id} requests {} want {want}", calls.len())); }
             if want >= 1 && calls.first().map(|s| s.as_str()) != Some(b) { fails.push(format!("{id} first request {:?} want batch", calls.first())); }
         }
-        // I10 old API: 13, then 12 while the 404 memo holds, then the batch is probed again after expiry
-        inputs_batch_memo_expire_for_test();
+        // I10 (404) ticked 4× back to back → 1,1,1,1, only the batch path, unavailable every time (no memo)
         *sc.lock().unwrap() = scenarios()[9].1.clone();
         std::env::set_var("MAGNETO_API_BASE_URL", url.clone());
-        let (r1, c1) = tick(&log).await;
-        let (r2, c2) = tick(&log).await;
-        let (_, c3) = tick(&log).await;
-        if c1.len() != 13 || c2.len() != 12 || c3.len() != 12 || c2.contains(&b.to_string()) { fails.push(format!("I10 memo counts {} {} {}", c1.len(), c2.len(), c3.len())); }
-        if r1 != r2 { fails.push("I10 result differs across ticks".into()); }
-        {
-            let g = INPUTS_BATCH_MISSING_UNTIL.lock().unwrap();
-            let left = g.map(|t| t.saturating_duration_since(std::time::Instant::now())).unwrap_or_default();
-            if left < Duration::from_secs(55) || left > Duration::from_secs(60) { fails.push(format!("I10 memo {left:?} want ~60 s")); }
-        }
-        inputs_batch_memo_expire_for_test();
+        let mut seq = Vec::new();
+        for _ in 0..4 { seq.push(tick(&log).await); }
+        let ns: Vec<usize> = seq.iter().map(|(_, c)| c.len()).collect();
+        if ns != vec![1, 1, 1, 1] { fails.push(format!("I10 404 counts {ns:?} want [1, 1, 1, 1]")); }
+        if !seq.iter().all(|(_, c)| c.iter().all(|p| p == b)) { fails.push("I10 404 hit a single-leaf route".into()); }
+        if !seq.iter().all(|(r, _)| r == "ERR:inputs unavailable") { fails.push("I10 404 not inputs unavailable on every tick".into()); }
         *sc.lock().unwrap() = Sc::default();
         let (_, c4) = tick(&log).await;
-        if c4.len() != 1 { fails.push(format!("upgraded API after memo expiry: {} requests want 1", c4.len())); }
+        if c4.len() != 1 { fails.push(format!("upgraded API right after 404 ticks: {} requests want 1", c4.len())); }
         assert!(fails.is_empty(), "inputs_batch e2e: {} failed:\n{}", fails.len(), fails.join("\n"));
     }
 }

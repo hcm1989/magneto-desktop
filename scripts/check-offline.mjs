@@ -31,7 +31,7 @@ const lib = read("src-tauri/src/lib.rs");
 assert(/id="energy-days"><\/div>\s*<p id="ingest-health">/.test(html) && (html.match(/id="offline-banner"/g) || []).length === 1, "v0.88: in-card spot removed (ingest line alone), one banner host");
 assert(/<script src="ingest\.js"><\/script>\s*<script src="offline\.js"><\/script>\s*(?:<script src="peak\.js"><\/script>\s*)?(?:<script src="nearlimit\.js"><\/script>\s*)?(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "offline.js loaded before main.js");
 assert(!html.includes("data-offline-alert"), "v0.88: card-level silent opt-out removed");
-assert(html.includes("<title>Magneto — v1.07</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.07"'), "titles v1.07");
+assert(html.includes("<title>Magneto — v1.08</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.08"'), "titles v1.08");
 assert(/async fn fetch_offline_status\(\)/.test(lib) && /fetch_mystique_ingest,\s*(?:fetch_mystique_power_peak,\s*)?fetch_offline_status,/.test(lib), "Tauri command fetch_offline_status registered");
 const rs = lib.slice(lib.indexOf("pub fn parse_offline_status"), lib.indexOf("async fn fetch_offline_status"));
 assert(rs.includes(".as_f64()") && rs.includes("is_finite()"), "Rust ages via as_f64 + finite check");
