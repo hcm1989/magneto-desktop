@@ -64,6 +64,15 @@ jobs:
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
+      - name: cargo check --locked --all-targets (fail on warnings, v1.17)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo check --locked --all-targets --message-format=short --color=never 2>&1) || { echo "$out"; exit 1; }
+          echo "$out"
+          n=$(echo "$out" | grep -cE '^[^ ]+: warning: ' || true)
+          echo "per-warning lines: $n"
+          if [ "$n" -gt 0 ]; then echo "$out" | grep -E '^[^ ]+: warning: '; echo "FAIL: $n cargo warning(s) (v1.17: CI is warning-free)"; exit 1; fi
+          if echo "$out" | grep -E '^warning: '; then echo "FAIL: cargo warning summary without per-warning lines (v1.17)"; exit 1; fi
       - name: cargo test --locked (energy today 0.1 kWh parse)
         working-directory: src-tauri
         run: cargo test --locked energy_today_parse
