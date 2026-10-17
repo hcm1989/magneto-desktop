@@ -1,0 +1,1677 @@
+{
+ "_source": "magneto-desktop f0e7ef9 GEN=1 (25 per-leaf invokes)",
+ "doms": {
+  "S01": {
+   "cards": {
+    "status": [
+     "ok",
+     "online"
+    ],
+    "door": [
+     "ok",
+     "CLOSED"
+    ],
+    "manual": [
+     "ok",
+     "ON"
+    ],
+    "auto": [
+     "off",
+     "OFF"
+    ],
+    "cmd-230v": [
+     "off",
+     "OFF"
+    ],
+    "d1": [
+     "off",
+     "OFF"
+    ],
+    "d2": [
+     "off",
+     "OFF"
+    ],
+    "d3": [
+     "off",
+     "OFF"
+    ],
+    "d4": [
+     "off",
+     "OFF"
+    ],
+    "d5": [
+     "off",
+     "OFF"
+    ],
+    "d6": [
+     "off",
+     "OFF"
+    ],
+    "d7": [
+     "off",
+     "OFF"
+    ],
+    "d8": [
+     "off",
+     "OFF"
+    ],
+    "d9": [
+     "off",
+     "OFF"
+    ],
+    "kb": [
+     "off",
+     "OFF"
+    ],
+    "k1": [
+     "ok",
+     "ON"
+    ],
+    "k2": [
+     "off",
+     "OFF"
+    ],
+    "k3": [
+     "off",
+     "OFF"
+    ],
+    "k4": [
+     "off",
+     "OFF"
+    ],
+    "k5": [
+     "off",
+     "OFF"
+    ],
+    "k6": [
+     "off",
+     "OFF"
+    ],
+    "k7": [
+     "ok",
+     "ON"
+    ],
+    "k8": [
+     "off",
+     "OFF"
+    ],
+    "k9": [
+     "off",
+     "OFF"
+    ],
+    "id1": [
+     "off",
+     "OFF"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "online",
+     "#6ee7a8",
+     "online"
+    ],
+    "ms-sent": [
+     "24 ok",
+     "#6ee7a8",
+     "24 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S02": {
+   "cards": {
+    "status": [
+     "off",
+     "offline"
+    ],
+    "door": [
+     "ok",
+     "CLOSED"
+    ],
+    "manual": [
+     "ok",
+     "ON"
+    ],
+    "auto": [
+     "off",
+     "OFF"
+    ],
+    "cmd-230v": [
+     "off",
+     "OFF"
+    ],
+    "d1": [
+     "off",
+     "OFF"
+    ],
+    "d2": [
+     "off",
+     "OFF"
+    ],
+    "d3": [
+     "off",
+     "OFF"
+    ],
+    "d4": [
+     "off",
+     "OFF"
+    ],
+    "d5": [
+     "off",
+     "OFF"
+    ],
+    "d6": [
+     "off",
+     "OFF"
+    ],
+    "d7": [
+     "off",
+     "OFF"
+    ],
+    "d8": [
+     "off",
+     "OFF"
+    ],
+    "d9": [
+     "off",
+     "OFF"
+    ],
+    "kb": [
+     "off",
+     "OFF"
+    ],
+    "k1": [
+     "ok",
+     "ON"
+    ],
+    "k2": [
+     "off",
+     "OFF"
+    ],
+    "k3": [
+     "off",
+     "OFF"
+    ],
+    "k4": [
+     "off",
+     "OFF"
+    ],
+    "k5": [
+     "off",
+     "OFF"
+    ],
+    "k6": [
+     "off",
+     "OFF"
+    ],
+    "k7": [
+     "ok",
+     "ON"
+    ],
+    "k8": [
+     "off",
+     "OFF"
+    ],
+    "k9": [
+     "off",
+     "OFF"
+    ],
+    "id1": [
+     "off",
+     "OFF"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "offline",
+     "#f0d78c",
+     "offline"
+    ],
+    "ms-sent": [
+     "24 ok",
+     "#6ee7a8",
+     "24 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth offline",
+      "#f0d78c"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S03": {
+   "cards": {
+    "status": [
+     "waiting",
+     "no status yet (FastAPI 503)"
+    ],
+    "door": [
+     "waiting",
+     "no sentinel door yet (FastAPI 503)"
+    ],
+    "manual": [
+     "waiting",
+     "no sentinel manual yet (FastAPI 503)"
+    ],
+    "auto": [
+     "waiting",
+     "no sentinel auto yet (FastAPI 503)"
+    ],
+    "cmd-230v": [
+     "waiting",
+     "no sentinel cmd-230v yet (FastAPI 503)"
+    ],
+    "d1": [
+     "waiting",
+     "no sentinel d1 yet (FastAPI 503)"
+    ],
+    "d2": [
+     "waiting",
+     "no sentinel d2 yet (FastAPI 503)"
+    ],
+    "d3": [
+     "waiting",
+     "no sentinel d3 yet (FastAPI 503)"
+    ],
+    "d4": [
+     "waiting",
+     "no sentinel d4 yet (FastAPI 503)"
+    ],
+    "d5": [
+     "waiting",
+     "no sentinel d5 yet (FastAPI 503)"
+    ],
+    "d6": [
+     "waiting",
+     "no sentinel d6 yet (FastAPI 503)"
+    ],
+    "d7": [
+     "waiting",
+     "no sentinel d7 yet (FastAPI 503)"
+    ],
+    "d8": [
+     "waiting",
+     "no sentinel d8 yet (FastAPI 503)"
+    ],
+    "d9": [
+     "waiting",
+     "no sentinel d9 yet (FastAPI 503)"
+    ],
+    "kb": [
+     "waiting",
+     "no sentinel kb yet (FastAPI 503)"
+    ],
+    "k1": [
+     "waiting",
+     "no sentinel k1 yet (FastAPI 503)"
+    ],
+    "k2": [
+     "waiting",
+     "no sentinel k2 yet (FastAPI 503)"
+    ],
+    "k3": [
+     "waiting",
+     "no sentinel k3 yet (FastAPI 503)"
+    ],
+    "k4": [
+     "waiting",
+     "no sentinel k4 yet (FastAPI 503)"
+    ],
+    "k5": [
+     "waiting",
+     "no sentinel k5 yet (FastAPI 503)"
+    ],
+    "k6": [
+     "waiting",
+     "no sentinel k6 yet (FastAPI 503)"
+    ],
+    "k7": [
+     "waiting",
+     "no sentinel k7 yet (FastAPI 503)"
+    ],
+    "k8": [
+     "waiting",
+     "no sentinel k8 yet (FastAPI 503)"
+    ],
+    "k9": [
+     "waiting",
+     "no sentinel k9 yet (FastAPI 503)"
+    ],
+    "id1": [
+     "waiting",
+     "no sentinel id1 yet (FastAPI 503)"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "waiting",
+     "#6b7280",
+     "waiting"
+    ],
+    "ms-sent": [
+     "0 ok · 24 waiting",
+     "#6b7280",
+     "0 ok · 24 waiting"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth waiting",
+      "#6b7280"
+     ],
+     [
+      "Sentinel 24 waiting",
+      "#6b7280"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S04": {
+   "cards": {
+    "status": [
+     "err",
+     "status HTTP 504"
+    ],
+    "door": [
+     "err",
+     "door HTTP 504"
+    ],
+    "manual": [
+     "err",
+     "manual HTTP 504"
+    ],
+    "auto": [
+     "err",
+     "auto HTTP 504"
+    ],
+    "cmd-230v": [
+     "err",
+     "cmd-230v HTTP 504"
+    ],
+    "d1": [
+     "err",
+     "d1 HTTP 504"
+    ],
+    "d2": [
+     "err",
+     "d2 HTTP 504"
+    ],
+    "d3": [
+     "err",
+     "d3 HTTP 504"
+    ],
+    "d4": [
+     "err",
+     "d4 HTTP 504"
+    ],
+    "d5": [
+     "err",
+     "d5 HTTP 504"
+    ],
+    "d6": [
+     "err",
+     "d6 HTTP 504"
+    ],
+    "d7": [
+     "err",
+     "d7 HTTP 504"
+    ],
+    "d8": [
+     "err",
+     "d8 HTTP 504"
+    ],
+    "d9": [
+     "err",
+     "d9 HTTP 504"
+    ],
+    "kb": [
+     "err",
+     "kb HTTP 504"
+    ],
+    "k1": [
+     "err",
+     "k1 HTTP 504"
+    ],
+    "k2": [
+     "err",
+     "k2 HTTP 504"
+    ],
+    "k3": [
+     "err",
+     "k3 HTTP 504"
+    ],
+    "k4": [
+     "err",
+     "k4 HTTP 504"
+    ],
+    "k5": [
+     "err",
+     "k5 HTTP 504"
+    ],
+    "k6": [
+     "err",
+     "k6 HTTP 504"
+    ],
+    "k7": [
+     "err",
+     "k7 HTTP 504"
+    ],
+    "k8": [
+     "err",
+     "k8 HTTP 504"
+    ],
+    "k9": [
+     "err",
+     "k9 HTTP 504"
+    ],
+    "id1": [
+     "err",
+     "id1 HTTP 504"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "err",
+     "#f0a8a8",
+     "status HTTP 504"
+    ],
+    "ms-sent": [
+     "0 ok",
+     "#f0a8a8",
+     "0 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 0 ok",
+      "#f0a8a8"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S05": {
+   "cards": {
+    "status": [
+     "err",
+     "status HTTP 504"
+    ],
+    "door": [
+     "err",
+     "door HTTP 504"
+    ],
+    "manual": [
+     "err",
+     "manual HTTP 504"
+    ],
+    "auto": [
+     "err",
+     "auto HTTP 504"
+    ],
+    "cmd-230v": [
+     "err",
+     "cmd-230v HTTP 504"
+    ],
+    "d1": [
+     "err",
+     "d1 HTTP 504"
+    ],
+    "d2": [
+     "err",
+     "d2 HTTP 504"
+    ],
+    "d3": [
+     "err",
+     "d3 HTTP 504"
+    ],
+    "d4": [
+     "err",
+     "d4 HTTP 504"
+    ],
+    "d5": [
+     "err",
+     "d5 HTTP 504"
+    ],
+    "d6": [
+     "err",
+     "d6 HTTP 504"
+    ],
+    "d7": [
+     "err",
+     "d7 HTTP 504"
+    ],
+    "d8": [
+     "err",
+     "d8 HTTP 504"
+    ],
+    "d9": [
+     "err",
+     "d9 HTTP 504"
+    ],
+    "kb": [
+     "waiting",
+     "no sentinel kb yet (FastAPI 503)"
+    ],
+    "k1": [
+     "err",
+     "k1 HTTP 504"
+    ],
+    "k2": [
+     "err",
+     "k2 HTTP 504"
+    ],
+    "k3": [
+     "err",
+     "k3 HTTP 504"
+    ],
+    "k4": [
+     "err",
+     "k4 HTTP 504"
+    ],
+    "k5": [
+     "err",
+     "k5 HTTP 504"
+    ],
+    "k6": [
+     "err",
+     "k6 HTTP 504"
+    ],
+    "k7": [
+     "err",
+     "k7 HTTP 504"
+    ],
+    "k8": [
+     "err",
+     "k8 HTTP 504"
+    ],
+    "k9": [
+     "err",
+     "k9 HTTP 504"
+    ],
+    "id1": [
+     "err",
+     "id1 HTTP 504"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "err",
+     "#f0a8a8",
+     "status HTTP 504"
+    ],
+    "ms-sent": [
+     "0 ok · 23 err",
+     "#f0d78c",
+     "0 ok · 23 err"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 23 err",
+      "#f0d78c"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S06": {
+   "cards": {
+    "status": [
+     "ok",
+     "online"
+    ],
+    "door": [
+     "warn",
+     "OPEN"
+    ],
+    "manual": [
+     "ok",
+     "ON"
+    ],
+    "auto": [
+     "ok",
+     "ON"
+    ],
+    "cmd-230v": [
+     "off",
+     "OFF"
+    ],
+    "d1": [
+     "off",
+     "OFF"
+    ],
+    "d2": [
+     "off",
+     "OFF"
+    ],
+    "d3": [
+     "off",
+     "OFF"
+    ],
+    "d4": [
+     "ok",
+     "ON"
+    ],
+    "d5": [
+     "off",
+     "OFF"
+    ],
+    "d6": [
+     "off",
+     "OFF"
+    ],
+    "d7": [
+     "off",
+     "OFF"
+    ],
+    "d8": [
+     "off",
+     "OFF"
+    ],
+    "d9": [
+     "off",
+     "OFF"
+    ],
+    "kb": [
+     "off",
+     "OFF"
+    ],
+    "k1": [
+     "ok",
+     "ON"
+    ],
+    "k2": [
+     "off",
+     "OFF"
+    ],
+    "k3": [
+     "ok",
+     "ON"
+    ],
+    "k4": [
+     "off",
+     "OFF"
+    ],
+    "k5": [
+     "off",
+     "OFF"
+    ],
+    "k6": [
+     "off",
+     "OFF"
+    ],
+    "k7": [
+     "ok",
+     "ON"
+    ],
+    "k8": [
+     "off",
+     "OFF"
+    ],
+    "k9": [
+     "off",
+     "OFF"
+    ],
+    "id1": [
+     "off",
+     "OFF"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "online",
+     "#6ee7a8",
+     "online"
+    ],
+    "ms-sent": [
+     "24 ok",
+     "#6ee7a8",
+     "24 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S07": {
+   "cards": {
+    "status": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "door": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "manual": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "auto": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "cmd-230v": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "d1": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "d2": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "d3": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "d4": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "d5": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "d6": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "d7": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "d8": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "d9": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "kb": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "k1": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "k2": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "k3": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "k4": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "k5": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "k6": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "k7": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "k8": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "k9": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "id1": [
+     "err",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "err",
+     "#f0a8a8",
+     "unauthorized (check MAGNETO_API_TOKEN)"
+    ],
+    "ms-sent": [
+     "0 ok",
+     "#f0a8a8",
+     "0 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 0 ok",
+      "#f0a8a8"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S08": {
+   "cards": {
+    "status": [
+     "err",
+     "status HTTP 504"
+    ],
+    "door": [
+     "err",
+     "door HTTP 504"
+    ],
+    "manual": [
+     "err",
+     "manual HTTP 504"
+    ],
+    "auto": [
+     "err",
+     "auto HTTP 504"
+    ],
+    "cmd-230v": [
+     "err",
+     "cmd-230v HTTP 504"
+    ],
+    "d1": [
+     "err",
+     "d1 HTTP 504"
+    ],
+    "d2": [
+     "err",
+     "d2 HTTP 504"
+    ],
+    "d3": [
+     "err",
+     "d3 HTTP 504"
+    ],
+    "d4": [
+     "err",
+     "d4 HTTP 504"
+    ],
+    "d5": [
+     "err",
+     "d5 HTTP 504"
+    ],
+    "d6": [
+     "err",
+     "d6 HTTP 504"
+    ],
+    "d7": [
+     "err",
+     "d7 HTTP 504"
+    ],
+    "d8": [
+     "err",
+     "d8 HTTP 504"
+    ],
+    "d9": [
+     "err",
+     "d9 HTTP 504"
+    ],
+    "kb": [
+     "err",
+     "kb HTTP 504"
+    ],
+    "k1": [
+     "err",
+     "k1 HTTP 504"
+    ],
+    "k2": [
+     "err",
+     "k2 HTTP 504"
+    ],
+    "k3": [
+     "err",
+     "k3 HTTP 504"
+    ],
+    "k4": [
+     "err",
+     "k4 HTTP 504"
+    ],
+    "k5": [
+     "err",
+     "k5 HTTP 504"
+    ],
+    "k6": [
+     "err",
+     "k6 HTTP 504"
+    ],
+    "k7": [
+     "err",
+     "k7 HTTP 504"
+    ],
+    "k8": [
+     "err",
+     "k8 HTTP 504"
+    ],
+    "k9": [
+     "err",
+     "k9 HTTP 504"
+    ],
+    "id1": [
+     "err",
+     "id1 HTTP 504"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "err",
+     "#f0a8a8",
+     "status HTTP 504"
+    ],
+    "ms-sent": [
+     "0 ok",
+     "#f0a8a8",
+     "0 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 0 ok",
+      "#f0a8a8"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S09": {
+   "cards": {
+    "status": [
+     "err",
+     "status HTTP 500"
+    ],
+    "door": [
+     "err",
+     "door HTTP 500"
+    ],
+    "manual": [
+     "err",
+     "manual HTTP 500"
+    ],
+    "auto": [
+     "err",
+     "auto HTTP 500"
+    ],
+    "cmd-230v": [
+     "err",
+     "cmd-230v HTTP 500"
+    ],
+    "d1": [
+     "err",
+     "d1 HTTP 500"
+    ],
+    "d2": [
+     "err",
+     "d2 HTTP 500"
+    ],
+    "d3": [
+     "err",
+     "d3 HTTP 500"
+    ],
+    "d4": [
+     "err",
+     "d4 HTTP 500"
+    ],
+    "d5": [
+     "err",
+     "d5 HTTP 500"
+    ],
+    "d6": [
+     "err",
+     "d6 HTTP 500"
+    ],
+    "d7": [
+     "err",
+     "d7 HTTP 500"
+    ],
+    "d8": [
+     "err",
+     "d8 HTTP 500"
+    ],
+    "d9": [
+     "err",
+     "d9 HTTP 500"
+    ],
+    "kb": [
+     "err",
+     "kb HTTP 500"
+    ],
+    "k1": [
+     "err",
+     "k1 HTTP 500"
+    ],
+    "k2": [
+     "err",
+     "k2 HTTP 500"
+    ],
+    "k3": [
+     "err",
+     "k3 HTTP 500"
+    ],
+    "k4": [
+     "err",
+     "k4 HTTP 500"
+    ],
+    "k5": [
+     "err",
+     "k5 HTTP 500"
+    ],
+    "k6": [
+     "err",
+     "k6 HTTP 500"
+    ],
+    "k7": [
+     "err",
+     "k7 HTTP 500"
+    ],
+    "k8": [
+     "err",
+     "k8 HTTP 500"
+    ],
+    "k9": [
+     "err",
+     "k9 HTTP 500"
+    ],
+    "id1": [
+     "err",
+     "id1 HTTP 500"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "err",
+     "#f0a8a8",
+     "status HTTP 500"
+    ],
+    "ms-sent": [
+     "0 ok",
+     "#f0a8a8",
+     "0 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 0 ok",
+      "#f0a8a8"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S10": {
+   "cards": {
+    "status": [
+     "err",
+     "status HTTP 404"
+    ],
+    "door": [
+     "err",
+     "door HTTP 404"
+    ],
+    "manual": [
+     "err",
+     "manual HTTP 404"
+    ],
+    "auto": [
+     "err",
+     "auto HTTP 404"
+    ],
+    "cmd-230v": [
+     "err",
+     "cmd-230v HTTP 404"
+    ],
+    "d1": [
+     "err",
+     "d1 HTTP 404"
+    ],
+    "d2": [
+     "err",
+     "d2 HTTP 404"
+    ],
+    "d3": [
+     "err",
+     "d3 HTTP 404"
+    ],
+    "d4": [
+     "err",
+     "d4 HTTP 404"
+    ],
+    "d5": [
+     "err",
+     "d5 HTTP 404"
+    ],
+    "d6": [
+     "err",
+     "d6 HTTP 404"
+    ],
+    "d7": [
+     "err",
+     "d7 HTTP 404"
+    ],
+    "d8": [
+     "err",
+     "d8 HTTP 404"
+    ],
+    "d9": [
+     "err",
+     "d9 HTTP 404"
+    ],
+    "kb": [
+     "err",
+     "kb HTTP 404"
+    ],
+    "k1": [
+     "err",
+     "k1 HTTP 404"
+    ],
+    "k2": [
+     "err",
+     "k2 HTTP 404"
+    ],
+    "k3": [
+     "err",
+     "k3 HTTP 404"
+    ],
+    "k4": [
+     "err",
+     "k4 HTTP 404"
+    ],
+    "k5": [
+     "err",
+     "k5 HTTP 404"
+    ],
+    "k6": [
+     "err",
+     "k6 HTTP 404"
+    ],
+    "k7": [
+     "err",
+     "k7 HTTP 404"
+    ],
+    "k8": [
+     "err",
+     "k8 HTTP 404"
+    ],
+    "k9": [
+     "err",
+     "k9 HTTP 404"
+    ],
+    "id1": [
+     "err",
+     "id1 HTTP 404"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "err",
+     "#f0a8a8",
+     "status HTTP 404"
+    ],
+    "ms-sent": [
+     "0 ok",
+     "#f0a8a8",
+     "0 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 0 ok",
+      "#f0a8a8"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S11": {
+   "cards": {
+    "status": [
+     "err",
+     "status JSON: error decoding response body"
+    ],
+    "door": [
+     "err",
+     "door JSON: error decoding response body"
+    ],
+    "manual": [
+     "err",
+     "manual JSON: error decoding response body"
+    ],
+    "auto": [
+     "err",
+     "auto JSON: error decoding response body"
+    ],
+    "cmd-230v": [
+     "err",
+     "cmd-230v JSON: error decoding response body"
+    ],
+    "d1": [
+     "err",
+     "d1 JSON: error decoding response body"
+    ],
+    "d2": [
+     "err",
+     "d2 JSON: error decoding response body"
+    ],
+    "d3": [
+     "err",
+     "d3 JSON: error decoding response body"
+    ],
+    "d4": [
+     "err",
+     "d4 JSON: error decoding response body"
+    ],
+    "d5": [
+     "err",
+     "d5 JSON: error decoding response body"
+    ],
+    "d6": [
+     "err",
+     "d6 JSON: error decoding response body"
+    ],
+    "d7": [
+     "err",
+     "d7 JSON: error decoding response body"
+    ],
+    "d8": [
+     "err",
+     "d8 JSON: error decoding response body"
+    ],
+    "d9": [
+     "err",
+     "d9 JSON: error decoding response body"
+    ],
+    "kb": [
+     "err",
+     "kb JSON: error decoding response body"
+    ],
+    "k1": [
+     "err",
+     "k1 JSON: error decoding response body"
+    ],
+    "k2": [
+     "err",
+     "k2 JSON: error decoding response body"
+    ],
+    "k3": [
+     "err",
+     "k3 JSON: error decoding response body"
+    ],
+    "k4": [
+     "err",
+     "k4 JSON: error decoding response body"
+    ],
+    "k5": [
+     "err",
+     "k5 JSON: error decoding response body"
+    ],
+    "k6": [
+     "err",
+     "k6 JSON: error decoding response body"
+    ],
+    "k7": [
+     "err",
+     "k7 JSON: error decoding response body"
+    ],
+    "k8": [
+     "err",
+     "k8 JSON: error decoding response body"
+    ],
+    "k9": [
+     "err",
+     "k9 JSON: error decoding response body"
+    ],
+    "id1": [
+     "err",
+     "id1 JSON: error decoding response body"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "err",
+     "#f0a8a8",
+     "status JSON: error decoding response body"
+    ],
+    "ms-sent": [
+     "0 ok",
+     "#f0a8a8",
+     "0 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 0 ok",
+      "#f0a8a8"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  },
+  "S12": {
+   "cards": {
+    "status": [
+     "err",
+     "status fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/status)"
+    ],
+    "door": [
+     "err",
+     "door fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/door)"
+    ],
+    "manual": [
+     "err",
+     "manual fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/manual)"
+    ],
+    "auto": [
+     "err",
+     "auto fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/auto)"
+    ],
+    "cmd-230v": [
+     "err",
+     "cmd-230v fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/cmd-230v)"
+    ],
+    "d1": [
+     "err",
+     "d1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d1)"
+    ],
+    "d2": [
+     "err",
+     "d2 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d2)"
+    ],
+    "d3": [
+     "err",
+     "d3 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d3)"
+    ],
+    "d4": [
+     "err",
+     "d4 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d4)"
+    ],
+    "d5": [
+     "err",
+     "d5 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d5)"
+    ],
+    "d6": [
+     "err",
+     "d6 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d6)"
+    ],
+    "d7": [
+     "err",
+     "d7 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d7)"
+    ],
+    "d8": [
+     "err",
+     "d8 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d8)"
+    ],
+    "d9": [
+     "err",
+     "d9 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d9)"
+    ],
+    "kb": [
+     "err",
+     "kb fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/kb)"
+    ],
+    "k1": [
+     "err",
+     "k1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k1)"
+    ],
+    "k2": [
+     "err",
+     "k2 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k2)"
+    ],
+    "k3": [
+     "err",
+     "k3 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k3)"
+    ],
+    "k4": [
+     "err",
+     "k4 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k4)"
+    ],
+    "k5": [
+     "err",
+     "k5 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k5)"
+    ],
+    "k6": [
+     "err",
+     "k6 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k6)"
+    ],
+    "k7": [
+     "err",
+     "k7 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k7)"
+    ],
+    "k8": [
+     "err",
+     "k8 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k8)"
+    ],
+    "k9": [
+     "err",
+     "k9 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k9)"
+    ],
+    "id1": [
+     "err",
+     "id1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/id1)"
+    ]
+   },
+   "strip": {
+    "ms-sabre": [
+     "err",
+     "#f0a8a8",
+     "status fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/status)"
+    ],
+    "ms-sent": [
+     "0 ok",
+     "#f0a8a8",
+     "0 ok"
+    ]
+   },
+   "ticker": {
+    "hidden": false,
+    "items": [
+     [
+      "MQTT err",
+      "#f0a8a8"
+     ],
+     [
+      "Mystique err",
+      "#f0a8a8"
+     ],
+     [
+      "Sabretooth err",
+      "#f0a8a8"
+     ],
+     [
+      "Sentinel 0 ok",
+      "#f0a8a8"
+     ],
+     [
+      "Apocalypse err",
+      "#f0a8a8"
+     ]
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,2177 @@
+{
+  "_source": "magneto-desktop SNAPSHOT_GEN=1: singles = the 25 single-route commands (main f0e7ef9 code, unchanged); snapshot = fetch_sentinel_snapshot",
+  "cases": {
+    "S01": {
+      "singles": {
+        "auto": {
+          "ok": {
+            "auto": "OFF"
+          }
+        },
+        "cmd-230v": {
+          "ok": {
+            "cmd_230v": "OFF"
+          }
+        },
+        "d1": {
+          "ok": {
+            "d1": "OFF"
+          }
+        },
+        "d2": {
+          "ok": {
+            "d2": "OFF"
+          }
+        },
+        "d3": {
+          "ok": {
+            "d3": "OFF"
+          }
+        },
+        "d4": {
+          "ok": {
+            "d4": "OFF"
+          }
+        },
+        "d5": {
+          "ok": {
+            "d5": "OFF"
+          }
+        },
+        "d6": {
+          "ok": {
+            "d6": "OFF"
+          }
+        },
+        "d7": {
+          "ok": {
+            "d7": "OFF"
+          }
+        },
+        "d8": {
+          "ok": {
+            "d8": "OFF"
+          }
+        },
+        "d9": {
+          "ok": {
+            "d9": "OFF"
+          }
+        },
+        "door": {
+          "ok": {
+            "door": "CLOSED"
+          }
+        },
+        "id1": {
+          "ok": {
+            "id1": "OFF"
+          }
+        },
+        "k1": {
+          "ok": {
+            "k1": "ON"
+          }
+        },
+        "k2": {
+          "ok": {
+            "k2": "OFF"
+          }
+        },
+        "k3": {
+          "ok": {
+            "k3": "OFF"
+          }
+        },
+        "k4": {
+          "ok": {
+            "k4": "OFF"
+          }
+        },
+        "k5": {
+          "ok": {
+            "k5": "OFF"
+          }
+        },
+        "k6": {
+          "ok": {
+            "k6": "OFF"
+          }
+        },
+        "k7": {
+          "ok": {
+            "k7": "ON"
+          }
+        },
+        "k8": {
+          "ok": {
+            "k8": "OFF"
+          }
+        },
+        "k9": {
+          "ok": {
+            "k9": "OFF"
+          }
+        },
+        "kb": {
+          "ok": {
+            "kb": "OFF"
+          }
+        },
+        "manual": {
+          "ok": {
+            "manual": "ON"
+          }
+        },
+        "status": {
+          "ok": {
+            "status": "online"
+          }
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "ok": {
+            "auto": "OFF"
+          }
+        },
+        "cmd-230v": {
+          "ok": {
+            "cmd_230v": "OFF"
+          }
+        },
+        "d1": {
+          "ok": {
+            "d1": "OFF"
+          }
+        },
+        "d2": {
+          "ok": {
+            "d2": "OFF"
+          }
+        },
+        "d3": {
+          "ok": {
+            "d3": "OFF"
+          }
+        },
+        "d4": {
+          "ok": {
+            "d4": "OFF"
+          }
+        },
+        "d5": {
+          "ok": {
+            "d5": "OFF"
+          }
+        },
+        "d6": {
+          "ok": {
+            "d6": "OFF"
+          }
+        },
+        "d7": {
+          "ok": {
+            "d7": "OFF"
+          }
+        },
+        "d8": {
+          "ok": {
+            "d8": "OFF"
+          }
+        },
+        "d9": {
+          "ok": {
+            "d9": "OFF"
+          }
+        },
+        "door": {
+          "ok": {
+            "door": "CLOSED"
+          }
+        },
+        "id1": {
+          "ok": {
+            "id1": "OFF"
+          }
+        },
+        "k1": {
+          "ok": {
+            "k1": "ON"
+          }
+        },
+        "k2": {
+          "ok": {
+            "k2": "OFF"
+          }
+        },
+        "k3": {
+          "ok": {
+            "k3": "OFF"
+          }
+        },
+        "k4": {
+          "ok": {
+            "k4": "OFF"
+          }
+        },
+        "k5": {
+          "ok": {
+            "k5": "OFF"
+          }
+        },
+        "k6": {
+          "ok": {
+            "k6": "OFF"
+          }
+        },
+        "k7": {
+          "ok": {
+            "k7": "ON"
+          }
+        },
+        "k8": {
+          "ok": {
+            "k8": "OFF"
+          }
+        },
+        "k9": {
+          "ok": {
+            "k9": "OFF"
+          }
+        },
+        "kb": {
+          "ok": {
+            "kb": "OFF"
+          }
+        },
+        "manual": {
+          "ok": {
+            "manual": "ON"
+          }
+        },
+        "status": {
+          "ok": {
+            "status": "online"
+          }
+        }
+      }
+    },
+    "S02": {
+      "singles": {
+        "auto": {
+          "ok": {
+            "auto": "OFF"
+          }
+        },
+        "cmd-230v": {
+          "ok": {
+            "cmd_230v": "OFF"
+          }
+        },
+        "d1": {
+          "ok": {
+            "d1": "OFF"
+          }
+        },
+        "d2": {
+          "ok": {
+            "d2": "OFF"
+          }
+        },
+        "d3": {
+          "ok": {
+            "d3": "OFF"
+          }
+        },
+        "d4": {
+          "ok": {
+            "d4": "OFF"
+          }
+        },
+        "d5": {
+          "ok": {
+            "d5": "OFF"
+          }
+        },
+        "d6": {
+          "ok": {
+            "d6": "OFF"
+          }
+        },
+        "d7": {
+          "ok": {
+            "d7": "OFF"
+          }
+        },
+        "d8": {
+          "ok": {
+            "d8": "OFF"
+          }
+        },
+        "d9": {
+          "ok": {
+            "d9": "OFF"
+          }
+        },
+        "door": {
+          "ok": {
+            "door": "CLOSED"
+          }
+        },
+        "id1": {
+          "ok": {
+            "id1": "OFF"
+          }
+        },
+        "k1": {
+          "ok": {
+            "k1": "ON"
+          }
+        },
+        "k2": {
+          "ok": {
+            "k2": "OFF"
+          }
+        },
+        "k3": {
+          "ok": {
+            "k3": "OFF"
+          }
+        },
+        "k4": {
+          "ok": {
+            "k4": "OFF"
+          }
+        },
+        "k5": {
+          "ok": {
+            "k5": "OFF"
+          }
+        },
+        "k6": {
+          "ok": {
+            "k6": "OFF"
+          }
+        },
+        "k7": {
+          "ok": {
+            "k7": "ON"
+          }
+        },
+        "k8": {
+          "ok": {
+            "k8": "OFF"
+          }
+        },
+        "k9": {
+          "ok": {
+            "k9": "OFF"
+          }
+        },
+        "kb": {
+          "ok": {
+            "kb": "OFF"
+          }
+        },
+        "manual": {
+          "ok": {
+            "manual": "ON"
+          }
+        },
+        "status": {
+          "ok": {
+            "status": "offline"
+          }
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "ok": {
+            "auto": "OFF"
+          }
+        },
+        "cmd-230v": {
+          "ok": {
+            "cmd_230v": "OFF"
+          }
+        },
+        "d1": {
+          "ok": {
+            "d1": "OFF"
+          }
+        },
+        "d2": {
+          "ok": {
+            "d2": "OFF"
+          }
+        },
+        "d3": {
+          "ok": {
+            "d3": "OFF"
+          }
+        },
+        "d4": {
+          "ok": {
+            "d4": "OFF"
+          }
+        },
+        "d5": {
+          "ok": {
+            "d5": "OFF"
+          }
+        },
+        "d6": {
+          "ok": {
+            "d6": "OFF"
+          }
+        },
+        "d7": {
+          "ok": {
+            "d7": "OFF"
+          }
+        },
+        "d8": {
+          "ok": {
+            "d8": "OFF"
+          }
+        },
+        "d9": {
+          "ok": {
+            "d9": "OFF"
+          }
+        },
+        "door": {
+          "ok": {
+            "door": "CLOSED"
+          }
+        },
+        "id1": {
+          "ok": {
+            "id1": "OFF"
+          }
+        },
+        "k1": {
+          "ok": {
+            "k1": "ON"
+          }
+        },
+        "k2": {
+          "ok": {
+            "k2": "OFF"
+          }
+        },
+        "k3": {
+          "ok": {
+            "k3": "OFF"
+          }
+        },
+        "k4": {
+          "ok": {
+            "k4": "OFF"
+          }
+        },
+        "k5": {
+          "ok": {
+            "k5": "OFF"
+          }
+        },
+        "k6": {
+          "ok": {
+            "k6": "OFF"
+          }
+        },
+        "k7": {
+          "ok": {
+            "k7": "ON"
+          }
+        },
+        "k8": {
+          "ok": {
+            "k8": "OFF"
+          }
+        },
+        "k9": {
+          "ok": {
+            "k9": "OFF"
+          }
+        },
+        "kb": {
+          "ok": {
+            "kb": "OFF"
+          }
+        },
+        "manual": {
+          "ok": {
+            "manual": "ON"
+          }
+        },
+        "status": {
+          "ok": {
+            "status": "offline"
+          }
+        }
+      }
+    },
+    "S03": {
+      "singles": {
+        "auto": {
+          "err": "no sentinel auto yet (FastAPI 503)"
+        },
+        "cmd-230v": {
+          "err": "no sentinel cmd-230v yet (FastAPI 503)"
+        },
+        "d1": {
+          "err": "no sentinel d1 yet (FastAPI 503)"
+        },
+        "d2": {
+          "err": "no sentinel d2 yet (FastAPI 503)"
+        },
+        "d3": {
+          "err": "no sentinel d3 yet (FastAPI 503)"
+        },
+        "d4": {
+          "err": "no sentinel d4 yet (FastAPI 503)"
+        },
+        "d5": {
+          "err": "no sentinel d5 yet (FastAPI 503)"
+        },
+        "d6": {
+          "err": "no sentinel d6 yet (FastAPI 503)"
+        },
+        "d7": {
+          "err": "no sentinel d7 yet (FastAPI 503)"
+        },
+        "d8": {
+          "err": "no sentinel d8 yet (FastAPI 503)"
+        },
+        "d9": {
+          "err": "no sentinel d9 yet (FastAPI 503)"
+        },
+        "door": {
+          "err": "no sentinel door yet (FastAPI 503)"
+        },
+        "id1": {
+          "err": "no sentinel id1 yet (FastAPI 503)"
+        },
+        "k1": {
+          "err": "no sentinel k1 yet (FastAPI 503)"
+        },
+        "k2": {
+          "err": "no sentinel k2 yet (FastAPI 503)"
+        },
+        "k3": {
+          "err": "no sentinel k3 yet (FastAPI 503)"
+        },
+        "k4": {
+          "err": "no sentinel k4 yet (FastAPI 503)"
+        },
+        "k5": {
+          "err": "no sentinel k5 yet (FastAPI 503)"
+        },
+        "k6": {
+          "err": "no sentinel k6 yet (FastAPI 503)"
+        },
+        "k7": {
+          "err": "no sentinel k7 yet (FastAPI 503)"
+        },
+        "k8": {
+          "err": "no sentinel k8 yet (FastAPI 503)"
+        },
+        "k9": {
+          "err": "no sentinel k9 yet (FastAPI 503)"
+        },
+        "kb": {
+          "err": "no sentinel kb yet (FastAPI 503)"
+        },
+        "manual": {
+          "err": "no sentinel manual yet (FastAPI 503)"
+        },
+        "status": {
+          "err": "no status yet (FastAPI 503)"
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "err": "no sentinel auto yet (FastAPI 503)"
+        },
+        "cmd-230v": {
+          "err": "no sentinel cmd-230v yet (FastAPI 503)"
+        },
+        "d1": {
+          "err": "no sentinel d1 yet (FastAPI 503)"
+        },
+        "d2": {
+          "err": "no sentinel d2 yet (FastAPI 503)"
+        },
+        "d3": {
+          "err": "no sentinel d3 yet (FastAPI 503)"
+        },
+        "d4": {
+          "err": "no sentinel d4 yet (FastAPI 503)"
+        },
+        "d5": {
+          "err": "no sentinel d5 yet (FastAPI 503)"
+        },
+        "d6": {
+          "err": "no sentinel d6 yet (FastAPI 503)"
+        },
+        "d7": {
+          "err": "no sentinel d7 yet (FastAPI 503)"
+        },
+        "d8": {
+          "err": "no sentinel d8 yet (FastAPI 503)"
+        },
+        "d9": {
+          "err": "no sentinel d9 yet (FastAPI 503)"
+        },
+        "door": {
+          "err": "no sentinel door yet (FastAPI 503)"
+        },
+        "id1": {
+          "err": "no sentinel id1 yet (FastAPI 503)"
+        },
+        "k1": {
+          "err": "no sentinel k1 yet (FastAPI 503)"
+        },
+        "k2": {
+          "err": "no sentinel k2 yet (FastAPI 503)"
+        },
+        "k3": {
+          "err": "no sentinel k3 yet (FastAPI 503)"
+        },
+        "k4": {
+          "err": "no sentinel k4 yet (FastAPI 503)"
+        },
+        "k5": {
+          "err": "no sentinel k5 yet (FastAPI 503)"
+        },
+        "k6": {
+          "err": "no sentinel k6 yet (FastAPI 503)"
+        },
+        "k7": {
+          "err": "no sentinel k7 yet (FastAPI 503)"
+        },
+        "k8": {
+          "err": "no sentinel k8 yet (FastAPI 503)"
+        },
+        "k9": {
+          "err": "no sentinel k9 yet (FastAPI 503)"
+        },
+        "kb": {
+          "err": "no sentinel kb yet (FastAPI 503)"
+        },
+        "manual": {
+          "err": "no sentinel manual yet (FastAPI 503)"
+        },
+        "status": {
+          "err": "no status yet (FastAPI 503)"
+        }
+      }
+    },
+    "S04": {
+      "singles": {
+        "auto": {
+          "err": "auto HTTP 504"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 504"
+        },
+        "d1": {
+          "err": "d1 HTTP 504"
+        },
+        "d2": {
+          "err": "d2 HTTP 504"
+        },
+        "d3": {
+          "err": "d3 HTTP 504"
+        },
+        "d4": {
+          "err": "d4 HTTP 504"
+        },
+        "d5": {
+          "err": "d5 HTTP 504"
+        },
+        "d6": {
+          "err": "d6 HTTP 504"
+        },
+        "d7": {
+          "err": "d7 HTTP 504"
+        },
+        "d8": {
+          "err": "d8 HTTP 504"
+        },
+        "d9": {
+          "err": "d9 HTTP 504"
+        },
+        "door": {
+          "err": "door HTTP 504"
+        },
+        "id1": {
+          "err": "id1 HTTP 504"
+        },
+        "k1": {
+          "err": "k1 HTTP 504"
+        },
+        "k2": {
+          "err": "k2 HTTP 504"
+        },
+        "k3": {
+          "err": "k3 HTTP 504"
+        },
+        "k4": {
+          "err": "k4 HTTP 504"
+        },
+        "k5": {
+          "err": "k5 HTTP 504"
+        },
+        "k6": {
+          "err": "k6 HTTP 504"
+        },
+        "k7": {
+          "err": "k7 HTTP 504"
+        },
+        "k8": {
+          "err": "k8 HTTP 504"
+        },
+        "k9": {
+          "err": "k9 HTTP 504"
+        },
+        "kb": {
+          "err": "kb HTTP 504"
+        },
+        "manual": {
+          "err": "manual HTTP 504"
+        },
+        "status": {
+          "err": "status HTTP 504"
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "err": "auto HTTP 504"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 504"
+        },
+        "d1": {
+          "err": "d1 HTTP 504"
+        },
+        "d2": {
+          "err": "d2 HTTP 504"
+        },
+        "d3": {
+          "err": "d3 HTTP 504"
+        },
+        "d4": {
+          "err": "d4 HTTP 504"
+        },
+        "d5": {
+          "err": "d5 HTTP 504"
+        },
+        "d6": {
+          "err": "d6 HTTP 504"
+        },
+        "d7": {
+          "err": "d7 HTTP 504"
+        },
+        "d8": {
+          "err": "d8 HTTP 504"
+        },
+        "d9": {
+          "err": "d9 HTTP 504"
+        },
+        "door": {
+          "err": "door HTTP 504"
+        },
+        "id1": {
+          "err": "id1 HTTP 504"
+        },
+        "k1": {
+          "err": "k1 HTTP 504"
+        },
+        "k2": {
+          "err": "k2 HTTP 504"
+        },
+        "k3": {
+          "err": "k3 HTTP 504"
+        },
+        "k4": {
+          "err": "k4 HTTP 504"
+        },
+        "k5": {
+          "err": "k5 HTTP 504"
+        },
+        "k6": {
+          "err": "k6 HTTP 504"
+        },
+        "k7": {
+          "err": "k7 HTTP 504"
+        },
+        "k8": {
+          "err": "k8 HTTP 504"
+        },
+        "k9": {
+          "err": "k9 HTTP 504"
+        },
+        "kb": {
+          "err": "kb HTTP 504"
+        },
+        "manual": {
+          "err": "manual HTTP 504"
+        },
+        "status": {
+          "err": "status HTTP 504"
+        }
+      }
+    },
+    "S05": {
+      "singles": {
+        "auto": {
+          "err": "auto HTTP 504"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 504"
+        },
+        "d1": {
+          "err": "d1 HTTP 504"
+        },
+        "d2": {
+          "err": "d2 HTTP 504"
+        },
+        "d3": {
+          "err": "d3 HTTP 504"
+        },
+        "d4": {
+          "err": "d4 HTTP 504"
+        },
+        "d5": {
+          "err": "d5 HTTP 504"
+        },
+        "d6": {
+          "err": "d6 HTTP 504"
+        },
+        "d7": {
+          "err": "d7 HTTP 504"
+        },
+        "d8": {
+          "err": "d8 HTTP 504"
+        },
+        "d9": {
+          "err": "d9 HTTP 504"
+        },
+        "door": {
+          "err": "door HTTP 504"
+        },
+        "id1": {
+          "err": "id1 HTTP 504"
+        },
+        "k1": {
+          "err": "k1 HTTP 504"
+        },
+        "k2": {
+          "err": "k2 HTTP 504"
+        },
+        "k3": {
+          "err": "k3 HTTP 504"
+        },
+        "k4": {
+          "err": "k4 HTTP 504"
+        },
+        "k5": {
+          "err": "k5 HTTP 504"
+        },
+        "k6": {
+          "err": "k6 HTTP 504"
+        },
+        "k7": {
+          "err": "k7 HTTP 504"
+        },
+        "k8": {
+          "err": "k8 HTTP 504"
+        },
+        "k9": {
+          "err": "k9 HTTP 504"
+        },
+        "kb": {
+          "err": "no sentinel kb yet (FastAPI 503)"
+        },
+        "manual": {
+          "err": "manual HTTP 504"
+        },
+        "status": {
+          "err": "status HTTP 504"
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "err": "auto HTTP 504"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 504"
+        },
+        "d1": {
+          "err": "d1 HTTP 504"
+        },
+        "d2": {
+          "err": "d2 HTTP 504"
+        },
+        "d3": {
+          "err": "d3 HTTP 504"
+        },
+        "d4": {
+          "err": "d4 HTTP 504"
+        },
+        "d5": {
+          "err": "d5 HTTP 504"
+        },
+        "d6": {
+          "err": "d6 HTTP 504"
+        },
+        "d7": {
+          "err": "d7 HTTP 504"
+        },
+        "d8": {
+          "err": "d8 HTTP 504"
+        },
+        "d9": {
+          "err": "d9 HTTP 504"
+        },
+        "door": {
+          "err": "door HTTP 504"
+        },
+        "id1": {
+          "err": "id1 HTTP 504"
+        },
+        "k1": {
+          "err": "k1 HTTP 504"
+        },
+        "k2": {
+          "err": "k2 HTTP 504"
+        },
+        "k3": {
+          "err": "k3 HTTP 504"
+        },
+        "k4": {
+          "err": "k4 HTTP 504"
+        },
+        "k5": {
+          "err": "k5 HTTP 504"
+        },
+        "k6": {
+          "err": "k6 HTTP 504"
+        },
+        "k7": {
+          "err": "k7 HTTP 504"
+        },
+        "k8": {
+          "err": "k8 HTTP 504"
+        },
+        "k9": {
+          "err": "k9 HTTP 504"
+        },
+        "kb": {
+          "err": "no sentinel kb yet (FastAPI 503)"
+        },
+        "manual": {
+          "err": "manual HTTP 504"
+        },
+        "status": {
+          "err": "status HTTP 504"
+        }
+      }
+    },
+    "S06": {
+      "singles": {
+        "auto": {
+          "ok": {
+            "auto": "ON"
+          }
+        },
+        "cmd-230v": {
+          "ok": {
+            "cmd_230v": "OFF"
+          }
+        },
+        "d1": {
+          "ok": {
+            "d1": "OFF"
+          }
+        },
+        "d2": {
+          "ok": {
+            "d2": "OFF"
+          }
+        },
+        "d3": {
+          "ok": {
+            "d3": "OFF"
+          }
+        },
+        "d4": {
+          "ok": {
+            "d4": "ON"
+          }
+        },
+        "d5": {
+          "ok": {
+            "d5": "OFF"
+          }
+        },
+        "d6": {
+          "ok": {
+            "d6": "OFF"
+          }
+        },
+        "d7": {
+          "ok": {
+            "d7": "OFF"
+          }
+        },
+        "d8": {
+          "ok": {
+            "d8": "OFF"
+          }
+        },
+        "d9": {
+          "ok": {
+            "d9": "OFF"
+          }
+        },
+        "door": {
+          "ok": {
+            "door": "OPEN"
+          }
+        },
+        "id1": {
+          "ok": {
+            "id1": "OFF"
+          }
+        },
+        "k1": {
+          "ok": {
+            "k1": "ON"
+          }
+        },
+        "k2": {
+          "ok": {
+            "k2": "OFF"
+          }
+        },
+        "k3": {
+          "ok": {
+            "k3": "ON"
+          }
+        },
+        "k4": {
+          "ok": {
+            "k4": "OFF"
+          }
+        },
+        "k5": {
+          "ok": {
+            "k5": "OFF"
+          }
+        },
+        "k6": {
+          "ok": {
+            "k6": "OFF"
+          }
+        },
+        "k7": {
+          "ok": {
+            "k7": "ON"
+          }
+        },
+        "k8": {
+          "ok": {
+            "k8": "OFF"
+          }
+        },
+        "k9": {
+          "ok": {
+            "k9": "OFF"
+          }
+        },
+        "kb": {
+          "ok": {
+            "kb": "OFF"
+          }
+        },
+        "manual": {
+          "ok": {
+            "manual": "ON"
+          }
+        },
+        "status": {
+          "ok": {
+            "status": "online"
+          }
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "ok": {
+            "auto": "ON"
+          }
+        },
+        "cmd-230v": {
+          "ok": {
+            "cmd_230v": "OFF"
+          }
+        },
+        "d1": {
+          "ok": {
+            "d1": "OFF"
+          }
+        },
+        "d2": {
+          "ok": {
+            "d2": "OFF"
+          }
+        },
+        "d3": {
+          "ok": {
+            "d3": "OFF"
+          }
+        },
+        "d4": {
+          "ok": {
+            "d4": "ON"
+          }
+        },
+        "d5": {
+          "ok": {
+            "d5": "OFF"
+          }
+        },
+        "d6": {
+          "ok": {
+            "d6": "OFF"
+          }
+        },
+        "d7": {
+          "ok": {
+            "d7": "OFF"
+          }
+        },
+        "d8": {
+          "ok": {
+            "d8": "OFF"
+          }
+        },
+        "d9": {
+          "ok": {
+            "d9": "OFF"
+          }
+        },
+        "door": {
+          "ok": {
+            "door": "OPEN"
+          }
+        },
+        "id1": {
+          "ok": {
+            "id1": "OFF"
+          }
+        },
+        "k1": {
+          "ok": {
+            "k1": "ON"
+          }
+        },
+        "k2": {
+          "ok": {
+            "k2": "OFF"
+          }
+        },
+        "k3": {
+          "ok": {
+            "k3": "ON"
+          }
+        },
+        "k4": {
+          "ok": {
+            "k4": "OFF"
+          }
+        },
+        "k5": {
+          "ok": {
+            "k5": "OFF"
+          }
+        },
+        "k6": {
+          "ok": {
+            "k6": "OFF"
+          }
+        },
+        "k7": {
+          "ok": {
+            "k7": "ON"
+          }
+        },
+        "k8": {
+          "ok": {
+            "k8": "OFF"
+          }
+        },
+        "k9": {
+          "ok": {
+            "k9": "OFF"
+          }
+        },
+        "kb": {
+          "ok": {
+            "kb": "OFF"
+          }
+        },
+        "manual": {
+          "ok": {
+            "manual": "ON"
+          }
+        },
+        "status": {
+          "ok": {
+            "status": "online"
+          }
+        }
+      }
+    },
+    "S07": {
+      "singles": {
+        "auto": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "cmd-230v": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d1": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d2": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d3": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d4": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d5": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d6": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d7": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d8": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d9": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "door": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "id1": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k1": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k2": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k3": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k4": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k5": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k6": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k7": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k8": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k9": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "kb": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "manual": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "status": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "cmd-230v": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d1": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d2": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d3": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d4": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d5": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d6": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d7": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d8": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "d9": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "door": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "id1": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k1": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k2": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k3": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k4": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k5": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k6": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k7": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k8": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "k9": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "kb": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "manual": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        },
+        "status": {
+          "err": "unauthorized (check MAGNETO_API_TOKEN)"
+        }
+      }
+    },
+    "S08": {
+      "singles": {
+        "auto": {
+          "err": "auto HTTP 504"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 504"
+        },
+        "d1": {
+          "err": "d1 HTTP 504"
+        },
+        "d2": {
+          "err": "d2 HTTP 504"
+        },
+        "d3": {
+          "err": "d3 HTTP 504"
+        },
+        "d4": {
+          "err": "d4 HTTP 504"
+        },
+        "d5": {
+          "err": "d5 HTTP 504"
+        },
+        "d6": {
+          "err": "d6 HTTP 504"
+        },
+        "d7": {
+          "err": "d7 HTTP 504"
+        },
+        "d8": {
+          "err": "d8 HTTP 504"
+        },
+        "d9": {
+          "err": "d9 HTTP 504"
+        },
+        "door": {
+          "err": "door HTTP 504"
+        },
+        "id1": {
+          "err": "id1 HTTP 504"
+        },
+        "k1": {
+          "err": "k1 HTTP 504"
+        },
+        "k2": {
+          "err": "k2 HTTP 504"
+        },
+        "k3": {
+          "err": "k3 HTTP 504"
+        },
+        "k4": {
+          "err": "k4 HTTP 504"
+        },
+        "k5": {
+          "err": "k5 HTTP 504"
+        },
+        "k6": {
+          "err": "k6 HTTP 504"
+        },
+        "k7": {
+          "err": "k7 HTTP 504"
+        },
+        "k8": {
+          "err": "k8 HTTP 504"
+        },
+        "k9": {
+          "err": "k9 HTTP 504"
+        },
+        "kb": {
+          "err": "kb HTTP 504"
+        },
+        "manual": {
+          "err": "manual HTTP 504"
+        },
+        "status": {
+          "err": "status HTTP 504"
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "err": "auto HTTP 504"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 504"
+        },
+        "d1": {
+          "err": "d1 HTTP 504"
+        },
+        "d2": {
+          "err": "d2 HTTP 504"
+        },
+        "d3": {
+          "err": "d3 HTTP 504"
+        },
+        "d4": {
+          "err": "d4 HTTP 504"
+        },
+        "d5": {
+          "err": "d5 HTTP 504"
+        },
+        "d6": {
+          "err": "d6 HTTP 504"
+        },
+        "d7": {
+          "err": "d7 HTTP 504"
+        },
+        "d8": {
+          "err": "d8 HTTP 504"
+        },
+        "d9": {
+          "err": "d9 HTTP 504"
+        },
+        "door": {
+          "err": "door HTTP 504"
+        },
+        "id1": {
+          "err": "id1 HTTP 504"
+        },
+        "k1": {
+          "err": "k1 HTTP 504"
+        },
+        "k2": {
+          "err": "k2 HTTP 504"
+        },
+        "k3": {
+          "err": "k3 HTTP 504"
+        },
+        "k4": {
+          "err": "k4 HTTP 504"
+        },
+        "k5": {
+          "err": "k5 HTTP 504"
+        },
+        "k6": {
+          "err": "k6 HTTP 504"
+        },
+        "k7": {
+          "err": "k7 HTTP 504"
+        },
+        "k8": {
+          "err": "k8 HTTP 504"
+        },
+        "k9": {
+          "err": "k9 HTTP 504"
+        },
+        "kb": {
+          "err": "kb HTTP 504"
+        },
+        "manual": {
+          "err": "manual HTTP 504"
+        },
+        "status": {
+          "err": "status HTTP 504"
+        }
+      }
+    },
+    "S09": {
+      "singles": {
+        "auto": {
+          "err": "auto HTTP 500"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 500"
+        },
+        "d1": {
+          "err": "d1 HTTP 500"
+        },
+        "d2": {
+          "err": "d2 HTTP 500"
+        },
+        "d3": {
+          "err": "d3 HTTP 500"
+        },
+        "d4": {
+          "err": "d4 HTTP 500"
+        },
+        "d5": {
+          "err": "d5 HTTP 500"
+        },
+        "d6": {
+          "err": "d6 HTTP 500"
+        },
+        "d7": {
+          "err": "d7 HTTP 500"
+        },
+        "d8": {
+          "err": "d8 HTTP 500"
+        },
+        "d9": {
+          "err": "d9 HTTP 500"
+        },
+        "door": {
+          "err": "door HTTP 500"
+        },
+        "id1": {
+          "err": "id1 HTTP 500"
+        },
+        "k1": {
+          "err": "k1 HTTP 500"
+        },
+        "k2": {
+          "err": "k2 HTTP 500"
+        },
+        "k3": {
+          "err": "k3 HTTP 500"
+        },
+        "k4": {
+          "err": "k4 HTTP 500"
+        },
+        "k5": {
+          "err": "k5 HTTP 500"
+        },
+        "k6": {
+          "err": "k6 HTTP 500"
+        },
+        "k7": {
+          "err": "k7 HTTP 500"
+        },
+        "k8": {
+          "err": "k8 HTTP 500"
+        },
+        "k9": {
+          "err": "k9 HTTP 500"
+        },
+        "kb": {
+          "err": "kb HTTP 500"
+        },
+        "manual": {
+          "err": "manual HTTP 500"
+        },
+        "status": {
+          "err": "status HTTP 500"
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "err": "auto HTTP 500"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 500"
+        },
+        "d1": {
+          "err": "d1 HTTP 500"
+        },
+        "d2": {
+          "err": "d2 HTTP 500"
+        },
+        "d3": {
+          "err": "d3 HTTP 500"
+        },
+        "d4": {
+          "err": "d4 HTTP 500"
+        },
+        "d5": {
+          "err": "d5 HTTP 500"
+        },
+        "d6": {
+          "err": "d6 HTTP 500"
+        },
+        "d7": {
+          "err": "d7 HTTP 500"
+        },
+        "d8": {
+          "err": "d8 HTTP 500"
+        },
+        "d9": {
+          "err": "d9 HTTP 500"
+        },
+        "door": {
+          "err": "door HTTP 500"
+        },
+        "id1": {
+          "err": "id1 HTTP 500"
+        },
+        "k1": {
+          "err": "k1 HTTP 500"
+        },
+        "k2": {
+          "err": "k2 HTTP 500"
+        },
+        "k3": {
+          "err": "k3 HTTP 500"
+        },
+        "k4": {
+          "err": "k4 HTTP 500"
+        },
+        "k5": {
+          "err": "k5 HTTP 500"
+        },
+        "k6": {
+          "err": "k6 HTTP 500"
+        },
+        "k7": {
+          "err": "k7 HTTP 500"
+        },
+        "k8": {
+          "err": "k8 HTTP 500"
+        },
+        "k9": {
+          "err": "k9 HTTP 500"
+        },
+        "kb": {
+          "err": "kb HTTP 500"
+        },
+        "manual": {
+          "err": "manual HTTP 500"
+        },
+        "status": {
+          "err": "status HTTP 500"
+        }
+      }
+    },
+    "S10": {
+      "singles": {
+        "auto": {
+          "err": "auto HTTP 404"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 404"
+        },
+        "d1": {
+          "err": "d1 HTTP 404"
+        },
+        "d2": {
+          "err": "d2 HTTP 404"
+        },
+        "d3": {
+          "err": "d3 HTTP 404"
+        },
+        "d4": {
+          "err": "d4 HTTP 404"
+        },
+        "d5": {
+          "err": "d5 HTTP 404"
+        },
+        "d6": {
+          "err": "d6 HTTP 404"
+        },
+        "d7": {
+          "err": "d7 HTTP 404"
+        },
+        "d8": {
+          "err": "d8 HTTP 404"
+        },
+        "d9": {
+          "err": "d9 HTTP 404"
+        },
+        "door": {
+          "err": "door HTTP 404"
+        },
+        "id1": {
+          "err": "id1 HTTP 404"
+        },
+        "k1": {
+          "err": "k1 HTTP 404"
+        },
+        "k2": {
+          "err": "k2 HTTP 404"
+        },
+        "k3": {
+          "err": "k3 HTTP 404"
+        },
+        "k4": {
+          "err": "k4 HTTP 404"
+        },
+        "k5": {
+          "err": "k5 HTTP 404"
+        },
+        "k6": {
+          "err": "k6 HTTP 404"
+        },
+        "k7": {
+          "err": "k7 HTTP 404"
+        },
+        "k8": {
+          "err": "k8 HTTP 404"
+        },
+        "k9": {
+          "err": "k9 HTTP 404"
+        },
+        "kb": {
+          "err": "kb HTTP 404"
+        },
+        "manual": {
+          "err": "manual HTTP 404"
+        },
+        "status": {
+          "err": "status HTTP 404"
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "err": "auto HTTP 404"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v HTTP 404"
+        },
+        "d1": {
+          "err": "d1 HTTP 404"
+        },
+        "d2": {
+          "err": "d2 HTTP 404"
+        },
+        "d3": {
+          "err": "d3 HTTP 404"
+        },
+        "d4": {
+          "err": "d4 HTTP 404"
+        },
+        "d5": {
+          "err": "d5 HTTP 404"
+        },
+        "d6": {
+          "err": "d6 HTTP 404"
+        },
+        "d7": {
+          "err": "d7 HTTP 404"
+        },
+        "d8": {
+          "err": "d8 HTTP 404"
+        },
+        "d9": {
+          "err": "d9 HTTP 404"
+        },
+        "door": {
+          "err": "door HTTP 404"
+        },
+        "id1": {
+          "err": "id1 HTTP 404"
+        },
+        "k1": {
+          "err": "k1 HTTP 404"
+        },
+        "k2": {
+          "err": "k2 HTTP 404"
+        },
+        "k3": {
+          "err": "k3 HTTP 404"
+        },
+        "k4": {
+          "err": "k4 HTTP 404"
+        },
+        "k5": {
+          "err": "k5 HTTP 404"
+        },
+        "k6": {
+          "err": "k6 HTTP 404"
+        },
+        "k7": {
+          "err": "k7 HTTP 404"
+        },
+        "k8": {
+          "err": "k8 HTTP 404"
+        },
+        "k9": {
+          "err": "k9 HTTP 404"
+        },
+        "kb": {
+          "err": "kb HTTP 404"
+        },
+        "manual": {
+          "err": "manual HTTP 404"
+        },
+        "status": {
+          "err": "status HTTP 404"
+        }
+      }
+    },
+    "S11": {
+      "singles": {
+        "auto": {
+          "err": "auto JSON: error decoding response body"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v JSON: error decoding response body"
+        },
+        "d1": {
+          "err": "d1 JSON: error decoding response body"
+        },
+        "d2": {
+          "err": "d2 JSON: error decoding response body"
+        },
+        "d3": {
+          "err": "d3 JSON: error decoding response body"
+        },
+        "d4": {
+          "err": "d4 JSON: error decoding response body"
+        },
+        "d5": {
+          "err": "d5 JSON: error decoding response body"
+        },
+        "d6": {
+          "err": "d6 JSON: error decoding response body"
+        },
+        "d7": {
+          "err": "d7 JSON: error decoding response body"
+        },
+        "d8": {
+          "err": "d8 JSON: error decoding response body"
+        },
+        "d9": {
+          "err": "d9 JSON: error decoding response body"
+        },
+        "door": {
+          "err": "door JSON: error decoding response body"
+        },
+        "id1": {
+          "err": "id1 JSON: error decoding response body"
+        },
+        "k1": {
+          "err": "k1 JSON: error decoding response body"
+        },
+        "k2": {
+          "err": "k2 JSON: error decoding response body"
+        },
+        "k3": {
+          "err": "k3 JSON: error decoding response body"
+        },
+        "k4": {
+          "err": "k4 JSON: error decoding response body"
+        },
+        "k5": {
+          "err": "k5 JSON: error decoding response body"
+        },
+        "k6": {
+          "err": "k6 JSON: error decoding response body"
+        },
+        "k7": {
+          "err": "k7 JSON: error decoding response body"
+        },
+        "k8": {
+          "err": "k8 JSON: error decoding response body"
+        },
+        "k9": {
+          "err": "k9 JSON: error decoding response body"
+        },
+        "kb": {
+          "err": "kb JSON: error decoding response body"
+        },
+        "manual": {
+          "err": "manual JSON: error decoding response body"
+        },
+        "status": {
+          "err": "status JSON: error decoding response body"
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "err": "auto JSON: error decoding response body"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v JSON: error decoding response body"
+        },
+        "d1": {
+          "err": "d1 JSON: error decoding response body"
+        },
+        "d2": {
+          "err": "d2 JSON: error decoding response body"
+        },
+        "d3": {
+          "err": "d3 JSON: error decoding response body"
+        },
+        "d4": {
+          "err": "d4 JSON: error decoding response body"
+        },
+        "d5": {
+          "err": "d5 JSON: error decoding response body"
+        },
+        "d6": {
+          "err": "d6 JSON: error decoding response body"
+        },
+        "d7": {
+          "err": "d7 JSON: error decoding response body"
+        },
+        "d8": {
+          "err": "d8 JSON: error decoding response body"
+        },
+        "d9": {
+          "err": "d9 JSON: error decoding response body"
+        },
+        "door": {
+          "err": "door JSON: error decoding response body"
+        },
+        "id1": {
+          "err": "id1 JSON: error decoding response body"
+        },
+        "k1": {
+          "err": "k1 JSON: error decoding response body"
+        },
+        "k2": {
+          "err": "k2 JSON: error decoding response body"
+        },
+        "k3": {
+          "err": "k3 JSON: error decoding response body"
+        },
+        "k4": {
+          "err": "k4 JSON: error decoding response body"
+        },
+        "k5": {
+          "err": "k5 JSON: error decoding response body"
+        },
+        "k6": {
+          "err": "k6 JSON: error decoding response body"
+        },
+        "k7": {
+          "err": "k7 JSON: error decoding response body"
+        },
+        "k8": {
+          "err": "k8 JSON: error decoding response body"
+        },
+        "k9": {
+          "err": "k9 JSON: error decoding response body"
+        },
+        "kb": {
+          "err": "kb JSON: error decoding response body"
+        },
+        "manual": {
+          "err": "manual JSON: error decoding response body"
+        },
+        "status": {
+          "err": "status JSON: error decoding response body"
+        }
+      }
+    },
+    "S12": {
+      "singles": {
+        "auto": {
+          "err": "auto fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/auto)"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/cmd-230v)"
+        },
+        "d1": {
+          "err": "d1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d1)"
+        },
+        "d2": {
+          "err": "d2 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d2)"
+        },
+        "d3": {
+          "err": "d3 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d3)"
+        },
+        "d4": {
+          "err": "d4 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d4)"
+        },
+        "d5": {
+          "err": "d5 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d5)"
+        },
+        "d6": {
+          "err": "d6 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d6)"
+        },
+        "d7": {
+          "err": "d7 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d7)"
+        },
+        "d8": {
+          "err": "d8 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d8)"
+        },
+        "d9": {
+          "err": "d9 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d9)"
+        },
+        "door": {
+          "err": "door fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/door)"
+        },
+        "id1": {
+          "err": "id1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/id1)"
+        },
+        "k1": {
+          "err": "k1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k1)"
+        },
+        "k2": {
+          "err": "k2 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k2)"
+        },
+        "k3": {
+          "err": "k3 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k3)"
+        },
+        "k4": {
+          "err": "k4 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k4)"
+        },
+        "k5": {
+          "err": "k5 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k5)"
+        },
+        "k6": {
+          "err": "k6 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k6)"
+        },
+        "k7": {
+          "err": "k7 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k7)"
+        },
+        "k8": {
+          "err": "k8 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k8)"
+        },
+        "k9": {
+          "err": "k9 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k9)"
+        },
+        "kb": {
+          "err": "kb fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/kb)"
+        },
+        "manual": {
+          "err": "manual fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/manual)"
+        },
+        "status": {
+          "err": "status fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/status)"
+        }
+      },
+      "snapshot": {
+        "auto": {
+          "err": "auto fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "cmd-230v": {
+          "err": "cmd-230v fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "d1": {
+          "err": "d1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "d2": {
+          "err": "d2 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "d3": {
+          "err": "d3 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "d4": {
+          "err": "d4 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "d5": {
+          "err": "d5 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "d6": {
+          "err": "d6 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "d7": {
+          "err": "d7 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "d8": {
+          "err": "d8 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "d9": {
+          "err": "d9 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "door": {
+          "err": "door fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "id1": {
+          "err": "id1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "k1": {
+          "err": "k1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "k2": {
+          "err": "k2 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "k3": {
+          "err": "k3 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "k4": {
+          "err": "k4 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "k5": {
+          "err": "k5 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "k6": {
+          "err": "k6 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "k7": {
+          "err": "k7 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "k8": {
+          "err": "k8 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "k9": {
+          "err": "k9 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "kb": {
+          "err": "kb fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "manual": {
+          "err": "manual fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        },
+        "status": {
+          "err": "status fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/snapshot)"
+        }
+      }
+    }
+  }
+}

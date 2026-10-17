@@ -30,7 +30,7 @@ const main = read("src/main.js");
 const lib = read("src/inputs.js");
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.09</title>") && conf.includes('"title": "Magneto — v1.09"'), "titles v1.09");
+assert(html.includes("<title>Magneto — v1.11</title>") && conf.includes('"title": "Magneto — v1.11"'), "titles v1.11");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/inputs.js exists");
 assert(/<script src="inputs\.js"><\/script>\s*(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "inputs.js loaded before main.js");
@@ -189,9 +189,11 @@ if (h) {
   await h.advance(5_000);
   assert(h.callTimes("fetch_sentinel_inputs").join() === "0,5000,10000", "cadence: 10 s");
   const k1Before = h.count("fetch_sabretooth_sentinel_k1");
+  const snapBefore = h.count("fetch_sentinel_snapshot");
   await h.advance(2_000);
   assert(h.callTimes("fetch_sentinel_inputs").length === 3, "cadence: nothing extra at the 12 s tick");
-  assert(h.count("fetch_sabretooth_sentinel_k1") === k1Before + 1, "12 s load still fetches its raw K1 card");
+  // v1.11: the 12 s load reads its raw K1 card from the ONE snapshot invoke, never the single k1 command
+  assert(h.count("fetch_sentinel_snapshot") === snapBefore + 1 && h.count("fetch_sabretooth_sentinel_k1") === k1Before, "12 s load still fetches its raw K1 card (via the snapshot)");
   sabre = "offline";
   await h.advance(3_000);
   assert(txt().endsWith(" · Sabretooth offline, last known") && host.style.opacity === "0.45", "offline → greyed on the next 5 s poll");
