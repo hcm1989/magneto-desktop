@@ -320,7 +320,7 @@ API / web / contract / MQTT / firmware / HA; strip tooltips; last-updated; api p
 | Light | Source | Green | Amber | Red | Grey |
 | --- | --- | --- | --- | --- | --- |
 | MQTT | `fetch_health` ← `GET /health` | `up` | — | `down Ns` / err | `n/a` when grace ≤ 0; `…` while loading |
-| Sabretooth | `fetch_sabretooth_status` | `online` | `offline` | 401 / 503 / 504 / net | `…` loading |
+| Sabretooth | `fetch_sentinel_snapshot` → `status` (v1.12; was `fetch_sabretooth_status`) | `online` | `offline` | 401 / 503 / 504 / net | `…` loading |
 | Mystique | `fetch_mystique_power` | `fresh` | `stale` (504) | else | `…` loading |
 | Apocalypse | `fetch_apocalypse_status` | `online` | `offline` | 401 / 503 / 504 / net | `…` loading |
 
@@ -1052,3 +1052,10 @@ Each bar on the hourly and weekly energy strips had both `bar.title` and an `ari
 - **Accepted, pinned:** on a network error the reqwest text names the snapshot URL instead of the card's own route.
 - The 25 single commands stay registered, but the render no longer invokes them. `textContent` only. DHT and `/inputs` are unchanged.
 - Checked by `cargo test --locked snapshot_` (6 passed), which compares against the 25 real single commands live, and by `scripts/check-snapshot.mjs`, against a DOM golden recorded on f0e7ef9.
+
+## v1.12 — per-leaf Sentinel commands removed
+
+The 25 single-route Tauri commands (`fetch_sabretooth_status` and `fetch_sabretooth_sentinel_*`) are removed from `lib.rs`, together with their 25 `generate_handler!` entries and their 24 `*Ok` structs. `load()` stopped invoking them in v1.11. The Sabretooth status and Sentinel cards come only from `fetch_sentinel_snapshot`, which is still 13 invokes per render. Nothing visible changes.
+
+- `StatusOk` stays because `fetch_apocalypse_status` still returns it. The offline banner (`fetch_offline_status`, which makes its own status GET) and `/inputs` are unchanged.
+- `cargo test --locked snapshot_` still runs 6 tests. The end-to-end test now compares against the frozen `scripts/fixtures/snapshot-results.json` "singles", recorded by f0e7ef9's real commands; there is no `SNAPSHOT_GEN`. Both fixtures are pinned by sha256 in `scripts/check-snapshot.mjs`.

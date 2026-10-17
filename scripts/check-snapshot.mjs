@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * CI: v1.11 Sentinel cards from ONE fetch_sentinel_snapshot invoke per render (desktop).
- * Rust side: `cargo test --locked snapshot_` (expects 6 passed) runs the REAL fetch_sentinel_snapshot and the 25
- * REAL single-route commands (main f0e7ef9's code, unchanged) against one fake API, S01–S12, and pins
- * scripts/fixtures/snapshot-results.json ({singles, snapshot} per state) to both.
+ * CI: v1.11/v1.12 Sentinel cards from ONE fetch_sentinel_snapshot invoke per render (desktop).
+ * Rust side: `cargo test --locked snapshot_` (expects 6 passed) runs the REAL fetch_sentinel_snapshot against one
+ * fake API, S01–S12, and compares it to scripts/fixtures/snapshot-results.json: "singles" = what main f0e7ef9's 25
+ * REAL single-route commands returned (v1.12: those commands are removed, the fixture is frozen), "snapshot".
  * Here, the REAL src/*.js in the fake-DOM harness:
  * G1 golden: card text + class (colour) of the 25 cards, the Sabretooth + Sentinel strip lights (value, colour,
  *    tip) and the fault ticker (labels + tones), S01–S12 === the DOM recorded on main f0e7ef9 with its 25 per-leaf
@@ -11,8 +11,9 @@
  *    text (accepted, pinned).
  * G2 one fetch_sentinel_snapshot per render, 0 of the 25 per-leaf invokes; 13 invokes in load(); a second render
  *    (12 s tick) makes exactly one more; no extra timer / listener.
- * G3 pins: the 25 commands stay registered; textContent only in the 25 card tasks; titles v1.11; 0.15.0;
- *    /inputs code untouched. Named FAILs, never a crash.
+ * G3 pins (v1.12): the 25 single-route commands, their 25 registrations and 24 *Ok structs are GONE (StatusOk
+ *    stays: fetch_apocalypse_status); both fixtures are FROZEN (sha256; no GEN); textContent only in the 25
+ *    card tasks; titles v1.12; 0.15.0; /inputs and the offline banner (fetch_offline_status) code untouched. Named FAILs, never a crash.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -26,7 +27,6 @@ const fails = [];
 const assert = (c, msg) => { n++; if (!c) fails.push(msg); };
 const eq = (a, b, msg) => assert(a === b, `${msg}: got ${JSON.stringify(a)} want ${JSON.stringify(b)}`);
 const read = (p) => (fs.existsSync(path.join(root, p)) ? fs.readFileSync(path.join(root, p), "utf8") : "");
-const GEN = process.env.GEN === "1";
 
 const LEAVES = ["door", "manual", "auto", "cmd-230v", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "kb",
   "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "id1"];
@@ -62,8 +62,6 @@ async function render(id) {
   const h = await loadRealMain(root, {
     invoke: (cmd) => {
       if (cmd === "fetch_sentinel_snapshot") return Promise.resolve(JSON.parse(JSON.stringify(c.snapshot)));
-      const k = KEYS.find((x) => CMD(x) === cmd);
-      if (k) { const r = c.singles[k]; return "err" in r ? Promise.reject(r.err) : Promise.resolve(r.ok); }
       return Promise.reject(`${cmd} not stubbed`);
     },
   });
@@ -89,11 +87,6 @@ for (const id of IDS) {
   if (!r) { assert(false, `G1 ${id} fixture present`); continue; }
   doms[id] = r.dom;
   if (id === "S01") h1 = r.h;
-}
-if (GEN) {
-  fs.writeFileSync(path.join(root, "scripts/fixtures/snapshot-dom.json"), JSON.stringify({ _source: "magneto-desktop f0e7ef9 GEN=1 (25 per-leaf invokes)", doms }, null, 1) + "\n");
-  console.log("check-snapshot: GEN wrote scripts/fixtures/snapshot-dom.json");
-  process.exit(0);
 }
 const G = JSON.parse(read("scripts/fixtures/snapshot-dom.json") || "{}").doms || {};
 const snapUrl = (s) => s.replace(/\/telemetry\/sabretooth\/(status|sentinel\/[a-z0-9-]+)\)/g, "/telemetry/sabretooth/sentinel/snapshot)");
@@ -131,7 +124,16 @@ eq((strip(js).match(/fetch_sentinel_snapshot/g) || []).length, 1, "G2 snapshot o
 // G3 pins
 const rs = read("src-tauri/src/lib.rs");
 const reg = rs.slice(rs.indexOf("generate_handler!["), rs.indexOf("])", rs.indexOf("generate_handler![")));
-eq(KEYS.filter((k) => reg.includes(CMD(k) + ",") || reg.includes(CMD(k) + "\n")).length, 25, "G3 the 25 single-route commands stay registered");
+eq(KEYS.filter((k) => new RegExp(`\\b${CMD(k)}\\b`).test(reg)).length, 0, "G3 v1.12 0 of the 25 single-route commands registered");
+eq(KEYS.filter((k) => new RegExp(`fn ${CMD(k)}\\b`).test(rs)).length, 0, "G3 v1.12 0 of the 25 single-route command fns left");
+eq((rs.match(/\bfetch_sabretooth_(status|sentinel_[a-z0-9_]+)\b/g) || []).length, 0, "G3 v1.12 no reference to a removed command anywhere in lib.rs (tests included)");
+const STRUCTS = ["DoorOk", "ManualOk", "AutoOk", "Cmd230vOk", ...["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "Kb", "K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "Id1"].map((x) => `Sentinel${x}Ok`)];
+eq(STRUCTS.filter((t) => new RegExp(`\\b${t}\\b`).test(rs)).length, 0, "G3 v1.12 the 24 per-leaf *Ok structs are gone");
+assert(/pub struct StatusOk \{/.test(rs) && /async fn fetch_apocalypse_status\(\) -> Result<StatusOk, String>/.test(rs), "G3 v1.12 StatusOk kept (fetch_apocalypse_status)");
+const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
+eq(sha(read("scripts/fixtures/snapshot-results.json")), "6aa462e7497bb6d84f865bb015448546c2cd3465c44e0897f5df8ae176ccc44c", "G3 v1.12 frozen snapshot-results.json byte-identical to 93d8d3e");
+eq(sha(read("scripts/fixtures/snapshot-dom.json")), "084e5926f726211da8e53e37e2fdfdda98012637f5e4d9433a45ef0b823823be", "G3 v1.12 frozen snapshot-dom.json byte-identical to 93d8d3e");
+{ const a = rs.indexOf("/// v0.87: GET /telemetry/mystique/ingest"); eq(a > 0 ? sha(rs.slice(a, rs.indexOf("\n}\n", a) + 3)) : "", "9a5f2f1c50b0b7e2d2c9a3bdea081ff775fa5ec8233ffb05ed0251906968923e", "G3 v1.12 offline banner fetch_offline_status byte-identical to main"); }
 assert(reg.includes("fetch_sentinel_snapshot"), "G3 fetch_sentinel_snapshot registered");
 for (const k of KEYS) {
   const i = load.indexOf(`pick("${k}")`);
@@ -140,7 +142,7 @@ for (const k of KEYS) {
 }
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.11</title>") && html.includes("<h1>Magneto — v1.11</h1>") && conf.includes('"title": "Magneto — v1.11"'), "G3 titles v1.11");
+assert(html.includes("<title>Magneto — v1.12</title>") && html.includes("<h1>Magneto — v1.12</h1>") && conf.includes('"title": "Magneto — v1.12"'), "G3 titles v1.12");
 eq(JSON.parse(read("package.json") || "{}").version, "0.15.0", "G3 package 0.15.0");
 const inp = rs.slice(rs.indexOf("const INPUTS_BATCH_PATH"), rs.indexOf("#[tauri::command]", rs.indexOf("async fn fetch_sentinel_inputs")));
 eq(crypto.createHash("sha256").update(inp).digest("hex"), "162cb6a6c9bc70f9af948f8801098c4b6a14cf0a9a18fc690ad6f0a888c2cefd", "G3 /inputs Rust code sha256 === main f0e7ef9");
