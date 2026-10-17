@@ -30,7 +30,7 @@ const main = read("src/main.js");
 const lib = read("src/inputs.js");
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.11</title>") && conf.includes('"title": "Magneto — v1.11"'), "titles v1.11");
+assert(html.includes("<title>Magneto — v1.12</title>") && conf.includes('"title": "Magneto — v1.12"'), "titles v1.12");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/inputs.js exists");
 assert(/<script src="inputs\.js"><\/script>\s*(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "inputs.js loaded before main.js");
@@ -169,7 +169,6 @@ const ON9b = { k1: "ON", k2: "OFF", k3: "ON", k4: "OFF", k5: "OFF", k6: "OFF", k
 let sabre = "online";
 const stub = async (cmd) => {
   if (cmd === "fetch_sentinel_inputs") return { status: sabre, status_link_down: false, leaves: ON9b, link_down: [] };
-  if (cmd.startsWith("fetch_sabretooth_sentinel_")) { const k = cmd.slice(26); return { [k]: "OFF" }; }
   throw "not stubbed";
 };
 let h = null;
