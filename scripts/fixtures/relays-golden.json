@@ -1,0 +1,4900 @@
+{
+ "web_sha": "5e79786521c403ee730ef2238781ff48d12409bdf77c9d437c9063f75c1c594d",
+ "now": 1800000000,
+ "constants": {
+  "RELAYS_POLL_MS": 10000,
+  "RELAY_IDS": [
+   "00",
+   "01",
+   "02",
+   "03",
+   "04",
+   "05",
+   "06",
+   "07",
+   "08",
+   "09",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15"
+  ],
+  "HONEST": "Reported by board · coil not verified",
+  "UNAUTH": "unauthorized (check MAGNETO_API_TOKEN)",
+  "TOOLTIP": "Relay state as reported by Sabretooth over MQTT (read-only). The API cannot see whether the board is armed, so ON/OFF is the board's report, not a measured coil."
+ },
+ "cases": {
+  "normal": {
+   "inputs": [
+    {
+     "status": "online",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792313798.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "last_seen_t": 1792313787.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "last_seen_t": 1792313776.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": 1792313765.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "last_seen_t": 1792306557.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792313721.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "norm": [
+    {
+     "ok": true,
+     "status": "online",
+     "linkDown": false,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "lastSeenT": 1792313798.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "lastSeenT": 1792313787.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "lastSeenT": 1792313776.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "lastSeenT": 1792313765.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "lastSeenT": 1792306557.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "lastSeenT": 1792306546.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "lastSeenT": 1792306535.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "lastSeenT": 1792313721.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "lastSeenT": 1792306513.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "lastSeenT": 1792306502.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "lastSeenT": 1792306491.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "lastSeenT": 1792306480.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": null,
+    "summary": "4 ON · 8 OFF · 4 unknown · 4 stale",
+    "cells": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "KB: ON, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "K1: ON, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "02",
+      "name": "K2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "K2: OFF, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "K3: ON, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K4: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K5: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K6: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "K7: ON, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K8: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K9: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 1: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 2: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 3: unknown, stale, reported by board"
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 4: unknown, stale, reported by board"
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 5: unknown, stale, reported by board"
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 6: unknown, stale, reported by board"
+     }
+    ],
+    "greyed": false,
+    "empty": false
+   }
+  },
+  "unknown": {
+   "inputs": [
+    {
+     "status": "online",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "norm": [
+    {
+     "ok": true,
+     "status": "online",
+     "linkDown": false,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "no relay state reported yet",
+     "tone": "muted"
+    },
+    "summary": "0 ON · 0 OFF · 16 unknown · 16 stale",
+    "cells": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "KB: unknown, stale, reported by board"
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K1: unknown, stale, reported by board"
+     },
+     {
+      "id": "02",
+      "name": "K2",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K2: unknown, stale, reported by board"
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K3: unknown, stale, reported by board"
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K4: unknown, stale, reported by board"
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K5: unknown, stale, reported by board"
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K6: unknown, stale, reported by board"
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K7: unknown, stale, reported by board"
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K8: unknown, stale, reported by board"
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K9: unknown, stale, reported by board"
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 1: unknown, stale, reported by board"
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 2: unknown, stale, reported by board"
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 3: unknown, stale, reported by board"
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 4: unknown, stale, reported by board"
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 5: unknown, stale, reported by board"
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 6: unknown, stale, reported by board"
+     }
+    ],
+    "greyed": false,
+    "empty": false
+   }
+  },
+  "offline": {
+   "inputs": [
+    {
+     "status": "offline",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792313798.835,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "last_seen_t": 1792313787.835,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "last_seen_t": 1792313776.835,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": 1792313765.835,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "last_seen_t": 1792306557.835,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.835,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.835,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792313721.835,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.835,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.835,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.835,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.835,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "norm": [
+    {
+     "ok": true,
+     "status": "offline",
+     "linkDown": false,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "lastSeenT": 1792313798.835,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "lastSeenT": 1792313787.835,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "lastSeenT": 1792313776.835,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "lastSeenT": 1792313765.835,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "lastSeenT": 1792306557.835,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "lastSeenT": 1792306546.835,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "lastSeenT": 1792306535.835,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "lastSeenT": 1792313721.835,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "lastSeenT": 1792306513.835,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "lastSeenT": 1792306502.835,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "lastSeenT": 1792306491.835,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "lastSeenT": 1792306480.835,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "Sabretooth offline · last known, all stale",
+     "tone": "amber"
+    },
+    "summary": "4 ON · 8 OFF · 4 unknown · 16 stale",
+    "cells": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "KB: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K1: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "02",
+      "name": "K2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K2: OFF, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K3: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K4: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K5: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K6: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K7: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K8: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K9: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 1: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 2: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 3: unknown, stale, reported by board"
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 4: unknown, stale, reported by board"
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 5: unknown, stale, reported by board"
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 6: unknown, stale, reported by board"
+     }
+    ],
+    "greyed": true,
+    "empty": false
+   }
+  },
+  "linkdown": {
+   "inputs": [
+    {
+     "status": null,
+     "status_link_down": true,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792313798.841,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "last_seen_t": 1792313787.841,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "last_seen_t": 1792313776.841,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": 1792313765.841,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "last_seen_t": 1792306557.841,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.841,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.841,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792313721.841,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.841,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.841,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.841,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.841,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "norm": [
+    {
+     "ok": true,
+     "status": null,
+     "linkDown": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "lastSeenT": 1792313798.841,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "lastSeenT": 1792313787.841,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "lastSeenT": 1792313776.841,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "lastSeenT": 1792313765.841,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "lastSeenT": 1792306557.841,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "lastSeenT": 1792306546.841,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "lastSeenT": 1792306535.841,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "lastSeenT": 1792313721.841,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "lastSeenT": 1792306513.841,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "lastSeenT": 1792306502.841,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "lastSeenT": 1792306491.841,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "lastSeenT": 1792306480.841,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "API link to broker down · last known, all stale",
+     "tone": "amber"
+    },
+    "summary": "4 ON · 8 OFF · 4 unknown · 16 stale",
+    "cells": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "KB: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K1: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "02",
+      "name": "K2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K2: OFF, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K3: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K4: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K5: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K6: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K7: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K8: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K9: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 1: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 2: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 3: unknown, stale, reported by board"
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 4: unknown, stale, reported by board"
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 5: unknown, stale, reported by board"
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 6: unknown, stale, reported by board"
+     }
+    ],
+    "greyed": true,
+    "empty": false
+   }
+  },
+  "retained": {
+   "inputs": [
+    {
+     "status": "online",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792306601.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "last_seen_t": 1792306590.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "last_seen_t": 1792306579.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": 1792306568.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "last_seen_t": 1792306557.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792306524.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "OFF",
+       "last_seen_t": 1792306469.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "OFF",
+       "last_seen_t": 1792306458.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "OFF",
+       "last_seen_t": 1792306447.847,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "OFF",
+       "last_seen_t": 1792306436.847,
+       "from_retained": true,
+       "stale": false
+      }
+     ]
+    }
+   ],
+   "norm": [
+    {
+     "ok": true,
+     "status": "online",
+     "linkDown": false,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "lastSeenT": 1792306601.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "lastSeenT": 1792306590.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "lastSeenT": 1792306579.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "lastSeenT": 1792306568.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "lastSeenT": 1792306557.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "lastSeenT": 1792306546.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "lastSeenT": 1792306535.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "lastSeenT": 1792306524.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "lastSeenT": 1792306513.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "lastSeenT": 1792306502.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "lastSeenT": 1792306491.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "lastSeenT": 1792306480.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "OFF",
+       "lastSeenT": 1792306469.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "OFF",
+       "lastSeenT": 1792306458.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "OFF",
+       "lastSeenT": 1792306447.847,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "OFF",
+       "lastSeenT": 1792306436.847,
+       "retained": true,
+       "stale": false
+      }
+     ]
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": null,
+    "summary": "4 ON · 12 OFF",
+    "cells": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "ON",
+      "word": "ON",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "KB: ON, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "ON",
+      "word": "ON",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K1: ON, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "02",
+      "name": "K2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K2: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "ON",
+      "word": "ON",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K3: ON, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K4: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K5: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K6: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "ON",
+      "word": "ON",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K7: ON, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K8: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K9: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 1: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 2: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 3: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 4: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 5: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 6: OFF, last known (retained), seen 89 d ago, reported by board"
+     }
+    ],
+    "greyed": false,
+    "empty": false
+   }
+  },
+  "partial": {
+   "inputs": [
+    {
+     "status": "online",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792313798.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "last_seen_t": 1792313787.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "last_seen_t": 1792313776.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": 1792313765.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "last_seen_t": 1792306557.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792313721.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "relay state unreachable"
+    },
+    {
+     "status": "online",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792313798.854,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "last_seen_t": 1792313787.854,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "last_seen_t": 1792313776.854,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": 1792313765.854,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "last_seen_t": 1792306557.854,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.854,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.854,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792313721.854,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.854,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.854,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.854,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.854,
+       "from_retained": true,
+       "stale": true
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "norm": [
+    {
+     "ok": true,
+     "status": "online",
+     "linkDown": false,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "lastSeenT": 1792313798.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "lastSeenT": 1792313787.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "lastSeenT": 1792313776.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "lastSeenT": 1792313765.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "lastSeenT": 1792306557.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "lastSeenT": 1792306546.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "lastSeenT": 1792306535.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "lastSeenT": 1792313721.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "lastSeenT": 1792306513.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "lastSeenT": 1792306502.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "lastSeenT": 1792306491.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "lastSeenT": 1792306480.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      }
+     ]
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "relay state unreachable"
+    },
+    {
+     "ok": true,
+     "status": "online",
+     "linkDown": false,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "lastSeenT": 1792313798.854,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "lastSeenT": 1792313787.854,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "lastSeenT": 1792313776.854,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "lastSeenT": 1792313765.854,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "lastSeenT": 1792306557.854,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "lastSeenT": 1792306546.854,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "lastSeenT": 1792306535.854,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "lastSeenT": 1792313721.854,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "lastSeenT": 1792306513.854,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "lastSeenT": 1792306502.854,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "lastSeenT": 1792306491.854,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "lastSeenT": 1792306480.854,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "4 not re-reported since reconnect · stale until the board republishes",
+     "tone": "muted"
+    },
+    "summary": "4 ON · 8 OFF · 4 unknown · 8 stale",
+    "cells": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "KB: ON, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "K1: ON, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "02",
+      "name": "K2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "K2: OFF, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "K3: ON, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K4: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K5: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K6: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "K7: ON, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K8: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K9: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 1: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 2: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 3: unknown, stale, reported by board"
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 4: unknown, stale, reported by board"
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 5: unknown, stale, reported by board"
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 6: unknown, stale, reported by board"
+     }
+    ],
+    "greyed": false,
+    "empty": false
+   }
+  },
+  "errCold": {
+   "inputs": [
+    {
+     "ok": false,
+     "code": 500,
+     "error": "relay state unavailable (HTTP 500)"
+    }
+   ],
+   "norm": [
+    {
+     "ok": false,
+     "code": 500,
+     "error": "relay state unavailable (HTTP 500)"
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "relay state unavailable (HTTP 500)",
+     "tone": "amber"
+    },
+    "summary": "",
+    "cells": [],
+    "greyed": false,
+    "empty": true
+   }
+  },
+  "timeoutCold": {
+   "inputs": [
+    {
+     "ok": false,
+     "code": 0,
+     "error": "relay state timeout"
+    }
+   ],
+   "norm": [
+    {
+     "ok": false,
+     "code": 0,
+     "error": "relay state timeout"
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "relay state timeout",
+     "tone": "amber"
+    },
+    "summary": "",
+    "cells": [],
+    "greyed": false,
+    "empty": true
+   }
+  },
+  "errLast": {
+   "inputs": [
+    {
+     "status": "online",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792313798.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "last_seen_t": 1792313787.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "last_seen_t": 1792313776.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": 1792313765.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "last_seen_t": 1792306557.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792313721.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    },
+    {
+     "ok": false,
+     "code": 500,
+     "error": "relay state unavailable (HTTP 500)"
+    }
+   ],
+   "norm": [
+    {
+     "ok": true,
+     "status": "online",
+     "linkDown": false,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "lastSeenT": 1792313798.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "lastSeenT": 1792313787.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "lastSeenT": 1792313776.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "lastSeenT": 1792313765.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "lastSeenT": 1792306557.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "lastSeenT": 1792306546.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "lastSeenT": 1792306535.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "lastSeenT": 1792313721.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "lastSeenT": 1792306513.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "lastSeenT": 1792306502.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "lastSeenT": 1792306491.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "lastSeenT": 1792306480.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      }
+     ]
+    },
+    {
+     "ok": false,
+     "code": 500,
+     "error": "relay state unavailable (HTTP 500)"
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "relay state unavailable (HTTP 500) · showing last known",
+     "tone": "amber"
+    },
+    "summary": "4 ON · 8 OFF · 4 unknown · 16 stale",
+    "cells": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "KB: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K1: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "02",
+      "name": "K2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K2: OFF, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K3: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K4: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K5: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K6: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K7: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K8: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K9: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 1: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 2: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 3: unknown, stale, reported by board"
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 4: unknown, stale, reported by board"
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 5: unknown, stale, reported by board"
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 6: unknown, stale, reported by board"
+     }
+    ],
+    "greyed": true,
+    "empty": false
+   }
+  },
+  "unauth": {
+   "inputs": [
+    {
+     "ok": false,
+     "code": 401,
+     "error": "unauthorized (check MAGNETO_API_TOKEN)"
+    }
+   ],
+   "norm": [
+    {
+     "ok": false,
+     "code": 401,
+     "error": "unauthorized (check MAGNETO_API_TOKEN)"
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "unauthorized (check MAGNETO_API_TOKEN)",
+     "tone": "amber"
+    },
+    "summary": "",
+    "cells": [],
+    "greyed": false,
+    "empty": true
+   }
+  },
+  "unauthAfterLive": {
+   "inputs": [
+    {
+     "status": "online",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792313798.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "last_seen_t": 1792313787.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "last_seen_t": 1792313776.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": 1792313765.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "last_seen_t": 1792306557.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792313721.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    },
+    {
+     "ok": false,
+     "code": 401,
+     "error": "unauthorized (check MAGNETO_API_TOKEN)"
+    }
+   ],
+   "norm": [
+    {
+     "ok": true,
+     "status": "online",
+     "linkDown": false,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "lastSeenT": 1792313798.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "lastSeenT": 1792313787.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "lastSeenT": 1792313776.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "lastSeenT": 1792313765.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "lastSeenT": 1792306557.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "lastSeenT": 1792306546.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "lastSeenT": 1792306535.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "lastSeenT": 1792313721.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "lastSeenT": 1792306513.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "lastSeenT": 1792306502.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "lastSeenT": 1792306491.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "lastSeenT": 1792306480.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      }
+     ]
+    },
+    {
+     "ok": false,
+     "code": 401,
+     "error": "unauthorized (check MAGNETO_API_TOKEN)"
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "unauthorized (check MAGNETO_API_TOKEN) · showing last known",
+     "tone": "amber"
+    },
+    "summary": "4 ON · 8 OFF · 4 unknown · 16 stale",
+    "cells": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "KB: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K1: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "02",
+      "name": "K2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K2: OFF, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K3: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K4: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K5: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K6: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "K7: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K8: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "K9: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 1: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": true,
+      "aria": "Reserva 2: OFF, last known (retained), seen 89 d ago, stale, reported by board"
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 3: unknown, stale, reported by board"
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 4: unknown, stale, reported by board"
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 5: unknown, stale, reported by board"
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 6: unknown, stale, reported by board"
+     }
+    ],
+    "greyed": true,
+    "empty": false
+   }
+  },
+  "edges": {
+   "inputs": [
+    {
+     "status": "online",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792313798.821,
+       "from_retained": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": null,
+       "last_seen_t": 1792313787.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+       "state": "OFF",
+       "last_seen_t": 1792313776.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": "x",
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "on",
+       "last_seen_t": 1792306557.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.821,
+       "from_retained": "yes",
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792313721.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "norm": [
+    {
+     "ok": true,
+     "status": "online",
+     "linkDown": false,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "lastSeenT": 1792313798.821,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "unknown",
+       "lastSeenT": 1792313787.821,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "02",
+       "name": "XXXXXXXXXXXXXXXXXXXXXXXX",
+       "state": "OFF",
+       "lastSeenT": 1792313776.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "unknown",
+       "lastSeenT": 1792306557.821,
+       "retained": true,
+       "stale": true
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "lastSeenT": 1792306546.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "lastSeenT": 1792306535.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "lastSeenT": 1792313721.821,
+       "retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "lastSeenT": 1792306513.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "lastSeenT": 1792306502.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "lastSeenT": 1792306491.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "lastSeenT": 1792306480.821,
+       "retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "lastSeenT": null,
+       "retained": false,
+       "stale": true
+      }
+     ]
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "1 not re-reported since reconnect · stale until the board republishes",
+     "tone": "muted"
+    },
+    "summary": "3 ON · 7 OFF · 6 unknown · 7 stale",
+    "cells": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": true,
+      "aria": "KB: ON, live, seen 88 d ago, stale, reported by board"
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K1: unknown, stale, reported by board"
+     },
+     {
+      "id": "02",
+      "name": "XXXXXXXXXXXXXXXXXXXXXXXX",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "XXXXXXXXXXXXXXXXXXXXXXXX: OFF, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": null,
+      "stale": false,
+      "aria": "K3: ON, live, reported by board"
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "K4: unknown, stale, reported by board"
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "live",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K5: OFF, live, seen 89 d ago, reported by board"
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K6: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "ON",
+      "word": "ON",
+      "src": "live",
+      "age": "88 d",
+      "stale": false,
+      "aria": "K7: ON, live, seen 88 d ago, reported by board"
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K8: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "K9: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 1: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "OFF",
+      "word": "OFF",
+      "src": "last known (retained)",
+      "age": "89 d",
+      "stale": false,
+      "aria": "Reserva 2: OFF, last known (retained), seen 89 d ago, reported by board"
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 3: unknown, stale, reported by board"
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 4: unknown, stale, reported by board"
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 5: unknown, stale, reported by board"
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "unknown",
+      "word": "—",
+      "src": null,
+      "age": null,
+      "stale": true,
+      "aria": "Reserva 6: unknown, stale, reported by board"
+     }
+    ],
+    "greyed": false,
+    "empty": false
+   }
+  },
+  "cold": {
+   "inputs": [],
+   "norm": [],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "relay state …",
+     "tone": "muted"
+    },
+    "summary": "",
+    "cells": [],
+    "greyed": false,
+    "empty": true
+   }
+  },
+  "garbage": {
+   "inputs": [
+    {
+     "relays": "x"
+    }
+   ],
+   "norm": [
+    {
+     "ok": false,
+     "code": 200,
+     "error": "relay state unavailable (bad payload)"
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "relay state unavailable (bad payload)",
+     "tone": "amber"
+    },
+    "summary": "",
+    "cells": [],
+    "greyed": false,
+    "empty": true
+   }
+  },
+  "nul": {
+   "inputs": [
+    null
+   ],
+   "norm": [
+    {
+     "ok": false,
+     "code": 200,
+     "error": "relay state unavailable (bad payload)"
+    }
+   ],
+   "card": {
+    "title": "Relays",
+    "honest": "Reported by board · coil not verified",
+    "banner": {
+     "text": "relay state unavailable (bad payload)",
+     "tone": "amber"
+    },
+    "summary": "",
+    "cells": [],
+    "greyed": false,
+    "empty": true
+   }
+  }
+ },
+ "invoke": [
+  [
+   {
+    "code": null,
+    "timeout": true
+   },
+   {
+    "ok": false,
+    "code": 0,
+    "error": "relay state timeout"
+   }
+  ],
+  [
+   {
+    "code": null,
+    "timeout": false
+   },
+   {
+    "ok": false,
+    "code": 0,
+    "error": "relay state unreachable"
+   }
+  ],
+  [
+   null,
+   {
+    "ok": false,
+    "code": 0,
+    "error": "relay state unreachable"
+   }
+  ],
+  [
+   {
+    "code": 401
+   },
+   {
+    "ok": false,
+    "code": 401,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)"
+   }
+  ],
+  [
+   {
+    "code": 500
+   },
+   {
+    "ok": false,
+    "code": 500,
+    "error": "relay state unavailable (HTTP 500)"
+   }
+  ],
+  [
+   {
+    "code": 503
+   },
+   {
+    "ok": false,
+    "code": 503,
+    "error": "relay state unavailable (HTTP 503)"
+   }
+  ],
+  [
+   {
+    "code": 200,
+    "body": {
+     "status": "online",
+     "status_link_down": false,
+     "echo_only_arming_unconfirmed": true,
+     "relays": [
+      {
+       "id": "00",
+       "name": "KB",
+       "state": "ON",
+       "last_seen_t": 1792313798.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "01",
+       "name": "K1",
+       "state": "ON",
+       "last_seen_t": 1792313787.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "02",
+       "name": "K2",
+       "state": "OFF",
+       "last_seen_t": 1792313776.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "03",
+       "name": "K3",
+       "state": "ON",
+       "last_seen_t": 1792313765.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "04",
+       "name": "K4",
+       "state": "OFF",
+       "last_seen_t": 1792306557.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "05",
+       "name": "K5",
+       "state": "OFF",
+       "last_seen_t": 1792306546.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "06",
+       "name": "K6",
+       "state": "OFF",
+       "last_seen_t": 1792306535.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "07",
+       "name": "K7",
+       "state": "ON",
+       "last_seen_t": 1792313721.821,
+       "from_retained": false,
+       "stale": false
+      },
+      {
+       "id": "08",
+       "name": "K8",
+       "state": "OFF",
+       "last_seen_t": 1792306513.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "09",
+       "name": "K9",
+       "state": "OFF",
+       "last_seen_t": 1792306502.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "10",
+       "name": "Reserva 1",
+       "state": "OFF",
+       "last_seen_t": 1792306491.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "11",
+       "name": "Reserva 2",
+       "state": "OFF",
+       "last_seen_t": 1792306480.821,
+       "from_retained": true,
+       "stale": false
+      },
+      {
+       "id": "12",
+       "name": "Reserva 3",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "13",
+       "name": "Reserva 4",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "14",
+       "name": "Reserva 5",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      },
+      {
+       "id": "15",
+       "name": "Reserva 6",
+       "state": "unknown",
+       "last_seen_t": null,
+       "from_retained": false,
+       "stale": true
+      }
+     ]
+    }
+   },
+   {
+    "ok": true,
+    "status": "online",
+    "linkDown": false,
+    "relays": [
+     {
+      "id": "00",
+      "name": "KB",
+      "state": "ON",
+      "lastSeenT": 1792313798.821,
+      "retained": false,
+      "stale": false
+     },
+     {
+      "id": "01",
+      "name": "K1",
+      "state": "ON",
+      "lastSeenT": 1792313787.821,
+      "retained": false,
+      "stale": false
+     },
+     {
+      "id": "02",
+      "name": "K2",
+      "state": "OFF",
+      "lastSeenT": 1792313776.821,
+      "retained": false,
+      "stale": false
+     },
+     {
+      "id": "03",
+      "name": "K3",
+      "state": "ON",
+      "lastSeenT": 1792313765.821,
+      "retained": false,
+      "stale": false
+     },
+     {
+      "id": "04",
+      "name": "K4",
+      "state": "OFF",
+      "lastSeenT": 1792306557.821,
+      "retained": true,
+      "stale": false
+     },
+     {
+      "id": "05",
+      "name": "K5",
+      "state": "OFF",
+      "lastSeenT": 1792306546.821,
+      "retained": true,
+      "stale": false
+     },
+     {
+      "id": "06",
+      "name": "K6",
+      "state": "OFF",
+      "lastSeenT": 1792306535.821,
+      "retained": true,
+      "stale": false
+     },
+     {
+      "id": "07",
+      "name": "K7",
+      "state": "ON",
+      "lastSeenT": 1792313721.821,
+      "retained": false,
+      "stale": false
+     },
+     {
+      "id": "08",
+      "name": "K8",
+      "state": "OFF",
+      "lastSeenT": 1792306513.821,
+      "retained": true,
+      "stale": false
+     },
+     {
+      "id": "09",
+      "name": "K9",
+      "state": "OFF",
+      "lastSeenT": 1792306502.821,
+      "retained": true,
+      "stale": false
+     },
+     {
+      "id": "10",
+      "name": "Reserva 1",
+      "state": "OFF",
+      "lastSeenT": 1792306491.821,
+      "retained": true,
+      "stale": false
+     },
+     {
+      "id": "11",
+      "name": "Reserva 2",
+      "state": "OFF",
+      "lastSeenT": 1792306480.821,
+      "retained": true,
+      "stale": false
+     },
+     {
+      "id": "12",
+      "name": "Reserva 3",
+      "state": "unknown",
+      "lastSeenT": null,
+      "retained": false,
+      "stale": true
+     },
+     {
+      "id": "13",
+      "name": "Reserva 4",
+      "state": "unknown",
+      "lastSeenT": null,
+      "retained": false,
+      "stale": true
+     },
+     {
+      "id": "14",
+      "name": "Reserva 5",
+      "state": "unknown",
+      "lastSeenT": null,
+      "retained": false,
+      "stale": true
+     },
+     {
+      "id": "15",
+      "name": "Reserva 6",
+      "state": "unknown",
+      "lastSeenT": null,
+      "retained": false,
+      "stale": true
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "code": 200,
+    "body": null
+   },
+   {
+    "ok": false,
+    "code": 200,
+    "error": "relay state unavailable (bad payload)"
+   }
+  ]
+ ],
+ "ages": [
+  [
+   0,
+   "0 s"
+  ],
+  [
+   3,
+   "3 s"
+  ],
+  [
+   59,
+   "59 s"
+  ],
+  [
+   60,
+   "1 min"
+  ],
+  [
+   3599,
+   "59 min"
+  ],
+  [
+   3600,
+   "1 h"
+  ],
+  [
+   86399,
+   "23 h"
+  ],
+  [
+   86400,
+   "1 d"
+  ],
+  [
+   null,
+   null
+  ]
+ ]
+}
