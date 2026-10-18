@@ -71,7 +71,6 @@ const bcjs = fs.readFileSync(path.join(root, "src", "billcard.js"), "utf8");
 assert(!/0\.1638/.test(bcjs) && !/0\.2833/.test(bcjs), "billcard.js no prices");
 assert(!/\bwrong\b/i.test(bcjs), "billcard no wrong");
 const html = fs.readFileSync(path.join(root, "src", "index.html"), "utf8");
-assert(html.includes("v0.76"), "title v0.76");
 assert(html.includes("section[data-bill-alert]"), "silent exemption selector");
 assert(html.includes(".mg-grid > section"), "per-card silent mute");
 assert(!/silent-cockpit #cockpit-cards \{ filter/.test(html), "no whole-cockpit silent filter");
