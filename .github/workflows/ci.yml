@@ -38,6 +38,7 @@ jobs:
                   im.convert("RGBA").save(p)
           PY
       - run: node --check src/main.js
+      - run: node scripts/check-title-owner.mjs
       - run: node scripts/check-eurh.mjs
       - run: node scripts/check-billcard.mjs
       - run: node scripts/check-groups.mjs

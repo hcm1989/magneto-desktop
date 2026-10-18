@@ -26,7 +26,6 @@ process.on("beforeExit", () => {
 const html = fs.readFileSync(path.join(root, "src/index.html"), "utf8");
 const main = fs.readFileSync(path.join(root, "src/main.js"), "utf8");
 const lib = fs.readFileSync(path.join(root, "src-tauri/src/lib.rs"), "utf8");
-const conf = fs.readFileSync(path.join(root, "src-tauri/tauri.conf.json"), "utf8");
 
 assert(html.includes('id="energy-days"'), "energy-days host");
 assert(
@@ -34,8 +33,6 @@ assert(
   "days after hours before ingest",
 );
 assert(html.includes("days.js"), "days.js script");
-assert(html.includes("Magneto — v1.20"), "html title v1.20");
-assert(conf.includes('"title": "Magneto — v1.20"'), "tauri window title v1.20");
 assert(main.includes("fetch_mystique_energy_days"), "invoke days");
 assert(main.includes("loadEnergyDays"), "loadEnergyDays");
 assert(main.includes("scheduleEnergyDays"), "scheduleEnergyDays");

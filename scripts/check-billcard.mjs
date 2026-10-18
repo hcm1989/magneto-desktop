@@ -71,7 +71,6 @@ const bcjs = fs.readFileSync(path.join(root, "src", "billcard.js"), "utf8");
 assert(!/0\.1638/.test(bcjs) && !/0\.2833/.test(bcjs), "billcard.js no prices");
 assert(!/\bwrong\b/i.test(bcjs), "billcard no wrong");
 const html = fs.readFileSync(path.join(root, "src", "index.html"), "utf8");
-assert(html.includes("v0.76"), "title v0.76");
 assert(html.includes("section[data-bill-alert]"), "silent exemption selector");
 assert(html.includes(".mg-grid > section"), "per-card silent mute");
 assert(!/silent-cockpit #cockpit-cards \{ filter/.test(html), "no whole-cockpit silent filter");
@@ -119,9 +118,5 @@ assert(
   rustV079.includes("json_kwh_number"),
   "today_kwh accepts JSON number 0.1",
 );
-const htmlV079 = fs.readFileSync(path.join(root, "src", "index.html"), "utf8");
-assert(htmlV079.includes("Magneto — v1.20"), "title v1.20");
-assert(!htmlV079.includes("Magneto — v0.79"), "no v0.79 title");
-assert(!htmlV079.includes("Magneto — v0.77"), "no v0.77 title");
 
 console.log(`check-billcard: ok (${n} asserts)`);
