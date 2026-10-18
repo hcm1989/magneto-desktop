@@ -26,8 +26,8 @@
    * used, never the client clock). Gap > MAX_GAP_S, time going back or a bad sample resets to
    * not-raised (never warn across missing data).
    */
-  function scanPower(samples) {
-    var raised = false;
+  function scanPower(samples, startRaised) {
+    var raised = startRaised === true; // v1.25: seed ported from web lib/nearlimit.mjs (latched across the window)
     var runStart = null;
     var lowStart = null;
     var prevT = null;
@@ -77,7 +77,7 @@
         !Array.isArray(input.samples) || input.samples.length === 0) {
       return createNearState();
     }
-    var p = scanPower(input.samples);
+    var p = scanPower(input.samples, p0.raised === true && p0.by === "W");
     var sFresh = input.v_ok === true && input.i_ok === true && fin(input.voltage_v) &&
       fin(input.current_a) && input.voltage_v >= 0 && input.current_a >= 0;
     var s = sFresh ? input.voltage_v * input.current_a : null;

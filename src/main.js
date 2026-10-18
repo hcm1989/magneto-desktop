@@ -1520,6 +1520,31 @@ function renderStatusBanner() {
   const mOff = !!(offlineState && offlineState.mystique && offlineState.mystique.offline);
   const line = window.NearLimit ? window.NearLimit.withNearLimit(base, nearState, mOff) : base;
   window.OfflineBanner.renderOfflineLine(host, line);
+  renderPowerNear(mOff);
+}
+
+// v1.25: the same near-limit tokens on the Mystique power card (#power-near, sibling of #power so the
+// 12 s tick never rewrites it). Hidden when power is stale (peakMuted), Mystique is offline or nothing
+// is raised. textContent spans only; not a live region (the banner announces); the ▲ is aria-hidden.
+function renderPowerNear(mOff) {
+  const host = document.getElementById("power-near");
+  if (!host || !window.NearLimit) return;
+  const toks = peakMuted || mOff ? [] : window.NearLimit.buildNearTokens(nearState);
+  host.replaceChildren();
+  host.hidden = toks.length === 0;
+  if (!toks.length) return;
+  const glyph = document.createElement("span");
+  glyph.setAttribute("aria-hidden", "true");
+  glyph.style.color = "#f0d78c";
+  glyph.style.marginRight = "6px";
+  glyph.textContent = "▲";
+  host.appendChild(glyph);
+  for (const t of toks) {
+    const sp = document.createElement("span");
+    sp.style.color = t.amber ? "#f0d78c" : "#9ca3af";
+    sp.textContent = t.text;
+    host.appendChild(sp);
+  }
 }
 
 function scheduleOffline() {
