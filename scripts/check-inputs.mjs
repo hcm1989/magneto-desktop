@@ -30,10 +30,10 @@ const main = read("src/main.js");
 const lib = read("src/inputs.js");
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.25</title>") && conf.includes('"title": "Magneto — v1.25"'), "titles v1.25");
+assert(html.includes("<title>Magneto — v1.29</title>") && conf.includes('"title": "Magneto — v1.29"'), "titles v1.29");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/inputs.js exists");
-assert(/<script src="inputs\.js"><\/script>\s*(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "inputs.js loaded before main.js");
+assert(/<script src="inputs\.js"><\/script>\s*(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?(?:<script src="relays\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "inputs.js loaded before main.js");
 assert(/aria-label="Sentinel" open>\s*<summary>[\s\S]*?<\/summary>\s*(?:<!--[\s\S]*?-->\s*)?<p id="sentinel-inputs"[^>]*>[^<]*<\/p>\s*(?:<p id="sentinel-loadshed"[^>]*>[^<]*<\/p>\s*)?(?:<p id="sentinel-loadshed-summary"[^>]*>[^<]*<\/p>\s*)?<div class="mg-grid">/.test(html), "#sentinel-inputs at the top of the Sentinel group");
 assert(/async fn fetch_sentinel_inputs\(\)/.test(rs) && /fetch_offline_status,\s*fetch_sentinel_inputs,/.test(rs), "Tauri command fetch_sentinel_inputs registered");
 const rsi = rs.slice(rs.indexOf("const INPUT_LEAVES"), rs.indexOf("async fn fetch_mystique_ingest"));
@@ -43,7 +43,7 @@ assert(/\.as_str\(\)\)\s*\.filter\(\|s\| \*s == "ON" \|\| \*s == "OFF"\)/.test(r
 assert(!/relay\/|\/set|\.post\(|\.put\(|\.patch\(|\.delete\(|ENABLE_RELAYS/.test(rsi.replace(/^\s*\/\/.*$/gm, "")), "Rust: GET only, no relay, no /set, no writes");
 assert(/if code == 504 \{\s*link_down\.push\(n\.to_string\(\)\);/.test(rsi), "504 → link_down (last known kept)");
 assert(!/innerHTML/.test(lib.replace(/\/\*[\s\S]*?\*\//g, "")) && /span\.textContent = t\.text;/.test(lib), "renderer: textContent only");
-assert(/invoke\("fetch_sentinel_inputs"\)/.test(main) && !/invoke\("[^"]*relay/.test(main), "main.js invokes fetch_sentinel_inputs only");
+assert(/invoke\("fetch_sentinel_inputs"\)/.test(main) && !/invoke\("(?!fetch_sabretooth_relays")[^"]*relay/.test(main), "main.js invokes fetch_sentinel_inputs only");
 
 // --- Model (real code) ---
 const sandbox = {};

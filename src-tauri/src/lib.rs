@@ -1298,6 +1298,41 @@ async fn fetch_mystique_bill_check() -> Result<serde_json::Value, String> {
     Ok(body)
 }
 
+// v1.29 (R1-desktop): read-only relay state for the Relays card (GET /telemetry/sabretooth/relays,
+// magneto-api 0.107.0). Always Ok: {"code": u16|null, "body": json|null, "timeout": bool}. All mapping and
+// wording live in src/relays.js (pinned to magneto-web lib/relays.mjs by the shared golden). GET only —
+// no write, no command path; the path is a constant (no caller-supplied route).
+const RELAYS_PATH: &str = "/telemetry/sabretooth/relays";
+
+pub fn relays_result(code: Option<u16>, body: Option<serde_json::Value>, timeout: bool) -> serde_json::Value {
+    let body = if code == Some(200) { body } else { None };
+    serde_json::json!({ "code": code, "body": body, "timeout": timeout && code.is_none() })
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_relays() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else { return Ok(relays_result(None, None, false)) };
+    let Ok(client) = http() else { return Ok(relays_result(None, None, false)) };
+    let res = match client
+        .get(format!("{}{RELAYS_PATH}", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(relays_result(None, None, e.is_timeout())),
+    };
+    let code = res.status().as_u16();
+    if code != 200 {
+        return Ok(relays_result(Some(code), None, false));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(b) => Ok(relays_result(Some(200), Some(b), false)),
+        Err(_) => Ok(relays_result(Some(200), Some(serde_json::Value::Null), false)),
+    }
+}
+
 // v1.11: ONE GET /telemetry/sabretooth/sentinel/snapshot (magneto-api 0.103.0) feeds the 25 Sabretooth cards.
 // Each card gets exactly the Ok / Err text the removed v1.11 single-route commands gave (v1.12: frozen golden
 // scripts/fixtures/snapshot-results.json "singles", recorded by f0e7ef9's real commands).
@@ -1636,7 +1671,8 @@ pub fn run() {
             fetch_loadshed_dryrun,
             fetch_loadshed_summary,
             fetch_mystique_bill_check,
-            fetch_sentinel_snapshot
+            fetch_sentinel_snapshot,
+            fetch_sabretooth_relays
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -2964,3 +3000,74 @@ mod energy_snap_unit_tests {
     }
 }
 
+#[cfg(test)]
+mod relays_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{Read, Write};
+
+    #[test]
+    fn result_shape() {
+        let b = json!({"relays": []});
+        assert_eq!(relays_result(Some(200), Some(b.clone()), false), json!({"code": 200, "body": b, "timeout": false}));
+        assert_eq!(relays_result(Some(401), Some(json!({"detail": "x"})), false), json!({"code": 401, "body": null, "timeout": false}));
+        assert_eq!(relays_result(None, None, true), json!({"code": null, "body": null, "timeout": true}));
+        assert_eq!(relays_result(Some(500), None, true)["timeout"], false);
+    }
+
+    fn serve(code: u16, body: &'static str) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 1024];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) { Ok(0) | Err(_) => break, Ok(n) => buf.extend_from_slice(&b[..n]) }
+                }
+                let req = String::from_utf8_lossy(&buf).to_string();
+                lg.lock().unwrap().push(req.lines().next().unwrap_or("").to_string());
+                let _ = write!(s, "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn with_env<F: std::future::Future<Output = serde_json::Value>>(base: &str, f: impl FnOnce() -> F) -> serde_json::Value {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", "t-relays");
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap().block_on(f())
+    }
+
+    #[test]
+    fn e2e_one_get_on_the_read_route() {
+        let (base, log) = serve(200, "{\"status\":\"online\",\"relays\":[]}");
+        let v = with_env(&base, || async { fetch_sabretooth_relays().await.unwrap() });
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["body"]["status"], "online");
+        assert_eq!(log.lock().unwrap().as_slice(), ["GET /telemetry/sabretooth/relays HTTP/1.1"]);
+    }
+
+    #[test]
+    fn e2e_401_and_500_pass_the_code_only() {
+        let (base, _) = serve(401, "{\"detail\":\"Invalid token\"}");
+        let v = with_env(&base, || async { fetch_sabretooth_relays().await.unwrap() });
+        assert_eq!(v, json!({"code": 401, "body": null, "timeout": false}));
+        let (base, _) = serve(500, "{\"detail\":\"x\"}");
+        let v = with_env(&base, || async { fetch_sabretooth_relays().await.unwrap() });
+        assert_eq!(v["code"], 500);
+    }
+
+    #[test]
+    fn e2e_network_error_is_unreachable() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        let v = with_env(&base, || async { fetch_sabretooth_relays().await.unwrap() });
+        assert_eq!(v, json!({"code": null, "body": null, "timeout": false}));
+    }
+}

@@ -62,6 +62,7 @@ jobs:
       - run: node scripts/check-bar-sr.mjs
       - run: node scripts/check-snapshot.mjs
       - run: node scripts/check-mystique-snapshot.mjs && node scripts/check-energy-snapshot.mjs
+      - run: node scripts/check-relays.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -144,9 +145,15 @@ jobs:
           out=$(cargo test --locked offline_status_parse 2>&1)
           echo "$out"
           echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in offline_status_parse"; exit 1; }
+      - name: cargo test --locked (relays read route, v1.29)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked relays_tests 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '4 passed' || { echo "FAIL: expected 4 passed in relays_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 44 passed; 0 failed' || { echo "FAIL: expected 44 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 48 passed; 0 failed' || { echo "FAIL: expected 48 passed; 0 failed in the unfiltered run"; exit 1; }

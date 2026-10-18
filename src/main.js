@@ -1693,7 +1693,29 @@ window.addEventListener("DOMContentLoaded", () => {
   startSentinelLoadshed();
   startSentinelLoadshedSummary();
   startBusHealth();
+  startRelayState();
 });
+
+// v1.29 (R1-desktop): read-only Relays card — own 10 s chain (never the 12 s tick, never the Refresh
+// button), paused while hidden. GET /telemetry/sabretooth/relays via the Rust command; textContent renderer.
+let relayCtrl = null;
+function startRelayState() {
+  const host = document.getElementById("relay-state");
+  if (!host || !window.RelayState || relayCtrl) return;
+  const RS = window.RelayState;
+  relayCtrl = RS.createRelaysController({
+    fetchFn: async () => {
+      try {
+        return RS.fromInvoke(await invoke("fetch_sabretooth_relays"));
+      } catch (e) {
+        return RS.fromInvoke(null);
+      }
+    },
+    onCard: (card) => RS.renderRelayCard(host, card),
+    doc: document,
+  });
+  void relayCtrl.start();
+}
 
 // v1.01: read-only load-shed dry-run SUMMARY line — own 60 s chain (never the 12 s tick, never the
 // Refresh button, never the 5 s dry-run chain). GET /loadshed/dryrun/summary via the Rust command;

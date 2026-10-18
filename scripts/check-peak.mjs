@@ -27,9 +27,9 @@ const lib = read("src-tauri/src/lib.rs");
 const conf = read("src-tauri/tauri.conf.json");
 
 // --- Wiring (fail on main) ---
-assert(html.includes("<title>Magneto — v1.25</title>") && conf.includes('"title": "Magneto — v1.25"'), "titles v1.25");
+assert(html.includes("<title>Magneto — v1.29</title>") && conf.includes('"title": "Magneto — v1.29"'), "titles v1.29");
 assert(/<p id="power" class="err">loading…<\/p>\s*(?:<!--[^]*?-->\s*)?<p id="power-peak"[^>]*>/.test(html), "#power-peak is the sibling right after #power (not inside it)");
-assert(/<script src="offline\.js"><\/script>\s*<script src="peak\.js"><\/script>\s*(?:<script src="nearlimit\.js"><\/script>\s*)?(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "peak.js loaded before main.js");
+assert(/<script src="offline\.js"><\/script>\s*<script src="peak\.js"><\/script>\s*(?:<script src="nearlimit\.js"><\/script>\s*)?(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?(?:<script src="relays\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "peak.js loaded before main.js");
 assert(main.includes('invoke("fetch_mystique_power_peak")'), "main.js invokes fetch_mystique_power_peak");
 assert(/peakTimer = setTimeout\([\s\S]*?\}, ms\);/.test(main) && main.includes("PEAK_POLL_MS"), "own setTimeout chain on PEAK_POLL_MS");
 const refreshFn = main.slice(main.indexOf("async function refresh()"), main.indexOf("async function refresh()") + 400);
