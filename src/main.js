@@ -9,6 +9,24 @@ function isWaiting(e) {
   return WAITING_RE.test(String(e));
 }
 
+// v1.34: no raw-HTML sinks. Value + unit spans are built with createElement / textContent (same DOM as the
+// v1.33 markup strings, so an API value is always literal text, never parsed as markup).
+function valueSpans(el, parts) {
+  el.replaceChildren(...parts.map(([text, cls]) => {
+    const span = document.createElement("span");
+    if (cls) span.className = cls;
+    span.textContent = text;
+    return span;
+  }));
+}
+// v1.34: sparkline SVG nodes via createElementNS / setAttribute (same elements and attributes as the v1.33 markup).
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of attrs) node.setAttribute(k, v);
+  return node;
+}
+
 
 /** v0.70: Events timeline (display-only; not in cardOk/groupSum/strip/ticker). */
 const EVENT_KEY_LABEL = {
@@ -101,7 +119,7 @@ function renderEventsPanel(result) {
   if (!result || result.error) {
     const err = result && result.error ? String(result.error) : "no events yet";
     const is503 = /no events yet/i.test(err);
-    list.innerHTML = "";
+    list.replaceChildren();
     if (empty) {
       empty.style.display = "";
       empty.className = "err";
@@ -115,7 +133,7 @@ function renderEventsPanel(result) {
   const recent = (result.events || []).filter(
     (e) => faultStates[e.state] && nowMs / 1000 - e.t <= 3600,
   );
-  list.innerHTML = "";
+  list.replaceChildren();
   for (const line of lines) {
     const li = document.createElement("li");
     li.style.marginBottom = "0.35rem";
@@ -154,7 +172,7 @@ function renderPowerTrend(samples, muted, now_w) {
   const lbl = document.getElementById("power-trend-lbl");
   if (!svgHost || !lbl) return;
   if (!samples || !samples.length) {
-    svgHost.innerHTML = "";
+    svgHost.replaceChildren();
     return;
   }
   const GAP = 30;
@@ -183,23 +201,16 @@ function renderPowerTrend(samples, muted, now_w) {
   const stroke = muted ? "#6b7280" : "#6ee7a8";
   const parts = segs.map((s) => {
     if (s.length === 1) {
-      return '<circle cx="' + xOf(s[0][0]).toFixed(1) + '" cy="' + yOf(s[0][1]).toFixed(1) + '" r="1.5" fill="' + stroke + '"/>';
+      return svgEl("circle", [["cx", xOf(s[0][0]).toFixed(1)], ["cy", yOf(s[0][1]).toFixed(1)], ["r", "1.5"], ["fill", stroke]]);
     }
     const d = s
       .map((pt, i) => (i === 0 ? "M" : "L") + xOf(pt[0]).toFixed(1) + "," + yOf(pt[1]).toFixed(1))
       .join(" ");
-    return '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-width="1"/>';
+    return svgEl("path", [["d", d], ["fill", "none"], ["stroke", stroke], ["stroke-width", "1"]]);
   });
-  svgHost.innerHTML =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
-    W +
-    " " +
-    H +
-    '" width="100%" height="' +
-    H +
-    '" aria-hidden="true">' +
-    parts.join("") +
-    "</svg>";
+  const svg = svgEl("svg", [["xmlns", SVG_NS], ["viewBox", "0 0 " + W + " " + H], ["width", "100%"], ["height", String(H)], ["aria-hidden", "true"]]);
+  for (const part of parts) svg.appendChild(part);
+  svgHost.replaceChildren(svg);
   svgHost.classList.toggle("is-muted", !!muted);
   const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   // v0.72.1: API now_w may be null → em dash
@@ -716,8 +727,7 @@ async function load() {
     const power = await mpick("power");
     near.power_ok = true; // 200 only — a 504 (link / 12 s TTL) lands in catch: never warn on stale
     powerEl.className = "watts";
-    powerEl.innerHTML =
-      `<span>${power.power_w}</span><span class="unit">W</span>`;
+    valueSpans(powerEl, [[`${power.power_w}`], ["W", "unit"]]);
     // v0.74: €/h via createElement/textContent (never extend W innerHTML)
     const eurh = formatPowerEurPerHour(power.power_w);
     if (eurh != null) {
@@ -757,7 +767,7 @@ async function load() {
   } catch (e) {
     const svgHost = document.getElementById("power-trend-svg");
     if (svgHost) {
-      svgHost.innerHTML = "";
+      svgHost.replaceChildren();
       svgHost.classList.remove("is-muted");
     }
     if (trendLbl) {
@@ -792,10 +802,7 @@ async function load() {
   try {
     const dht = await invoke("fetch_sabretooth_dht");
     dhtEl.className = "dht";
-    dhtEl.innerHTML =
-      `<span>${dht.temperature_c}</span><span class="unit">°C</span>` +
-      `<span class="sep">·</span>` +
-      `<span>${dht.humidity_pct}</span><span class="unit">%</span>`;
+    valueSpans(dhtEl, [[`${dht.temperature_c}`], ["°C", "unit"], ["·", "sep"], [`${dht.humidity_pct}`], ["%", "unit"]]);
   } catch (e) {
     dhtEl.className = errClass(e);
     dhtEl.textContent = String(e);
@@ -873,8 +880,7 @@ async function load() {
     near.v_ok = true;
     near.voltage_v = v.voltage_v;
     voltageEl.className = "watts";
-    voltageEl.innerHTML =
-      `<span>${v.voltage_v.toFixed(2)}</span><span class="unit">V</span>`;
+    valueSpans(voltageEl, [[`${v.voltage_v.toFixed(2)}`], ["V", "unit"]]);
   } catch (e) {
     voltageEl.className = errClass(e);
     voltageEl.textContent = String(e);
@@ -887,8 +893,7 @@ async function load() {
     near.i_ok = true;
     near.current_a = v.current_a;
     currentEl.className = "watts";
-    currentEl.innerHTML =
-      `<span>${v.current_a.toFixed(3)}</span><span class="unit">A</span>`;
+    valueSpans(currentEl, [[`${v.current_a.toFixed(3)}`], ["A", "unit"]]);
   } catch (e) {
     currentEl.className = errClass(e);
     currentEl.textContent = String(e);
@@ -899,8 +904,7 @@ async function load() {
   try {
     const v = await mpick("frequency");
     frequencyEl.className = "watts";
-    frequencyEl.innerHTML =
-      `<span>${v.frequency_hz.toFixed(2)}</span><span class="unit">Hz</span>`;
+    valueSpans(frequencyEl, [[`${v.frequency_hz.toFixed(2)}`], ["Hz", "unit"]]);
   } catch (e) {
     frequencyEl.className = errClass(e);
     frequencyEl.textContent = String(e);
@@ -911,8 +915,7 @@ async function load() {
   try {
     const v = await mpick("energy");
     energyEl.className = "watts";
-    energyEl.innerHTML =
-      `<span>${v.energy_kwh.toFixed(3)}</span><span class="unit">kWh</span>`;
+    valueSpans(energyEl, [[`${v.energy_kwh.toFixed(3)}`], ["kWh", "unit"]]);
   } catch (e) {
     energyEl.className = errClass(e);
     energyEl.textContent = String(e);

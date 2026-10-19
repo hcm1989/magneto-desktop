@@ -5,7 +5,7 @@
  *  M  markup (src/index.html): local external scripts only, no inline script, no on* handlers, pinned style attrs
  *  J  sources (src/*.js): no eval / Function / string timers, no direct network (fetch / XHR / WebSocket ...)
  *  K  capabilities pinned (src-tauri/capabilities/default.json): unchanged in this slice
- *  S  titles v1.33, package 0.15.0
+ *  S  titles v1.34, package 0.15.0
  * Tauri 2.12.1 appends 'nonce-…' for each <style> to style-src at runtime (crates/tauri/src/manager/mod.rs
  * replace_csp_nonce) and hashes inline <script> into script-src at build time; a nonce makes browsers ignore
  * 'unsafe-inline' in style-src, so the 19 markup style attributes are allowed by style-src-attr only.
@@ -103,7 +103,7 @@ ok((b = bad(/\beval\s*\(|\bnew\s+Function\b|(^|[^.\w])Function\s*\(|set(Timeout|
 ok((b = bad(/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\bimport\s*\(|new\s+Worker|importScripts|navigator\.serviceWorker/)).length === 0, "J2 no direct network or workers in the webview (data only via invoke): " + b);
 ok((b = bad(/setAttribute\(\s*["'](style|on[a-z]+|src|href)["']|\.on[a-z]+\s*=\s*(function|\()|insertAdjacentHTML|outerHTML|document\.write|cssText/)).length === 0, "J3 no style / handler attributes, insertAdjacentHTML, outerHTML, document.write or cssText: " + b);
 const ih = Object.entries(js).flatMap(([f, s]) => [...s.matchAll(/\.innerHTML\s*=([^;]*);/g)].map((m) => [f, m[1]]));
-ok(ih.length === 11 && ih.every(([f, v]) => f === "main.js" && !/<script|\son[a-z]+=|style=|javascript:|href=|src=/i.test(v)), "J4 innerHTML pinned: 11 main.js writes (clears, class-only value spans, attribute-free SVG sparkline), got " + ih.length + " in " + J([...new Set(ih.map(([f]) => f))]));
+ok(ih.length === 0, "J4 no innerHTML writes (v1.34: the 11 main.js writes became createElement / textContent; every raw-HTML sink is banned by check-no-raw-html.mjs), got " + ih.length + " in " + J([...new Set(ih.map(([f]) => f))]));
 ok(/^const \{ invoke \} = window\.__TAURI__\.core;/.test(rd("src/main.js")) && (rd("src/main.js").match(/__TAURI__/g) || []).length === 1, "J5 webview uses only window.__TAURI__.core.invoke");
 
 // ---- K: capabilities (unchanged here) ----
@@ -114,7 +114,7 @@ try { cap = JSON.parse(rd("src-tauri/capabilities/default.json")); } catch {}
 ok(J(caps) === J(["default.json"]) && J(cap.windows) === J(["main"]) && J(cap.permissions) === J(["core:default"]) && !cap.remote, "K1 one capability: window main, core:default only, no remote URLs");
 
 // ---- S ----
-ok(html.includes("<title>Magneto — v1.33</title>") && html.includes("<h1>Magneto — v1.33</h1>") && html.includes("desktop v1.33)") && confRaw.includes('"title": "Magneto — v1.33"'), "S1 titles v1.33");
+ok(html.includes("<title>Magneto — v1.34</title>") && html.includes("<h1>Magneto — v1.34</h1>") && html.includes("desktop v1.34)") && confRaw.includes('"title": "Magneto — v1.34"'), "S1 titles v1.34");
 let pkg = {}; try { pkg = JSON.parse(rd("package.json")); } catch {}
 ok(pkg.version === "0.15.0" && conf.version === "0.15.0" && J(Object.keys(pkg.dependencies || {})) === "[]" && J(Object.keys(pkg.devDependencies || {})) === J(["@tauri-apps/cli"]), "S2 package 0.15.0, no new deps");
 

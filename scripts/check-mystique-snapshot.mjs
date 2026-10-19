@@ -78,6 +78,7 @@ async function render(id) {
   await h.advance(1000);
   const dom = {
     cards: Object.fromEntries(KEYS.map((k) => { const e = h.els[k]; return [k, [e.className, e.textContent, e._html, e.children.map((x) => [x.className, x.textContent, x.title || ""])]]; })),
+    htmlWrites: h.htmlWrites.length + KEYS.reduce((a, k) => a + h.els[k]._html.length, 0),
     strip: [h.els["ms-myst"]._v.textContent, h.els["ms-myst"]._v.style.color, h.els["ms-myst"].title],
     ticker: { hidden: ticker.hidden, items: ticker.children.filter((b) => b.className === "fault-ticker-btn").map((b) => [b.textContent, b.attrs["data-tone"] || ""]) },
   };
@@ -102,11 +103,23 @@ if (GEN) {
 const G = JSON.parse(read("scripts/fixtures/mystique-dom.json") || "{}");
 eq(G._source, "magneto-desktop 567a95a GEN=1 (five single invokes)", "G1 golden recorded on main 567a95a");
 const noGrace = (x) => JSON.parse(JSON.stringify(x).replace(/ \(grace 15 s\)/g, ""));
+// v1.34: the value spans are built with createElement / textContent instead of innerHTML. Both sides are reduced to the
+// same rendered form: [class, text, nodes], where nodes = the golden's innerHTML markup parsed into its spans
+// [class, text, title] followed by the appended children (main), or simply the element's children (v1.34).
+// The golden file itself is unchanged (sha pinned in G3). Markup the parser does not recognise fails the compare.
+const ent = (t) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+const spansOf = (markup) => {
+  const out = [];
+  const rest = markup.replace(/<span(?: class="([^"<>]*)")?>([^<>]*)<\/span>/g, (_, c, t) => { out.push([c || "", ent(t), ""]); return ""; });
+  return rest === "" ? out : [["UNPARSED", markup, ""]];
+};
+const norm = (card) => [card[0], card[1], [...spansOf((card[2] || []).join("")), ...(card[3] || []).map((x) => [x[0] || "", x[1], x[2] || ""])]];
 for (const id of IDS) {
   const g = G.doms && G.doms[id], d = doms[id];
   if (!g || !d) { assert(false, `G1 ${id} golden + render present`); continue; }
   const want = V1.has(id) ? noGrace(g) : g;
-  for (const k of KEYS) eq(JSON.stringify(d.cards[k]), JSON.stringify(want.cards[k]), `G1 ${id} card ${k} (class, text, html, children) === main${V1.has(id) ? " minus (grace G s)" : ""}`);
+  for (const k of KEYS) eq(JSON.stringify(norm(d.cards[k])), JSON.stringify(norm(want.cards[k])), `G1 ${id} card ${k} (class, text, rendered spans + children) === main${V1.has(id) ? " minus (grace G s)" : ""}`);
+  eq(d.htmlWrites, 0, `G1 ${id} v1.34 no innerHTML writes`);
   eq(JSON.stringify(d.strip), JSON.stringify(want.strip), `G1 ${id} Mystique strip light === main`);
   eq(JSON.stringify(d.ticker), JSON.stringify(want.ticker), `G1 ${id} fault ticker === main`);
 }
@@ -146,18 +159,28 @@ const fm = rs.slice(rs.indexOf("async fn fetch_mystique_snapshot"), rs.indexOf("
 assert(fm.includes("MYSTIQUE_SNAPSHOT_PATH") && !/fetch_mystique_(power|voltage|current|frequency|energy)\(/.test(fm), "G3 no fallback to a single command");
 const def = js.slice(js.indexOf("const msnap = "), js.indexOf("const healthEl"));
 assert(def.length > 0 && !/innerHTML|insertAdjacentHTML|outerHTML|textContent|setTimeout|addEventListener/.test(def), "G3 new snapshot code writes no DOM and adds no timer / listener");
+// v1.34: each task's one innerHTML statement became one valueSpans(...) call (and the power task's sparkline clear
+// became svgHost.replaceChildren()); reversing exactly those lines must give main's bytes back.
+const V134 = {
+  power: ['valueSpans(powerEl, [[`${power.power_w}`], ["W", "unit"]]);', 'powerEl.innerHTML =\n      `<span>${power.power_w}</span><span class="unit">W</span>`;'],
+  voltage: ['valueSpans(voltageEl, [[`${v.voltage_v.toFixed(2)}`], ["V", "unit"]]);', 'voltageEl.innerHTML =\n      `<span>${v.voltage_v.toFixed(2)}</span><span class="unit">V</span>`;'],
+  current: ['valueSpans(currentEl, [[`${v.current_a.toFixed(3)}`], ["A", "unit"]]);', 'currentEl.innerHTML =\n      `<span>${v.current_a.toFixed(3)}</span><span class="unit">A</span>`;'],
+  frequency: ['valueSpans(frequencyEl, [[`${v.frequency_hz.toFixed(2)}`], ["Hz", "unit"]]);', 'frequencyEl.innerHTML =\n      `<span>${v.frequency_hz.toFixed(2)}</span><span class="unit">Hz</span>`;'],
+  energy: ['valueSpans(energyEl, [[`${v.energy_kwh.toFixed(3)}`], ["kWh", "unit"]]);', 'energyEl.innerHTML =\n      `<span>${v.energy_kwh.toFixed(3)}</span><span class="unit">kWh</span>`;'],
+};
 const MAIN_TASKS = { power: "82b072757bdf6fff32814483538622db62d36b8f480a758e2c5f6a69d6071a3c", voltage: "5471eb7d70d941adae0f9aadd17054bd8c36b4094dc442bee6862157e46f42a8", current: "a71f7c75eeccf954cbbaed72d4067a66953bbc4c70feb798c5d157b4a12d1950", frequency: "7b2373c1fdc44c600820d7d0f3b3617e9a36611e4dde4c7c7c984599d3b2cad4", energy: "0425b7f65ab37e12913277895b06672ee237a380a86edd23c47e3347f3d32605" };
 for (const k of KEYS) {
   const i = js.indexOf(`await mpick("${k}");`);
   const t = i < 0 ? "" : js.slice(js.lastIndexOf("tasks.push((async () => {", i), js.indexOf("})());", i));
-  eq(sha(t.replace(`await mpick("${k}");`, `await invoke("${CMD(k)}");`)), MAIN_TASKS[k], `G3 ${k} card task byte-identical to main except the invoke → mpick line`);
+  eq(t.split(V134[k][0]).length - 1, 1, `G3 ${k} card task: exactly one v1.34 valueSpans line`);
+  eq(sha(t.replace(`await mpick("${k}");`, `await invoke("${CMD(k)}");`).replace(V134[k][0], V134[k][1]).replace(k === "power" ? "svgHost.replaceChildren();" : "\u0000", 'svgHost.innerHTML = "";')), MAIN_TASKS[k], `G3 ${k} card task byte-identical to main except the invoke → mpick and v1.34 innerHTML → valueSpans lines`);
 }
 eq(sha(read("src/eurh.js")), "8635f5c6b8dcb90ef93667bf75f4b8503bb42ddafb83cf665e435c12b42eaa65", "G3 locked prices src/eurh.js byte-identical to main 567a95a");
 eq(sha(read("scripts/fixtures/mystique-dom.json")), "e87423e3236605f23fe2b64a40fc83abff14a48e837d3ea73f2b890dea26b499", "G3 mystique-dom.json pinned (recorded on main 567a95a)");
 eq(sha(read("scripts/fixtures/mystique-results.json")), "19e5d91aa1c9d02175fd371d9132e5ea62fe68ff2ad38a2f51427f887089da94", "G3 mystique-results.json pinned (cargo mystique_snap_e2e)");
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.33</title>") && html.includes("<h1>Magneto — v1.33</h1>") && html.includes("web v1.31 · desktop v1.33") && conf.includes('"title": "Magneto — v1.33"'), "G3 titles v1.33");
+assert(html.includes("<title>Magneto — v1.34</title>") && html.includes("<h1>Magneto — v1.34</h1>") && html.includes("web v1.31 · desktop v1.34") && conf.includes('"title": "Magneto — v1.34"'), "G3 titles v1.34");
 eq(JSON.parse(read("package.json") || "{}").version, "0.15.0", "G3 package 0.15.0");
 assert(/^version = "0\.15\.0"$/m.test(read("src-tauri/Cargo.toml")) && JSON.parse(conf || "{}").version === "0.15.0", "G3 Cargo + tauri.conf 0.15.0");
 
