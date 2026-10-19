@@ -9,7 +9,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 
-const WEB_SHA = "5e79786521c403ee730ef2238781ff48d12409bdf77c9d437c9063f75c1c594d";
+const WEB_SHA = "bc172c3e9b99371a4e03105328c1fc53b94b45c7b4082a8c7f1ca66d3ec9264c"; // v1.32: web lib/relays.mjs @ 29e4bc6
 const web = process.argv[2];
 if (!web) throw new Error("usage: gen-relays-golden.mjs <magneto-web dir>");
 const LIB = path.resolve(web, "lib/relays.mjs");
@@ -48,3 +48,29 @@ out.invoke = [
 out.ages = [0, 3, 59, 60, 3599, 3600, 86399, 86400, null].map((a) => [a, L.fmtAge(a)]);
 fs.writeFileSync(new URL("relays-golden.json", FIX), JSON.stringify(out, null, 1) + "\n");
 console.log("wrote relays-golden.json");
+
+// v1.32: box_mode (panel selector) golden from the same web lib — box cases are not in the shared file
+// (kept byte-identical with magneto-web scripts/fixtures/relays-golden.json); see paper v1.32 Q1.
+const BX = (mode, manual, auto, stale = false) => ({ mode, manual, auto, stale });
+const R1 = B("R1");
+const wb = (bm, top = {}) => ({ ...R1, ...top, box_mode: bm });
+const boxIn = {
+  auto: [wb(BX("auto", "OFF", "ON"))], manual: [wb(BX("manual", "ON", "OFF"))],
+  invalidBothOn: [wb(BX("invalid", "ON", "ON"))], invalidBothOff: [wb(BX("invalid", "OFF", "OFF"))],
+  unknownNever: [wb(BX("unknown", null, null, true))], unknownOneLeaf: [wb(BX("unknown", "ON", null, true))],
+  staleApi: [wb(BX("auto", "OFF", "ON", true))], staleOffline: [wb(BX("auto", "OFF", "ON", true), { status: "offline" })],
+  staleLinkDown: [wb(BX("manual", "ON", "OFF", true), { status: null, status_link_down: true })],
+  errAfterManual: [wb(BX("manual", "ON", "OFF")), UNR], noBoxMode: [R1], cold: [],
+  inconsistent: [wb(BX("manual", "OFF", "ON"))], nonExact: [wb(BX("bogus", "on", 1))], staleMissing: [wb({ mode: "auto", manual: "OFF", auto: "ON" })],
+  nullBox: [wb(null)],
+  offlineApiFresh: [wb(BX("auto", "OFF", "ON", false), { status: "offline" })],
+  linkDownApiFresh: [wb(BX("manual", "ON", "OFF", false), { status: null, status_link_down: true })],
+};
+const box = { web_sha: sha, constants: { BOX_TITLE: L.BOX_TITLE, BOX_TOOLTIP: L.BOX_TOOLTIP }, cases: {} };
+for (const [k, seq] of Object.entries(boxIn)) {
+  let s = L.createRelaysState();
+  for (const x of seq) s = L.stepRelays(s, norm(x));
+  box.cases[k] = { inputs: seq, line: L.buildBoxLine(s), box: s.data ? (s.data.box ?? "absent") : null };
+}
+fs.writeFileSync(new URL("relays-box-golden.json", FIX), JSON.stringify(box, null, 1) + "\n");
+console.log("wrote relays-box-golden.json");

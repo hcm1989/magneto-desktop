@@ -33,7 +33,7 @@ const lib = read("src/loadshed.js");
 const libCode = strip(lib);
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.29</title>") && html.includes("<h1>Magneto — v1.29</h1>") && conf.includes('"title": "Magneto — v1.29"'), "titles v1.29");
+assert(html.includes("<title>Magneto — v1.32</title>") && html.includes("<h1>Magneto — v1.32</h1>") && conf.includes('"title": "Magneto — v1.32"'), "titles v1.32");
 assert(pkg.version === "0.15.0" && !pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "package 0.15.0, no new deps");
 assert(lib.length > 0, "src/loadshed.js exists");
 assert(/<p id="sentinel-inputs"[^>]*>Inputs …<\/p>\s*<p id="sentinel-loadshed" data-sentinel-loadshed="1"[^>]*>Load-shed \(dry run\) …<\/p>/.test(html), "placement: directly under the v0.93 Inputs line");
