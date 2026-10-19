@@ -64,6 +64,7 @@ jobs:
       - run: node scripts/check-mystique-snapshot.mjs && node scripts/check-energy-snapshot.mjs
       - run: node scripts/check-relays.mjs
       - run: node scripts/check-csp.mjs
+      - run: node scripts/check-no-raw-html.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
