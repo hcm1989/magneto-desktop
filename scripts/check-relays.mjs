@@ -4,7 +4,8 @@
  *  C  fake-timer controller: own 10 s chain, paused while hidden, immediate fetch on visible
  *  H  REAL index.html scripts + main.js in scripts/main-harness.mjs: cadence, no 12 s tick / Refresh hook,
  *     16 tiles via createElement/textContent, 0 interactive elements, no innerHTML
- *  S  structure: one Rust command, constant path, GET only, no args; titles v1.29; package 0.15.0
+ *  S  structure: one Rust command, constant path, GET only, no args; titles v1.32; package 0.15.0
+ *  X/B v1.32 panel selector strip (box_mode): real main.js render, box golden from web 29e4bc6, wording, structure
  * Usage: node scripts/check-relays.mjs [repo-root]
  */
 import fs from "node:fs";
@@ -15,8 +16,9 @@ import { fileURLToPath } from "node:url";
 import { loadRealMain, makeEl } from "./main-harness.mjs";
 
 const ROOT = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
-const GOLDEN_SHA = "393c2fd6d9b5a269755843c609c2fc84b66bfe37d8948308d92888f4e13995f0";
-const WEB_SHA = "5e79786521c403ee730ef2238781ff48d12409bdf77c9d437c9063f75c1c594d";
+const GOLDEN_SHA = "d469fe7a482cd3b2bb5dc140dc4992e7500593f68d3eec60f3847a46e9f2e2de"; // v1.32: byte-identical with magneto-web 29e4bc6 scripts/fixtures/relays-golden.json
+const WEB_SHA = "bc172c3e9b99371a4e03105328c1fc53b94b45c7b4082a8c7f1ca66d3ec9264c"; // web lib/relays.mjs @ 29e4bc6
+const BOX_GOLDEN_SHA = "2994afbd5b94ad04b0f7c452cafeeadb70ca5e2beb241c6a5a690480b3617591";
 const POSITIVE = new RegExp("\\b" + "confirm" + "ed\\b", "i"); // the word is never shown on this card
 const INTERACTIVE = new Set(["BUTTON", "A", "INPUT", "SELECT", "TEXTAREA", "DETAILS", "SUMMARY", "LABEL"]);
 let pass = 0, fail = 0;
@@ -29,7 +31,7 @@ const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:]
 const gRaw = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/relays-golden.json"));
 ok(crypto.createHash("sha256").update(gRaw).digest("hex") === GOLDEN_SHA, "G0 golden sha pinned");
 const G = JSON.parse(gRaw);
-ok(G.web_sha === WEB_SHA, "G0 golden generated from web lib/relays.mjs @ d564dc4");
+ok(G.web_sha === WEB_SHA, "G0 golden generated from web lib/relays.mjs @ 29e4bc6");
 const relSrc = rd("src/relays.js");
 let R = null;
 try { const c = { console }; c.window = c; vm.createContext(c); vm.runInContext(relSrc, c); R = c.window.RelayState || null; } catch { R = null; }
@@ -84,7 +86,7 @@ const R1 = JSON.parse(rd("scripts/fixtures/relays-bodies/body-R1.json") || "null
 let h = null;
 try {
   h = await loadRealMain(ROOT, {
-    invoke: (cmd) => (cmd === "fetch_sabretooth_relays" ? Promise.resolve({ code: 200, body: R1, timeout: false }) : Promise.reject(new Error("offline"))),
+    invoke: (cmd) => (cmd === "fetch_sabretooth_relays" ? Promise.resolve({ code: 200, body: R1 && { ...R1, box_mode: { mode: "manual", manual: "ON", auto: "OFF", stale: false } }, timeout: false }) : Promise.reject(new Error("offline"))),
   });
 } catch { h = null; }
 ok(!!h, "H0 harness loads index.html scripts");
@@ -93,9 +95,9 @@ if (h) {
   const log = h.htmlWrites;
   const host = makeEl("section", log);
   const mk = (tag, cls) => { const e = makeEl(tag, log); e.className = cls; host.appendChild(e); return e; };
-  const sum = mk("span", "relay-sum"), ban = mk("p", "relay-banner"), list = mk("ul", "relay-grid");
-  list.hidden = true;
-  host.querySelector = (sel) => ({ ".relay-sum": sum, ".relay-banner": ban, ".relay-grid": list })[sel] || null;
+  const sum = mk("span", "relay-sum"), ban = mk("p", "relay-banner"), boxEl = mk("div", "box-line"), list = mk("ul", "relay-grid");
+  list.hidden = true; boxEl.hidden = true;
+  host.querySelector = (sel) => ({ ".relay-sum": sum, ".relay-banner": ban, ".box-line": boxEl, ".relay-grid": list })[sel] || null;
   const orig = h.ctx.document.getElementById;
   h.ctx.document.getElementById = (id) => (id === "relay-state" ? host : orig(id));
   await h.boot();
@@ -114,6 +116,14 @@ if (h) {
   const text = all.map((e) => e.textContent + " " + Object.values(e.attrs || {}).join(" ")).join(" ");
   ok(/coil|reported by board/i.test(text) && !POSITIVE.test(text), "H9 rendered text never says the positive word");
   ok(sum.textContent === G.cases.normal.card.summary, "H10 summary from golden");
+  // v1.32 X: panel selector strip from the SAME body (real main.js onCard → renderBoxLine)
+  const kids = (e) => (e.children || []).map((c) => c.textContent || (c.children || []).map((x) => x.textContent).join("|"));
+  ok(!boxEl.hidden && boxEl.attrs["data-box-mode"] === "manual" && !("data-stale" in boxEl.attrs), "X1 strip rendered: manual, fresh");
+  ok(J(kids(boxEl)) === J(["Panel selector", "Manual|Auto", "Manual", "panel hand switch \u00b7 overrides everything"]), "X2 strip text = web v1.31 (Panel selector · Manual|Auto · Manual · panel hand switch · overrides everything), got " + J(kids(boxEl)));
+  const seg = (boxEl.children || [])[1];
+  ok(!!seg && seg.children[0].className === "lit" && (seg.children[1].className || "") === "", "X3 Manual segment lit, Auto not");
+  ok(/overrides everything/.test(boxEl.attrs["aria-label"] || "") && /reported by board/.test(boxEl.attrs["aria-label"] || ""), "X4 strip aria-label");
+  ok(list.children.every((li) => !/manual|auto/i.test(li.textContent + JSON.stringify(li.attrs) + kids(li).join(" "))), "X5 nothing per relay: no tile mentions manual / auto");
   await h.setHidden(true); const hb = h.count("fetch_sabretooth_relays"); await h.advance(60000);
   ok(h.count("fetch_sabretooth_relays") === hb, "H11 no relay fetch while hidden");
   await h.setHidden(false); ok(h.count("fetch_sabretooth_relays") === hb + 1, "H12 fetch on visible");
@@ -133,7 +143,27 @@ ok((lib.match(/async fn fetch_sabretooth_relays\(\)/g) || []).length === 1 && /g
 ok(lib.includes('const RELAYS_PATH: &str = "/telemetry/sabretooth/relays";'), "S8 constant path");
 const fn = (lib.match(/async fn fetch_sabretooth_relays\(\)[\s\S]*?\n}/) || [""])[0];
 ok(!!fn && /\.get\(format!\("\{\}\{RELAYS_PATH\}"/.test(fn) && !/\.(post|put|delete|patch|request)\(/.test(fn), "S9 GET only on RELAYS_PATH");
-ok(html.includes("<title>Magneto — v1.29</title>") && html.includes("<h1>Magneto — v1.29</h1>") && conf.includes('"title": "Magneto — v1.29"'), "S10 titles v1.29");
+ok(html.includes("<title>Magneto — v1.32</title>") && html.includes("<h1>Magneto — v1.32</h1>") && conf.includes('"title": "Magneto — v1.32"'), "S10 titles v1.32");
+// ---- v1.32 B: box golden (generated from web lib/relays.mjs @ 29e4bc6) replayed on src/relays.js ----
+const bRaw = (() => { try { return fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/relays-box-golden.json")); } catch { return Buffer.from("{}"); } })();
+ok(crypto.createHash("sha256").update(bRaw).digest("hex") === BOX_GOLDEN_SHA, "B0 box golden sha pinned");
+const BG = JSON.parse(bRaw);
+ok(BG.web_sha === WEB_SHA, "B0 box golden from web lib @ 29e4bc6");
+const hasBox = !!R && typeof R.normalizeBoxMode === "function" && typeof R.buildBoxLine === "function" && typeof R.renderBoxLine === "function";
+ok(hasBox, "B1 RelayState exports normalizeBoxMode / buildBoxLine / renderBoxLine");
+for (const [k, c] of Object.entries(BG.cases || {})) {
+  let s = hasBox ? R.createRelaysState() : null;
+  if (hasBox) for (const x of c.inputs) s = R.stepRelays(s, x && x.ok === false ? x : R.normalizeRelays(x));
+  ok(hasBox && J(R.buildBoxLine(s)) === J(c.line) && J(s.data ? (s.data.box ?? "absent") : null) === J(c.box), "B2 box case " + k);
+}
+ok(hasBox && J({ BOX_TITLE: R.BOX_TITLE, BOX_TOOLTIP: R.BOX_TOOLTIP }) === J(BG.constants), "B3 box constants = web");
+const BAD = /\bconfirm|\bgat(e|es|ed|ing)\b|\benabl|\bblock/i;
+ok(hasBox && !BAD.test(R.BOX_TOOLTIP + JSON.stringify(BG.cases)) && /no per-relay switches/.test(R.BOX_TOOLTIP), "B4 wording: no confirm / gate / enable / block; no per-relay switches");
+const strip = (html.match(/<div class="box-line"[^>]*><\/div>/) || [""])[0];
+ok(/data-box-line="1"/.test(strip) && sec.indexOf(strip) > 0 && sec.indexOf(strip) < sec.indexOf('class="relay-grid"'), "B5 strip host inside the card, before the tiles, empty (filled by createElement)");
+ok(/RS\.renderBoxLine\(host\.querySelector\("\.box-line"\), RS\.buildBoxLine\(state\)\)/.test(st) && (main.match(/invoke\("fetch_sabretooth_relays"\)/g) || []).length === 1, "B6 strip from the same invoke (0 extra requests)");
+const rb = (relSrc.match(/function renderBoxLine[\s\S]*?\n  }\n/) || [""])[0];
+ok(rb.length > 0 && /createElement|el\(/.test(rb) && !/innerHTML|insertAdjacentHTML|outerHTML|addEventListener|tabIndex|tabindex/.test(rb), "B7 renderBoxLine: createElement / textContent only, no listeners");
 ok(JSON.parse(rd("package.json") || "{}").version === "0.15.0", "S11 package 0.15.0");
 
 console.log(`check-relays: ${pass}/${pass + fail}`);

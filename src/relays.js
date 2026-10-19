@@ -1,5 +1,7 @@
 /**
  * v1.29 (R1-desktop) — read-only Relays card (window.RelayState). Display only.
+ * v1.32: + panel selector (box_mode) ported line for line from magneto-web lib/relays.mjs @ 29e4bc6
+ * (sha256 bc172c3e9b99371a4e03105328c1fc53b94b45c7b4082a8c7f1ca66d3ec9264c).
  * The model block between the MODEL markers is ported line for line from magneto-web lib/relays.mjs @ d564dc4
  * (sha256 5e79786521c403ee730ef2238781ff48d12409bdf77c9d437c9063f75c1c594d); pinned by the shared golden
  * scripts/fixtures/relays-golden.json. Plus: fromInvoke (the Rust command's {code, body, timeout} → the
@@ -42,7 +44,53 @@
         retained: e.from_retained === true, stale: e.stale !== false || st === "unknown" });
     }
     var status = body.status === "online" || body.status === "offline" ? body.status : null;
-    return { ok: true, status: status, linkDown: body.status_link_down === true, relays: out };
+    var res = { ok: true, status: status, linkDown: body.status_link_down === true, relays: out };
+    // v1.31: box selector (api 0.108.0). Key added ONLY when the body carries box_mode, so every
+    // v1.27-shaped body normalises byte-identically (shared desktop golden, v1.29).
+    if (Object.prototype.hasOwnProperty.call(body, "box_mode")) res.box = normalizeBoxMode(body.box_mode);
+    return res;
+  }
+
+  // ---- v1.31: panel selector (box_mode) ----
+  var BOX_MODES = ["manual", "auto", "invalid", "unknown"];
+  var BOX_TITLE = "Panel selector";
+  var BOX_TOOLTIP = "Panel Manual/Auto selector as reported by Sabretooth (two inputs, read-only). Manual is the panel hand switch that overrides everything. There are no per-relay switches. The API cannot see coils, so this line says nothing about whether a coil is energised.";
+  function onOff(v) { return v === "ON" || v === "OFF" ? v : null; }
+
+  /** box_mode → {mode, manual, auto, stale}. A mode the two bits cannot produce is shown as unknown. */
+  function normalizeBoxMode(bm) {
+    if (!bm || typeof bm !== "object") return { mode: "unknown", manual: null, auto: null, stale: true };
+    var m = onOff(bm.manual), a = onOff(bm.auto);
+    var mode = BOX_MODES.indexOf(bm.mode) >= 0 ? bm.mode : "unknown";
+    var fits = mode === "unknown" ||
+      (mode === "manual" && m === "ON" && a === "OFF") ||
+      (mode === "auto" && a === "ON" && m === "OFF") ||
+      (mode === "invalid" && m != null && m === a);
+    return { mode: fits ? mode : "unknown", manual: m, auto: a, stale: bm.stale !== false };
+  }
+
+  /**
+   * state → {title, word, sub, mode, stale, lit:{manual, auto}, aria} | null (no data yet).
+   * Stale (API stale, status not online, link down, fetch error, or an API without box_mode) dims and
+   * keeps the last value. Never a per-relay claim; never says the selector gates a coil.
+   */
+  function buildBoxLine(state) {
+    var s = state || createRelaysState();
+    var d = s.data;
+    if (!d) return null;
+    var b = d.box || { mode: "unknown", manual: null, auto: null, stale: true };
+    var stale = b.stale || !!s.error || d.linkDown || d.status !== "online";
+    var word, sub;
+    if (b.mode === "manual") { word = "Manual"; sub = "panel hand switch" + SEP + "overrides everything"; }
+    else if (b.mode === "auto") { word = "Auto"; sub = "panel selector on auto"; }
+    else if (b.mode === "invalid") { word = "invalid (both/neither)"; sub = b.manual === "ON" ? "manual ON + auto ON" : "manual OFF + auto OFF"; }
+    else { word = "unknown"; sub = d.box ? "selector not reported since connect" : "selector not served by this API"; }
+    // invalid both ON lights both segments, invalid both OFF lights none (both/neither)
+    var both = b.mode === "invalid" && b.manual === "ON";
+    var lit = { manual: b.mode === "manual" || both, auto: b.mode === "auto" || both };
+    var aria = BOX_TITLE + ": " + word + SEP + sub + (stale ? ", stale, last known" : "") + ", reported by board";
+    var staleText = stale ? (b.mode === "unknown" ? "STALE" : "STALE" + SEP + "last known") : null;
+    return { title: BOX_TITLE, word: word, sub: sub, mode: b.mode, stale: stale, staleText: staleText, lit: lit, aria: aria };
   }
 
   function createRelaysState() {
@@ -203,10 +251,40 @@
     return true;
   }
 
+  /** v1.32: panel selector strip, mirrors web v1.31 app/relay-state-card.tsx. createElement / textContent only. */
+  function renderBoxLine(host, line) {
+    if (!host) return false;
+    var key = JSON.stringify(line);
+    if (host.__boxKey === key) return false;
+    host.__boxKey = key;
+    host.replaceChildren();
+    host.hidden = !line;
+    if (!line) return true;
+    host.className = line.stale ? "box-line stale" : "box-line";
+    host.setAttribute("data-box-mode", line.mode);
+    if (line.stale) host.setAttribute("data-stale", "1"); else host.removeAttribute("data-stale");
+    host.setAttribute("aria-label", line.aria);
+    host.setAttribute("title", BOX_TOOLTIP);
+    host.style.opacity = line.stale ? String(OPACITY_STALE) : "1";
+    var t = el("span", "box-title", line.title); t.setAttribute("aria-hidden", "true"); host.appendChild(t);
+    var seg = el("span", "box-seg" + (line.mode === "invalid" ? " invalid" : line.mode === "unknown" ? " unknown" : ""));
+    seg.setAttribute("aria-hidden", "true");
+    seg.appendChild(el("span", line.lit.manual ? "lit" : "", "Manual"));
+    seg.appendChild(el("span", line.lit.auto ? "lit" : "", "Auto"));
+    host.appendChild(seg);
+    var w = el("span", "box-word", line.word); w.setAttribute("aria-hidden", "true");
+    w.style.color = line.mode === "invalid" ? C_AMBER : line.mode === "unknown" ? C_GREY : C_ON;
+    host.appendChild(w);
+    var sub = el("span", "box-sub", line.sub); sub.setAttribute("aria-hidden", "true"); host.appendChild(sub);
+    if (line.staleText) { var st = el("span", "box-stale", line.staleText); st.setAttribute("aria-hidden", "true"); host.appendChild(st); }
+    return true;
+  }
+
   global.RelayState = {
     RELAYS_POLL_MS: RELAYS_POLL_MS, RELAY_IDS: RELAY_IDS, HONEST: HONEST, SRC_LIVE: SRC_LIVE, SRC_RETAINED: SRC_RETAINED,
     UNAUTH: UNAUTH, TOOLTIP: TOOLTIP, normalizeRelays: normalizeRelays, createRelaysState: createRelaysState,
     stepRelays: stepRelays, fmtAge: fmtAge, buildRelayCard: buildRelayCard, createRelaysController: createRelaysController,
     fromInvoke: fromInvoke, renderRelayCard: renderRelayCard,
+    BOX_TITLE: BOX_TITLE, BOX_TOOLTIP: BOX_TOOLTIP, normalizeBoxMode: normalizeBoxMode, buildBoxLine: buildBoxLine, renderBoxLine: renderBoxLine,
   };
 })(typeof window !== "undefined" ? window : globalThis);

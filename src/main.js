@@ -1711,7 +1711,11 @@ function startRelayState() {
         return RS.fromInvoke(null);
       }
     },
-    onCard: (card) => RS.renderRelayCard(host, card),
+    onCard: (card, state) => {
+      RS.renderRelayCard(host, card);
+      // v1.32: panel selector strip from the same body (0 extra requests)
+      RS.renderBoxLine(host.querySelector(".box-line"), RS.buildBoxLine(state));
+    },
     doc: document,
   });
   void relayCtrl.start();
