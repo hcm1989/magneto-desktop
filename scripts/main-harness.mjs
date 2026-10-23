@@ -52,6 +52,8 @@ export function makeEl(tag, log) {
     hasAttribute(k) { return k in this.attrs; },
     appendChild(c) { c.parent = this; this.children.push(c); return c; },
     replaceChildren(...nodes) { this.writes = (this.writes || 0) + 1; this.children = nodes.slice(); this.textContent = ""; },
+    // v1.42 F: renderStrip removes the toggle's siblings one by one (the toggle node itself stays)
+    removeChild(c) { const i = this.children.indexOf(c); if (i < 0) throw new Error("removeChild: not a child"); this.writes = (this.writes || 0) + 1; this.children.splice(i, 1); c.parent = null; return c; },
     closest(sel) {
       let p = this.parent;
       while (p) { if (p.tagName.toLowerCase() === sel) return p; p = p.parent; }

@@ -34,8 +34,8 @@ assert(
   "days after hours before ingest",
 );
 assert(html.includes("days.js"), "days.js script");
-assert(html.includes("Magneto — v1.40"), "html title v1.40");
-assert(conf.includes('"title": "Magneto — v1.40"'), "tauri window title v1.40");
+assert(html.includes("Magneto — v1.42"), "html title v1.42");
+assert(conf.includes('"title": "Magneto — v1.42"'), "tauri window title v1.42");
 assert(main.includes("fetch_mystique_energy_days"), "invoke days");
 assert(main.includes("loadEnergyDays"), "loadEnergyDays");
 assert(main.includes("scheduleEnergyDays"), "scheduleEnergyDays");
@@ -90,6 +90,12 @@ function makeEl(tag) {
     },
     replaceChildren(...nodes) {
       this.children = nodes.slice();
+    },
+    removeChild(c) { // v1.42 F: renderStrip keeps the toggle and removes its siblings
+      const i = this.children.indexOf(c);
+      if (i < 0) throw new Error("removeChild: not a child");
+      this.children.splice(i, 1);
+      return c;
     },
     insertAdjacentHTML(pos, html) {
       insertAdjWrites.push({ pos, html: String(html) });

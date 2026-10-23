@@ -27,7 +27,7 @@ const lib = read("src-tauri/src/lib.rs");
 const conf = read("src-tauri/tauri.conf.json");
 
 // --- Wiring (fail on main) ---
-assert(html.includes("<title>Magneto — v1.40</title>") && conf.includes('"title": "Magneto — v1.40"'), "titles v1.40");
+assert(html.includes("<title>Magneto — v1.42</title>") && conf.includes('"title": "Magneto — v1.42"'), "titles v1.42");
 assert(/<p id="power" class="err">loading…<\/p>\s*(?:<!--[^]*?-->\s*)?<p id="power-peak"[^>]*>/.test(html), "#power-peak is the sibling right after #power (not inside it)");
 assert(/<script src="offline\.js"><\/script>\s*<script src="peak\.js"><\/script>\s*(?:<script src="nearlimit\.js"><\/script>\s*)?(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?(?:<script src="relays\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "peak.js loaded before main.js");
 assert(main.includes('invoke("fetch_mystique_power_peak")'), "main.js invokes fetch_mystique_power_peak");

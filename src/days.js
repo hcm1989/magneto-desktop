@@ -24,7 +24,10 @@
   var AVG_LINE = "1px dashed rgba(125, 211, 252, 0.55)";
   var TRACK_TOP = 14;
   var TRACK_H = 56;
-  var PENDING_OPACITY = "0.5";
+  /** v1.42 P: pending multiplies each dimmed element's own opacity (web v1.41 parity). */
+  var PENDING_OPACITY = 0.5;
+  /** v1.42 L (Q1): first-load line, shown with the toggle before the first response lands. */
+  var LOADING = "\u2026";
 
   function resolveTz(tz) {
     if (typeof tz !== "string" || !tz) return TZ;
@@ -426,7 +429,12 @@
    * v1.40: the caption is the 7 d / 30 d switch; padding + negative offset = ≥24 px target, text stays
    * put. No listener here (strip modules add no hooks): main.js handles the click on the host.
    */
-  function appendToggle(host, range) {
+  function appendToggle(host, range, keep) {
+    // v1.42 F (Q3): the kept toggle is refilled in place, so focus stays on it (no focus() call).
+    if (keep) {
+      fillToggle(keep, range);
+      return keep;
+    }
     var btn = document.createElement("button");
     btn.setAttribute("type", "button");
     btn.className = "days-toggle";
@@ -467,37 +475,69 @@
       var c = kids[i];
       if (!c || !c.getAttribute) continue;
       if (c.getAttribute("data-days-toggle") != null) fillToggle(c, range);
-      else if (c.getAttribute("role") === "list" || c.getAttribute("data-avg-line") === "1" || c.className === "days-err") {
-        c.style.opacity = PENDING_OPACITY;
+      else if (
+        c.getAttribute("data-dim") == null &&
+        (c.getAttribute("role") === "list" || c.getAttribute("data-avg-line") === "1" ||
+          c.className === "days-err" || c.className === "days-max")
+      ) {
+        // v1.42 P: multiply (list 0.5, avg 0.5, max 0.25, err / loading 0.275); once per element
+        var base = parseFloat(c.style.opacity);
+        if (!(base >= 0)) base = 1;
+        c.setAttribute("data-dim", "1");
+        c.style.opacity = String(Math.round(base * PENDING_OPACITY * 1000) / 1000);
       }
     }
   }
 
-  /** DOM APIs only — never innerHTML / insertAdjacentHTML. */
+  /** v1.42 F: the host's own toggle (a direct child), if it already has one. */
+  function toggleOf(host) {
+    var kids = host.children || [];
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i] && kids[i].getAttribute && kids[i].getAttribute("data-days-toggle") != null) return kids[i];
+    }
+    return null;
+  }
+
+  /**
+   * DOM APIs only — never innerHTML / insertAdjacentHTML.
+   * v1.42 F: an existing toggle node is kept and only its siblings are removed (replaceChildren would
+   * re-insert it and drop focus to the page). v1.42 L: opts.loading renders the first-load state.
+   */
   function renderStrip(host, model, opts) {
     if (!host) return;
     var o = opts || {};
-    host.replaceChildren();
+    var keep = toggleOf(host);
+    if (keep) {
+      var old = Array.prototype.slice.call(host.children);
+      for (var k = 0; k < old.length; k++) {
+        if (old[k] !== keep) host.removeChild(old[k]);
+      }
+    } else {
+      host.replaceChildren();
+    }
     host.removeAttribute("aria-busy");
     host.removeAttribute("data-pending");
     host.setAttribute("data-energy-days", "1");
     host.className = "energy-days";
     var range = model && model.ok ? normalizeDaysRange(model.range) : normalizeDaysRange(o.range);
+    // v1.42 J (Q2): one top margin in every branch, so the toggle never shifts between states
+    host.style.position = "relative";
+    host.style.marginTop = "10px";
     if (!model || !model.ok) {
       host.removeAttribute("role");
       host.removeAttribute("aria-label");
       host.removeAttribute("aria-describedby");
       // v1.40 N2 (Q2 = both ranges): the switch stays, so the other range is one click away.
-      host.style.position = "relative";
-      appendToggle(host, range);
+      appendToggle(host, range, keep);
       var p = document.createElement("p");
       p.className = "days-err";
+      if (o.loading) p.setAttribute("data-loading", "1");
       p.style.margin = "8px 0 0";
       p.style.fontSize = "0.8rem";
       p.style.opacity = "0.55";
       p.style.color = "#9ca3af";
       p.style.paddingTop = "14px";
-      p.textContent = (model && model.errorLine) || UNAVAILABLE;
+      p.textContent = o.loading ? LOADING : (model && model.errorLine) || UNAVAILABLE;
       host.appendChild(p);
       return;
     }
@@ -505,11 +545,9 @@
     host.setAttribute("role", "group");
     host.setAttribute("aria-label", model.ariaLabel || "");
     host.setAttribute("aria-describedby", WEEK_DESC_ID);
-    host.style.position = "relative";
-    host.style.marginTop = "10px";
 
     var wide = range === 31;
-    appendToggle(host, range);
+    appendToggle(host, range, keep);
 
     var maxEl = document.createElement("span");
     maxEl.className = "days-max";
@@ -736,6 +774,7 @@
     SCALE_STEP: SCALE_STEP,
     DAYS_POLL_MS: DAYS_POLL_MS,
     UNAVAILABLE: UNAVAILABLE,
+    LOADING: LOADING,
     resolveTz: resolveTz,
     scaleMaxKwh: scaleMaxKwh,
     weekdayShort: weekdayShort,

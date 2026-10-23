@@ -102,8 +102,8 @@ assert(!("aria-describedby" in H.W4.attrs), "T5 W4 error: no describedby");
 eq(log.length, 0, "T5 no innerHTML writes");
 // T6 pins
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.40</title>") && html.includes("<h1>Magneto — v1.40</h1>") && html.includes("web v1.39 · desktop v1.40"), "T6 html titles v1.40");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.40"'), "T6 tauri title v1.40");
+assert(html.includes("<title>Magneto — v1.42</title>") && html.includes("<h1>Magneto — v1.42</h1>") && html.includes("web v1.41 · desktop v1.42"), "T6 html titles v1.42");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.42"'), "T6 tauri title v1.42");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "T6 package 0.15.0");
 eq(B.DAYS_POLL_MS, 300000, "T6 days poll 300 s");
 assert(!/setInterval|setTimeout|magneto-refresh|innerHTML|insertAdjacentHTML/.test(strip(read("src/days.js"))), "T6 days.js: no timers/refresh/innerHTML");
