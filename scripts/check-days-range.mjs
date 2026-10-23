@@ -270,11 +270,11 @@ await group("T7", () => {
   const h4 = render(fn("buildDayBarModel")(null, { message: "days unavailable" }));
   eq(J(visible(h4)), J({ caption: "Last 7 days", max: null, axis: [], isoTop: ["days unavailable"] }), "T7 W4 7 d error shows the toggle (Q2)");
   const html = read("src/index.html");
-  assert(html.includes("<title>Magneto — v1.40</title>"), "T7 html <title> v1.40");
-  assert(html.includes("<h1>Magneto — v1.40</h1>"), "T7 html <h1> v1.40");
-  assert(html.includes("web v1.39 · desktop v1.40)"), "T7 sub line web v1.39 · desktop v1.40");
+  assert(html.includes("<title>Magneto — v1.42</title>"), "T7 html <title> v1.42");
+  assert(html.includes("<h1>Magneto — v1.42</h1>"), "T7 html <h1> v1.42");
+  assert(html.includes("web v1.41 · desktop v1.42)"), "T7 sub line web v1.41 · desktop v1.42");
   const conf = read("src-tauri/tauri.conf.json");
-  assert(conf.includes('"title": "Magneto — v1.40"'), "T7 tauri window title v1.40");
+  assert(conf.includes('"title": "Magneto — v1.42"'), "T7 tauri window title v1.42");
   assert(/\.days-toggle:focus-visible/.test(html), "T7 .days-toggle focus ring");
   const pkg = JSON.parse(read("package.json") || "{}");
   const cj = JSON.parse(conf || "{}");

@@ -1732,6 +1732,8 @@ window.addEventListener("DOMContentLoaded", () => {
   loadBillCheck().then(scheduleBillCheck);
   loadIngestHealth().then(scheduleIngestHealth);
   if (window.DaysBars) daysRange = window.DaysBars.readStoredRange(daysStorage()); // v1.40: once, before the first load
+  // v1.42 L (Q1): toggle + "…" right away, before the first days response lands
+  if (window.DaysBars) window.DaysBars.renderStrip(document.getElementById("energy-days"), null, { range: daysRange, loading: true });
   wireDaysToggle();
   loadEnergyDays().then(scheduleEnergyDays);
   loadOffline().then(scheduleOffline);
