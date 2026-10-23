@@ -44,6 +44,7 @@ jobs:
       - run: node scripts/check-hours.mjs
       - run: node scripts/check-ingest.mjs
       - run: node scripts/check-days.mjs
+      - run: node scripts/check-days-range.mjs
       - run: node scripts/check-offline.mjs
       - run: node scripts/check-banner-top.mjs
       - run: node scripts/check-peak.mjs
@@ -108,6 +109,12 @@ jobs:
           echo "$out"
           echo "$out" | grep -E '([1-9][0-9]* passed)' || { echo "FAIL: cargo ran 0 energy_days_parse tests"; exit 1; }
           echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in energy_days_parse"; exit 1; }
+      - name: cargo test --locked (days range allowlist, v1.40)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked days_range 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '3 passed' || { echo "FAIL: expected 3 passed in days_range"; exit 1; }
       - name: cargo test --locked (power peak parse)
         working-directory: src-tauri
         run: |
@@ -158,4 +165,4 @@ jobs:
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 48 passed; 0 failed' || { echo "FAIL: expected 48 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 51 passed; 0 failed' || { echo "FAIL: expected 51 passed; 0 failed in the unfiltered run"; exit 1; }

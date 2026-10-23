@@ -37,6 +37,7 @@ function anyNode() {
 
 /** Inspectable element (textContent / children / attributes; innerHTML writes recorded). */
 export function makeEl(tag, log) {
+  const on = {}; // v1.40: listeners kept off the element's own keys (JSON / golden shapes unchanged)
   const el = {
     tagName: String(tag).toUpperCase(),
     children: [],
@@ -56,7 +57,8 @@ export function makeEl(tag, log) {
       while (p) { if (p.tagName.toLowerCase() === sel) return p; p = p.parent; }
       return null;
     },
-    addEventListener() {},
+    addEventListener(t, f) { (on[t] ||= []).push(f); },
+    async dispatch(t, ev = {}) { for (const f of on[t] || []) await f({ type: t, target: el, ...ev }); },
     insertAdjacentHTML(pos, html) { log.push(String(html)); },
     get text() { return this.children.length ? this.children.map((c) => c.textContent).join("") : this.textContent; },
   };
@@ -69,7 +71,8 @@ export function makeEl(tag, log) {
 
 /**
  * @param {string} root repo root
- * @param {{ invoke?: (cmd: string, args?: unknown) => Promise<unknown> }} [opts]
+ * @param {{ invoke?: (cmd: string, args?: unknown) => Promise<unknown>, localStorage?: unknown }} [opts]
+ *   v1.40: `localStorage` is exposed as window.localStorage when given (absent = no storage).
  */
 export async function loadRealMain(root, opts = {}) {
   const html = fs.readFileSync(path.join(root, "src/index.html"), "utf8");
@@ -124,7 +127,7 @@ export async function loadRealMain(root, opts = {}) {
     documentElement: anyNode(),
   };
   const invoke = (cmd, args) => {
-    calls.push({ cmd, at: now });
+    calls.push({ cmd, at: now, args });
     if (opts.invoke) return opts.invoke(cmd, args);
     return Promise.reject(new Error(cmd + " not stubbed"));
   };
@@ -146,6 +149,7 @@ export async function loadRealMain(root, opts = {}) {
     getComputedStyle: () => ({}),
     performance: { now: () => now },
   };
+  if ("localStorage" in opts) ctx.localStorage = opts.localStorage;
   ctx.window = ctx;
   ctx.globalThis = ctx;
   ctx.self = ctx;
@@ -182,6 +186,7 @@ export async function loadRealMain(root, opts = {}) {
     callTimes: (cmd) => calls.filter((c) => c.cmd === cmd).map((c) => c.at),
     async boot() { await fire(listeners.window, "DOMContentLoaded"); },
     async setHidden(h) { document.hidden = h; document.visibilityState = h ? "hidden" : "visible"; await fire(listeners.document, "visibilitychange"); },
+    timers: () => [...timers.values()].map((t) => t.at - now),
     async clickRefresh() { for (const f of refreshBtn._l || []) await f({ type: "click" }); await flush(); },
     advance,
     flush,

@@ -5,7 +5,7 @@
  *  M  markup (src/index.html): local external scripts only, no inline script, no on* handlers, pinned style attrs
  *  J  sources (src/*.js): no eval / Function / string timers, no direct network (fetch / XHR / WebSocket ...)
  *  K  capabilities pinned (src-tauri/capabilities/default.json): unchanged in this slice
- *  S  titles v1.34, package 0.15.0
+ *  S  titles v1.40, package 0.15.0
  * Tauri 2.12.1 appends 'nonce-…' for each <style> to style-src at runtime (crates/tauri/src/manager/mod.rs
  * replace_csp_nonce) and hashes inline <script> into script-src at build time; a nonce makes browsers ignore
  * 'unsafe-inline' in style-src, so the 19 markup style attributes are allowed by style-src-attr only.
@@ -114,7 +114,7 @@ try { cap = JSON.parse(rd("src-tauri/capabilities/default.json")); } catch {}
 ok(J(caps) === J(["default.json"]) && J(cap.windows) === J(["main"]) && J(cap.permissions) === J(["core:default"]) && !cap.remote, "K1 one capability: window main, core:default only, no remote URLs");
 
 // ---- S ----
-ok(html.includes("<title>Magneto — v1.34</title>") && html.includes("<h1>Magneto — v1.34</h1>") && html.includes("desktop v1.34)") && confRaw.includes('"title": "Magneto — v1.34"'), "S1 titles v1.34");
+ok(html.includes("<title>Magneto — v1.40</title>") && html.includes("<h1>Magneto — v1.40</h1>") && html.includes("desktop v1.40)") && confRaw.includes('"title": "Magneto — v1.40"'), "S1 titles v1.40");
 let pkg = {}; try { pkg = JSON.parse(rd("package.json")); } catch {}
 ok(pkg.version === "0.15.0" && conf.version === "0.15.0" && J(Object.keys(pkg.dependencies || {})) === "[]" && J(Object.keys(pkg.devDependencies || {})) === J(["@tauri-apps/cli"]), "S2 package 0.15.0, no new deps");
 

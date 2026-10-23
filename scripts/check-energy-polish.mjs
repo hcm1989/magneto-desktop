@@ -102,7 +102,7 @@ function checkStrip(name, host, model, capText) {
     assert(!("aria-hidden" in el.attrs), `${name} bar ${i}: not aria-hidden`);
   });
   const cap = host.children.find((c) => c.attrs["data-caption"] === "1");
-  eq(cap && cap.textContent, capText, `${name}: caption rendered`);
+  eq(cap && cap.text, capText, `${name}: caption rendered`); // v1.40: .text = own text or the children's (days caption is a button)
   return items;
 }
 const hh = makeEl("div", log);
@@ -152,8 +152,8 @@ eq(DB.DAYS_POLL_MS, 300000, "DAYS_POLL_MS unchanged");
 
 // ---------- titles / package ----------
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.34</title>") && html.includes("<h1>Magneto — v1.34</h1>") && html.includes("web v1.31 · desktop v1.34"), "html titles v1.34");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.34"'), "tauri title v1.34");
+assert(html.includes("<title>Magneto — v1.40</title>") && html.includes("<h1>Magneto — v1.40</h1>") && html.includes("web v1.39 · desktop v1.40"), "html titles v1.40");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.40"'), "tauri title v1.40");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "package unchanged");
 
 if (fails.length) {
