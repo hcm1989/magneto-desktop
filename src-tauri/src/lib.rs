@@ -780,13 +780,24 @@ pub fn parse_energy_days_body(body: &serde_json::Value) -> Result<EnergyDaysOk, 
     })
 }
 
+/// v1.40: allowlist for the days strip. Only 7 (also the no-arg default) and 31 are ever requested;
+/// the value is never formatted into the URL. Anything else fails before a token or client is touched.
+fn energy_days_path(days: Option<i64>) -> Result<&'static str, String> {
+    match days {
+        None | Some(7) => Ok("/telemetry/mystique/energy/days?days=7"),
+        Some(31) => Ok("/telemetry/mystique/energy/days?days=31"),
+        Some(_) => Err("days unavailable".to_string()),
+    }
+}
+
 #[tauri::command]
-async fn fetch_mystique_energy_days() -> Result<EnergyDaysOk, String> {
+async fn fetch_mystique_energy_days(days: Option<i64>) -> Result<EnergyDaysOk, String> {
+    let path = energy_days_path(days)?;
     load_env();
     let tok = token()?;
     let base = base_url();
     let res = http()?
-        .get(format!("{base}/telemetry/mystique/energy/days?days=7"))
+        .get(format!("{base}{path}"))
         .header("Authorization", format!("Bearer {tok}"))
         .send()
         .await
@@ -1886,6 +1897,101 @@ mod ingest_health_parse_tests {
     }
 }
 
+
+#[cfg(test)]
+mod energy_days_range_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn days_range_allowlist() {
+        assert_eq!(energy_days_path(None), Ok("/telemetry/mystique/energy/days?days=7"));
+        assert_eq!(energy_days_path(Some(7)), Ok("/telemetry/mystique/energy/days?days=7"));
+        assert_eq!(energy_days_path(Some(31)), Ok("/telemetry/mystique/energy/days?days=31"));
+    }
+
+    #[test]
+    fn days_range_rejects() {
+        for d in [0, 1, 6, 8, 30, 32, -1, i64::MIN, i64::MAX] {
+            assert_eq!(energy_days_path(Some(d)), Err("days unavailable".to_string()), "days={d}");
+        }
+    }
+
+    /// 30 completed days + today, the first 16 null (the real Pi shape on 23 Oct 2026).
+    fn lead_null_body() -> String {
+        let kwh = [10.4, 12.9, 8.7, 9.1, 10.6, 13.4, 14.2, 9.9, 8.8, 10.1, 11.7, 12.3, 9.4, 10.8, 3.1];
+        let mut rows = Vec::new();
+        for i in 0..31usize {
+            let day = if i < 8 { format!("2026-09-{:02}", 23 + i) } else { format!("2026-10-{:02}", i - 7) };
+            let today = i == 30;
+            let (wh, kv, partial) = if i < 16 {
+                ("null".to_string(), "null".to_string(), true)
+            } else {
+                let k: f64 = kwh[i - 16];
+                (format!("{}", (k * 1000.0).round() as i64), format!("{k}"), today)
+            };
+            rows.push(format!(
+                "{{\"day\":\"{day}\",\"day_start\":\"{day}T00:00:00+01:00\",\"wh\":{wh},\"kwh\":{kv},\"partial\":{partial},\"dst_hours\":24,\"today\":{today},\"in_progress\":{today}}}"
+            ));
+        }
+        format!(
+            "{{\"tz\":\"Europe/Lisbon\",\"as_of\":\"2026-10-23T15:00:00+01:00\",\"days_requested\":31,\"days\":[{}]}}",
+            rows.join(",")
+        )
+    }
+
+    fn serve(log: Arc<Mutex<Vec<String>>>) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let log = log.clone();
+                std::thread::spawn(move || {
+                    let mut buf = Vec::new();
+                    let mut b = [0u8; 1024];
+                    while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                        match s.read(&mut b) { Ok(0) | Err(_) => return, Ok(n) => buf.extend_from_slice(&b[..n]) }
+                    }
+                    let req = String::from_utf8_lossy(&buf).to_string();
+                    let path = req.split_whitespace().nth(1).unwrap_or("").to_string();
+                    log.lock().unwrap().push(path);
+                    let body = lead_null_body();
+                    let _ = write!(s, "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+                });
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn days_range_e2e() {
+        let _env = crate::env_lock();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let url = serve(log.clone());
+        std::env::set_var("MAGNETO_API_BASE_URL", &url);
+        std::env::set_var("MAGNETO_API_TOKEN", "check-dummy-token");
+
+        let ok = fetch_mystique_energy_days(Some(31)).await.expect("31 ok");
+        assert_eq!(*log.lock().unwrap(), vec!["/telemetry/mystique/energy/days?days=31".to_string()]);
+        assert_eq!(ok.days.len(), 31);
+        assert_eq!(ok.days.iter().filter(|r| r.kwh.is_none()).count(), 16);
+        assert!(ok.days[..16].iter().all(|r| r.kwh.is_none() && r.wh.is_none()));
+        assert!(ok.days[30].today && ok.days[30].in_progress);
+
+        log.lock().unwrap().clear();
+        fetch_mystique_energy_days(None).await.expect("none ok");
+        assert_eq!(*log.lock().unwrap(), vec!["/telemetry/mystique/energy/days?days=7".to_string()]);
+
+        log.lock().unwrap().clear();
+        for bad in [Some(32), Some(30), Some(0)] {
+            let e = fetch_mystique_energy_days(bad).await.err();
+            assert_eq!(e.as_deref(), Some("days unavailable"), "{bad:?}");
+        }
+        assert!(log.lock().unwrap().is_empty(), "rejected days must not reach the API");
+    }
+}
 
 #[cfg(test)]
 mod energy_days_parse_tests {

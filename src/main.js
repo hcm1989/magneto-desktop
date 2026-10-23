@@ -1446,6 +1446,38 @@ function schedulePowerPeak() {
 // v0.86: 7-day energy bars — own 5 min chain (not 12 s cockpit tick)
 let daysTimer;
 let daysApplyGate = null;
+// v1.40: 7 d / 30 d pick (webview localStorage, only "31" stored); read once at boot.
+let daysRange = 7;
+
+function daysStorage() {
+  try {
+    return window.localStorage || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function onDaysToggle(next) {
+  daysRange = next === 31 ? 31 : 7;
+  window.DaysBars.writeStoredRange(daysStorage(), daysRange);
+  window.DaysBars.setPending(document.getElementById("energy-days"), daysRange);
+  clearTimeout(daysTimer);
+  loadEnergyDays().then(scheduleEnergyDays);
+}
+
+// v1.40: one click handler on the host (the strip is re-rendered; the host is not). Keyboard
+// Enter / Space on the button arrive here as a click too.
+function wireDaysToggle() {
+  const host = document.getElementById("energy-days");
+  if (!host || typeof host.addEventListener !== "function") return;
+  host.addEventListener("click", (e) => {
+    const t = e && e.target;
+    if (!t || typeof t.getAttribute !== "function") return;
+    const btn = t.getAttribute("data-days-toggle") != null ? t : t.closest ? t.closest("button") : null;
+    if (!btn || btn.getAttribute("data-days-toggle") == null || !window.DaysBars) return;
+    onDaysToggle(btn.getAttribute("data-days-toggle") === "31" ? 7 : 31);
+  });
+}
 
 async function loadEnergyDays() {
   const host = document.getElementById("energy-days");
@@ -1454,15 +1486,25 @@ async function loadEnergyDays() {
     ? window.IngestHealth.createApplyGate()
     : { _n: 0, start() { this._n += 1; return this._n; }, isCurrent(id) { return id === this._n; } };
   const id = daysApplyGate.start();
+  const range = daysRange === 31 ? 31 : 7;
+  const opts = { range };
   try {
-    const d = await invoke("fetch_mystique_energy_days");
+    // v1.40: 7 d keeps the no-arg call; 30 d is the only other value (Rust allowlists 7 | 31).
+    const d = range === 31
+      ? await invoke("fetch_mystique_energy_days", { days: 31 })
+      : await invoke("fetch_mystique_energy_days");
     if (!daysApplyGate.isCurrent(id)) return;
-    window.DaysBars.renderStrip(host, window.DaysBars.buildDayBarModel(d));
+    window.DaysBars.renderStrip(
+      host,
+      range === 31 ? window.DaysBars.buildDayBarModel(d, null, { range: 31 }) : window.DaysBars.buildDayBarModel(d),
+      opts,
+    );
   } catch (e) {
     if (!daysApplyGate.isCurrent(id)) return;
     window.DaysBars.renderStrip(
       host,
       window.DaysBars.buildDayBarModel(null, { message: "days unavailable" }),
+      opts,
     );
   }
 }
@@ -1689,6 +1731,8 @@ window.addEventListener("DOMContentLoaded", () => {
   refresh();
   loadBillCheck().then(scheduleBillCheck);
   loadIngestHealth().then(scheduleIngestHealth);
+  if (window.DaysBars) daysRange = window.DaysBars.readStoredRange(daysStorage()); // v1.40: once, before the first load
+  wireDaysToggle();
   loadEnergyDays().then(scheduleEnergyDays);
   loadOffline().then(scheduleOffline);
   loadPowerPeak().then(schedulePowerPeak);

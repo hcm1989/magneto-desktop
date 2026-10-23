@@ -39,7 +39,7 @@ const items = (h) => (list(h) ? list(h).children.map((b) => [b.title, ("aria-lab
 const core = (h) => ({ group: [h.attrs.role || null, h.attrs["aria-label"] || null], lists: kids(h).filter((c) => c.attrs.role === "list").length, items: items(h).filter((it) => !/so far| h day/.test(it[0])), all: items(h).map((it) => it.slice(2)) });
 const axisEl = (h) => kids(h).find((c) => c.className === "days-axis");
 const visible = (h) => ({
-  caption: (kids(h).find((c) => c.className === "days-caption" || c.attrs["data-caption"] === "1") || {}).textContent || null,
+  caption: (kids(h).find((c) => c.className === "days-caption" || c.attrs["data-caption"] === "1") || {}).text || null, // v1.40: .text = own text or the children's (the caption is now a button)
   max: (kids(h).find((c) => /^max /.test(c.textContent || "")) || {}).textContent || null,
   axis: axisEl(h) ? axisEl(h).children.map((s) => `${s.attrs["data-axis-label"]}=${s.textContent}`) : [],
   isoTop: kids(h).filter((c) => c.tagName === "P").map((c) => c.textContent),
@@ -102,8 +102,8 @@ assert(!("aria-describedby" in H.W4.attrs), "T5 W4 error: no describedby");
 eq(log.length, 0, "T5 no innerHTML writes");
 // T6 pins
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.34</title>") && html.includes("<h1>Magneto — v1.34</h1>") && html.includes("web v1.31 · desktop v1.34"), "T6 html titles v1.34");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.34"'), "T6 tauri title v1.34");
+assert(html.includes("<title>Magneto — v1.40</title>") && html.includes("<h1>Magneto — v1.40</h1>") && html.includes("web v1.39 · desktop v1.40"), "T6 html titles v1.40");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.40"'), "T6 tauri title v1.40");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "T6 package 0.15.0");
 eq(B.DAYS_POLL_MS, 300000, "T6 days poll 300 s");
 assert(!/setInterval|setTimeout|magneto-refresh|innerHTML|insertAdjacentHTML/.test(strip(read("src/days.js"))), "T6 days.js: no timers/refresh/innerHTML");

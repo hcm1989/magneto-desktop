@@ -1,4 +1,4 @@
-/** v0.86 — 7-day energy bars (Europe/Lisbon). DOM APIs only — never innerHTML. */
+/** v0.86 — 7-day energy bars (Europe/Lisbon); v1.40 adds the 30-day view. DOM APIs only — never innerHTML. */
 (function (global) {
   var TZ = "Europe/Lisbon";
   var PARTIAL_OPACITY = 0.4;
@@ -13,6 +13,18 @@
   var CAPTION = "Last 7 days";
   var LIVE_EDGE = "inset 0 1px 0 rgba(229, 231, 235, 0.6)";
   var GAP_BORDER = "1px dashed rgba(255, 255, 255, 0.18)";
+  // v1.40: 30-day view (days=31 = 30 completed Lisbon days + today), parity with web v1.39.
+  /** The only ranges the client asks for (Rust allowlists the same two). */
+  var DAYS_RANGES = [7, 31];
+  /** Webview localStorage key; only "31" is ever stored, 7 = key removed. */
+  var DAYS_RANGE_KEY = "magneto.desktop.daysRange";
+  var CAPTION_30 = "30 days + today";
+  /** Visible label spacing on the 31-bar axis: today and every 7th day back. */
+  var AXIS_EVERY = 7;
+  var AVG_LINE = "1px dashed rgba(125, 211, 252, 0.55)";
+  var TRACK_TOP = 14;
+  var TRACK_H = 56;
+  var PENDING_OPACITY = "0.5";
 
   function resolveTz(tz) {
     if (typeof tz !== "string" || !tz) return TZ;
@@ -106,9 +118,131 @@
     };
   }
 
-  function buildDayBarModel(api, err) {
+  /** v1.40: anything that is not exactly the number 31 is the default 7. */
+  function normalizeDaysRange(x) {
+    return x === 31 ? 31 : 7;
+  }
+
+  /** v1.40: stored pick → 7 | 31. Missing / junk / null storage / throwing storage → 7. */
+  function readStoredRange(storage) {
     try {
-      return buildDayBarModelInner(api, err);
+      return storage && storage.getItem(DAYS_RANGE_KEY) === "31" ? 31 : 7;
+    } catch (e) {
+      return 7;
+    }
+  }
+
+  /** v1.40: 31 stores "31"; anything else removes the key. Never throws. */
+  function writeStoredRange(storage, range) {
+    try {
+      if (!storage) return;
+      if (range === 31) storage.setItem(DAYS_RANGE_KEY, "31");
+      else storage.removeItem(DAYS_RANGE_KEY);
+    } catch (e) {
+      /* storage unavailable: the pick just is not remembered */
+    }
+  }
+
+  function barWh(b) {
+    if (typeof b.wh === "number" && Number.isFinite(b.wh)) return Math.max(0, Math.round(b.wh));
+    if (typeof b.kwh === "number" && Number.isFinite(b.kwh)) return Math.max(0, Math.round(b.kwh * 1000));
+    return 0;
+  }
+
+  /**
+   * v1.40 (web lib/days.mjs summarizeWindow): today (in progress) is drawn but never counted.
+   * Σ = completed days with data (partial included); avg = complete (non-partial) days only. Integer Wh.
+   */
+  function summarizeWindow(bars) {
+    var list = Array.isArray(bars) ? bars : [];
+    var done = list.filter(function (b) { return b && !b.in_progress; });
+    var withData = done.filter(function (b) {
+      return !b.empty && typeof b.kwh === "number" && Number.isFinite(b.kwh);
+    });
+    var complete = withData.filter(function (b) { return !b.partial; });
+    var totalWh = withData.reduce(function (s, b) { return s + barWh(b); }, 0);
+    var fullWh = complete.reduce(function (s, b) { return s + barWh(b); }, 0);
+    return {
+      days: done.length,
+      withData: withData.length,
+      complete: complete.length,
+      missing: done.length - withData.length,
+      partial: withData.length - complete.length,
+      totalKwh: totalWh / 1000,
+      avgKwh: complete.length ? fullWh / complete.length / 1000 : null,
+    };
+  }
+
+  function copyBar(b, label) {
+    var o = {};
+    for (var k in b) if (Object.prototype.hasOwnProperty.call(b, k)) o[k] = b[k];
+    o.label = label;
+    return o;
+  }
+
+  /**
+   * v1.40: the 30 d model from a 7 d-style model. N4: never writes m or its bars (new bar objects,
+   * new axisLabels). N1: peaks / Top days from completed, non-partial days only.
+   */
+  function withWindow(m) {
+    var src = m.bars;
+    var n = src.length;
+    var bars = src.map(function (b, idx) {
+      var shown = (n - 1 - idx) % AXIS_EVERY === 0;
+      var valid = typeof b.day === "string" && dayLabel(b.day) !== "—";
+      return copyBar(b, shown ? (valid ? String(Number(b.day.slice(8, 10))) : "—") : "");
+    });
+    var axisLabels = bars.map(function (b, idx) {
+      return { label: b.label, idx: idx, pct: n > 0 ? ((idx + 0.5) / n) * 100 : 0 };
+    });
+    var w = summarizeWindow(bars);
+    var totalTxt = w.totalKwh.toFixed(1);
+    var avgTxt = w.avgKwh == null ? "—" : w.avgKwh.toFixed(1);
+    var windowTokens = ["Σ " + totalTxt + " kWh", "avg " + avgTxt + " kWh/day", w.complete + "/" + w.days + " full days"];
+    var done = bars.filter(function (b) { return !b.in_progress; });
+    var first = done.length ? dayLabel(done[0].day) : "—";
+    var last = done.length ? dayLabel(done[done.length - 1].day) : "—";
+    var range = first !== "—" && last !== "—" ? ", " + first + " to " + last : "";
+    var windowSr = w.days === 0
+      ? "No completed days yet; today not included."
+      : w.days + " completed days" + range + ": total " + totalTxt + " kWh; " +
+        (w.avgKwh == null
+          ? "average unknown, no full days"
+          : "average " + avgTxt + " kWh per full day over " + w.complete + " full days") +
+        "; " + w.missing + " missing, " + w.partial + " partial; today not included.";
+    var topped = bars
+      .filter(function (b) {
+        return !b.in_progress && !b.today && !b.partial && !b.empty && typeof b.kwh === "number" && b.kwh > 0;
+      })
+      .sort(function (a, b) { return b.kwh - a.kwh; })
+      .slice(0, 3);
+    var peaks = topped.map(function (b) { return dayLabel(b.day) + " " + Number(b.kwh).toFixed(1) + " kWh"; }).join(", ");
+    var out = {};
+    for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k)) out[k] = m[k];
+    out.bars = bars;
+    out.axisLabels = axisLabels;
+    // 5 Tuesdays in 31 bars: peaks name the date, not just the weekday.
+    out.ariaLabel = "Last 30 days and today, max " + m.maxLabel + (peaks ? ", peaks " + peaks : "");
+    out.textAlt = topped.length
+      ? "Top days: " + topped.map(function (b) { return b.day + " " + Number(b.kwh).toFixed(1) + " kWh"; }).join("; ") + "."
+      : "No daily energy yet.";
+    out.textAltSr = topped.length
+      ? "Top days: " + topped.map(function (b) { return dayLabel(b.day) + " " + Number(b.kwh).toFixed(1) + " kWh"; }).join("; ") + "."
+      : "No daily energy yet.";
+    out.range = 31;
+    out.caption = CAPTION_30;
+    out.window = w;
+    out.windowTokens = windowTokens;
+    out.windowLine = windowTokens.join(" · ");
+    out.windowSr = windowSr;
+    out.avgPct = w.avgKwh == null || !(m.maxY > 0) ? null : Math.min(100, (w.avgKwh / m.maxY) * 100);
+    return out;
+  }
+
+  function buildDayBarModel(api, err, opts) {
+    try {
+      var m = buildDayBarModelInner(api, err);
+      return opts && opts.range === 31 && m.ok ? withWindow(m) : m;
     } catch (e) {
       return errorModel(err && err.message ? err.message : UNAVAILABLE);
     }
@@ -252,22 +386,117 @@
     };
   }
 
-  /** DOM APIs only — never innerHTML / insertAdjacentHTML. */
-  function renderStrip(host, model) {
+  /**
+   * v1.40: caption text + two gear pips (web app/energy-days-strip.tsx capBtn / pips). The pips are
+   * empty, so the button's textContent stays exactly "Last 7 days" in 7 d.
+   */
+  function fillToggle(btn, range) {
+    var r = normalizeDaysRange(range);
+    btn.replaceChildren();
+    var txt = document.createElement("span");
+    txt.setAttribute("aria-hidden", "true");
+    txt.style.opacity = "0.5";
+    txt.textContent = r === 31 ? CAPTION_30 : CAPTION;
+    btn.appendChild(txt);
+    btn.setAttribute("data-days-toggle", String(r));
+    btn.setAttribute(
+      "aria-label",
+      r === 31 ? "30 days and today, show last 7 days" : "Last 7 days, show 30 days and today",
+    );
+    var pips = document.createElement("span");
+    pips.setAttribute("aria-hidden", "true");
+    pips.style.display = "inline-flex";
+    pips.style.alignItems = "center";
+    pips.style.gap = "3px";
+    for (var i = 0; i < DAYS_RANGES.length; i++) {
+      var on = DAYS_RANGES[i] === r;
+      var pip = document.createElement("span");
+      pip.setAttribute("data-pip", String(DAYS_RANGES[i]));
+      pip.style.display = "inline-block";
+      pip.style.width = on ? "10px" : "4px";
+      pip.style.height = "4px";
+      pip.style.borderRadius = "2px";
+      pip.style.background = on ? "rgba(110, 231, 168, 0.85)" : "rgba(255, 255, 255, 0.3)";
+      pips.appendChild(pip);
+    }
+    btn.appendChild(pips);
+  }
+
+  /**
+   * v1.40: the caption is the 7 d / 30 d switch; padding + negative offset = ≥24 px target, text stays
+   * put. No listener here (strip modules add no hooks): main.js handles the click on the host.
+   */
+  function appendToggle(host, range) {
+    var btn = document.createElement("button");
+    btn.setAttribute("type", "button");
+    btn.className = "days-toggle";
+    btn.setAttribute("data-caption", "1");
+    btn.style.position = "absolute";
+    btn.style.top = "-7px";
+    btn.style.left = "-8px";
+    btn.style.padding = "7px 8px";
+    btn.style.minHeight = "24px";
+    btn.style.boxSizing = "border-box";
+    btn.style.margin = "0";
+    btn.style.border = "0";
+    btn.style.background = "transparent";
+    btn.style.color = "inherit";
+    btn.style.font = "inherit";
+    btn.style.fontSize = "0.65rem";
+    btn.style.lineHeight = "1";
+    btn.style.cursor = "pointer";
+    btn.style.display = "inline-flex";
+    btn.style.alignItems = "center";
+    btn.style.gap = "6px";
+    btn.style.zIndex = "2";
+    fillToggle(btn, range);
+    host.appendChild(btn);
+    return btn;
+  }
+
+  /**
+   * v1.40 N3: pending cue while the other range loads. Caption + pips show the target at once; the old
+   * bars stay but dim to 0.5 (no layout jump). renderStrip clears it when the current result lands.
+   */
+  function setPending(host, range) {
     if (!host) return;
+    host.setAttribute("aria-busy", "true");
+    host.setAttribute("data-pending", "1");
+    var kids = host.children || [];
+    for (var i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (!c || !c.getAttribute) continue;
+      if (c.getAttribute("data-days-toggle") != null) fillToggle(c, range);
+      else if (c.getAttribute("role") === "list" || c.getAttribute("data-avg-line") === "1" || c.className === "days-err") {
+        c.style.opacity = PENDING_OPACITY;
+      }
+    }
+  }
+
+  /** DOM APIs only — never innerHTML / insertAdjacentHTML. */
+  function renderStrip(host, model, opts) {
+    if (!host) return;
+    var o = opts || {};
     host.replaceChildren();
+    host.removeAttribute("aria-busy");
+    host.removeAttribute("data-pending");
     host.setAttribute("data-energy-days", "1");
     host.className = "energy-days";
+    var range = model && model.ok ? normalizeDaysRange(model.range) : normalizeDaysRange(o.range);
     if (!model || !model.ok) {
       host.removeAttribute("role");
       host.removeAttribute("aria-label");
       host.removeAttribute("aria-describedby");
+      // v1.40 N2 (Q2 = both ranges): the switch stays, so the other range is one click away.
+      host.style.position = "relative";
+      appendToggle(host, range);
       var p = document.createElement("p");
       p.className = "days-err";
       p.style.margin = "8px 0 0";
       p.style.fontSize = "0.8rem";
       p.style.opacity = "0.55";
       p.style.color = "#9ca3af";
+      p.style.paddingTop = "14px";
       p.textContent = (model && model.errorLine) || UNAVAILABLE;
       host.appendChild(p);
       return;
@@ -279,17 +508,8 @@
     host.style.position = "relative";
     host.style.marginTop = "10px";
 
-    var capEl = document.createElement("span");
-    capEl.className = "days-caption";
-    capEl.setAttribute("data-caption", "1");
-    capEl.setAttribute("aria-hidden", "true");
-    capEl.style.position = "absolute";
-    capEl.style.top = "0";
-    capEl.style.left = "0";
-    capEl.style.fontSize = "0.65rem";
-    capEl.style.opacity = "0.5";
-    capEl.textContent = CAPTION;
-    host.appendChild(capEl);
+    var wide = range === 31;
+    appendToggle(host, range);
 
     var maxEl = document.createElement("span");
     maxEl.className = "days-max";
@@ -303,11 +523,25 @@
     maxEl.textContent = "max " + model.maxLabel;
     host.appendChild(maxEl);
 
+    if (wide && typeof model.avgPct === "number" && Number.isFinite(model.avgPct)) {
+      var avgEl = document.createElement("span");
+      avgEl.setAttribute("aria-hidden", "true");
+      avgEl.setAttribute("data-avg-line", "1");
+      avgEl.style.position = "absolute";
+      avgEl.style.left = "0";
+      avgEl.style.right = "0";
+      avgEl.style.top = TRACK_TOP + TRACK_H - Math.round((model.avgPct / 100) * TRACK_H) + "px";
+      avgEl.style.borderTop = AVG_LINE;
+      avgEl.style.pointerEvents = "none";
+      avgEl.style.zIndex = "1";
+      host.appendChild(avgEl);
+    }
+
     var track = document.createElement("div");
     track.className = "days-track";
     track.style.display = "flex";
     track.style.alignItems = "flex-end";
-    track.style.gap = "4px";
+    track.style.gap = wide ? "2px" : "4px";
     track.style.height = "56px";
     track.style.borderBottom = "1px solid rgba(255,255,255,0.12)";
     track.style.paddingTop = "14px";
@@ -368,7 +602,7 @@
     var axis = document.createElement("div");
     axis.className = "days-axis";
     axis.style.display = "flex";
-    axis.style.gap = "4px";
+    axis.style.gap = wide ? "2px" : "4px";
     axis.style.marginTop = "4px";
     axis.style.fontSize = "0.7rem";
     axis.style.opacity = "0.45";
@@ -382,9 +616,52 @@
       sp.style.flex = "1";
       sp.style.textAlign = "center";
       sp.style.minWidth = "0";
+      if (wide) {
+        // Thinned labels ("16") are wider than a 5 px bar: centre them so they overflow both sides evenly.
+        sp.style.display = "flex";
+        sp.style.justifyContent = "center";
+        sp.style.position = "relative";
+        sp.style.whiteSpace = "nowrap";
+        var dh = model.bars[a].dst_hours;
+        if (dh === 23 || dh === 25) {
+          var tick = document.createElement("span");
+          tick.setAttribute("data-dst-tick", String(dh));
+          tick.style.position = "absolute";
+          tick.style.top = "-4px";
+          tick.style.left = "50%";
+          tick.style.width = "1px";
+          tick.style.height = "4px";
+          tick.style.background = "rgba(125, 211, 252, 0.85)";
+          sp.appendChild(tick);
+        }
+      }
       axis.appendChild(sp);
     }
     host.appendChild(axis);
+
+    if (wide && model.windowTokens) {
+      var wl = document.createElement("div");
+      wl.className = "days-window";
+      wl.setAttribute("aria-hidden", "true");
+      wl.setAttribute("data-window-line", "1");
+      wl.style.marginTop = "6px";
+      wl.style.fontSize = "0.7rem";
+      wl.style.opacity = "0.6";
+      wl.style.letterSpacing = "0.04em";
+      wl.style.fontVariantNumeric = "tabular-nums";
+      for (var t = 0; t < model.windowTokens.length; t++) {
+        if (t > 0) {
+          var sep = document.createElement("span");
+          sep.textContent = " · ";
+          wl.appendChild(sep);
+        }
+        var tok = document.createElement("span");
+        tok.style.whiteSpace = "nowrap";
+        tok.textContent = model.windowTokens[t];
+        wl.appendChild(tok);
+      }
+      host.appendChild(wl);
+    }
 
     var alt = document.createElement("p");
     alt.className = "sr-only";
@@ -423,11 +700,34 @@
     desc.style.clip = "rect(0,0,0,0)";
     desc.textContent = model.weekDesc || "";
     host.appendChild(desc);
+
+    if (wide && model.windowSr) {
+      var wsr = document.createElement("span");
+      wsr.className = "sr-only";
+      wsr.setAttribute("data-window-sr", "1");
+      wsr.style.position = "absolute";
+      wsr.style.width = "1px";
+      wsr.style.height = "1px";
+      wsr.style.overflow = "hidden";
+      wsr.style.clip = "rect(0,0,0,0)";
+      wsr.textContent = model.windowSr;
+      host.appendChild(wsr);
+    }
   }
 
   global.DaysBars = {
     TZ: TZ,
     CAPTION: CAPTION,
+    CAPTION_30: CAPTION_30,
+    DAYS_RANGES: DAYS_RANGES,
+    DAYS_RANGE_KEY: DAYS_RANGE_KEY,
+    AXIS_EVERY: AXIS_EVERY,
+    normalizeDaysRange: normalizeDaysRange,
+    readStoredRange: readStoredRange,
+    writeStoredRange: writeStoredRange,
+    summarizeWindow: summarizeWindow,
+    withWindow: withWindow,
+    setPending: setPending,
     dayLabel: dayLabel,
     PARTIAL_OPACITY: PARTIAL_OPACITY,
     LIVE_OPACITY: LIVE_OPACITY,
