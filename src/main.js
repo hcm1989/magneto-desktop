@@ -1743,6 +1743,7 @@ window.addEventListener("DOMContentLoaded", () => {
   startSentinelLoadshedSummary();
   startBusHealth();
   startRelayState();
+  startLinkHealth();
 });
 
 // v1.29 (R1-desktop): read-only Relays card — own 10 s chain (never the 12 s tick, never the Refresh
@@ -1768,6 +1769,29 @@ function startRelayState() {
     doc: document,
   });
   void relayCtrl.start();
+}
+
+// v1.46: read-only Sabretooth link-health card — own 30 s chain (never the 12 s tick, never the Refresh
+// button), paused while hidden (the model's own visibilitychange listener). GET
+// /telemetry/sabretooth/link-health via the Rust command; createElement / textContent renderer.
+let linkHealthCtrl = null;
+function startLinkHealth() {
+  const host = document.getElementById("sabretooth-link");
+  if (!host || !window.LinkHealth || linkHealthCtrl) return;
+  const LH = window.LinkHealth;
+  LH.renderLinkHealthCard(host, LH.buildLinkHealthCard(LH.createLinkHealthState()));
+  linkHealthCtrl = LH.createLinkHealthController({
+    fetchFn: async () => {
+      try {
+        return LH.fromInvoke(await invoke("fetch_sabretooth_link_health"));
+      } catch (e) {
+        return LH.fromInvoke(null);
+      }
+    },
+    onCard: (card) => LH.renderLinkHealthCard(host, card),
+    doc: document,
+  });
+  void linkHealthCtrl.start();
 }
 
 // v1.01: read-only load-shed dry-run SUMMARY line — own 60 s chain (never the 12 s tick, never the

@@ -270,11 +270,11 @@ await group("T7", () => {
   const h4 = render(fn("buildDayBarModel")(null, { message: "days unavailable" }));
   eq(J(visible(h4)), J({ caption: "Last 7 days", max: null, axis: [], isoTop: ["days unavailable"] }), "T7 W4 7 d error shows the toggle (Q2)");
   const html = read("src/index.html");
-  assert(html.includes("<title>Magneto — v1.42</title>"), "T7 html <title> v1.42");
-  assert(html.includes("<h1>Magneto — v1.42</h1>"), "T7 html <h1> v1.42");
-  assert(html.includes("web v1.41 · desktop v1.42)"), "T7 sub line web v1.41 · desktop v1.42");
+  assert(html.includes("<title>Magneto — v1.46</title>"), "T7 html <title> v1.46");
+  assert(html.includes("<h1>Magneto — v1.46</h1>"), "T7 html <h1> v1.46");
+  assert(html.includes("web v1.45 · desktop v1.46)"), "T7 sub line web v1.45 · desktop v1.46");
   const conf = read("src-tauri/tauri.conf.json");
-  assert(conf.includes('"title": "Magneto — v1.42"'), "T7 tauri window title v1.42");
+  assert(conf.includes('"title": "Magneto — v1.46"'), "T7 tauri window title v1.46");
   assert(/\.days-toggle:focus-visible/.test(html), "T7 .days-toggle focus ring");
   const pkg = JSON.parse(read("package.json") || "{}");
   const cj = JSON.parse(conf || "{}");
@@ -323,7 +323,7 @@ await group("T3", () => {
   const ci = read(".github/workflows/ci.yml");
   assert(ci.includes("node scripts/check-days-range.mjs"), "T3 ci runs check-days-range.mjs");
   assert(/cargo test --locked days_range 2>&1\)[\s\S]{0,120}grep -q '3 passed'/.test(ci), "T3 ci days_range step greps 3 passed");
-  assert(ci.includes("test result: ok. 51 passed; 0 failed"), "T3 ci unfiltered pin 51");
+  assert(ci.includes("test result: ok. 57 passed; 0 failed"), "T3 ci unfiltered pin 57 (v1.46)");
 });
 
 // ================= T2 wiring (REAL main.js) =================

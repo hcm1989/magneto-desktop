@@ -17,6 +17,7 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Mystique frequency | `GET …/telemetry/mystique/frequency` → `frequency_hz`, shown `toFixed(2)` Hz (amber stale on API 504 from v0.51) |
 | Mystique energy | `GET …/telemetry/mystique/energy` → `energy_kwh` (API: `round(energy_wh / 1000, 3)`), shown `toFixed(3)` kWh (amber stale on API 504 from v0.51) |
 | Sabretooth status | `GET …/telemetry/sabretooth/status` → `status` online (green) \| offline (red) (strict from v0.49) |
+| Sabretooth link health | `GET …/telemetry/sabretooth/link-health` (api 0.111.0; own 30 s chain; read-only) (v1.46) |
 | Sabretooth DHT | `GET …/telemetry/sabretooth/dht` (`temperature_c`, `humidity_pct`) (amber stale on API 504 from v0.51) |
 | Sentinel door | `GET …/telemetry/sabretooth/sentinel/door` → `door` OPEN\|CLOSED (strict from v0.46: CLOSED green, OPEN amber) |
 | Sentinel manual | `GET …/telemetry/sabretooth/sentinel/manual` → `manual` ON\|OFF (strict from v0.46) |
@@ -67,6 +68,17 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## v1.46 — Sabretooth link-health card (read-only)
+
+Desktop port of web v1.45. A read-only card in the Sabretooth group, right after "Sabretooth status" (`src/index.html` `#sabretooth-link`). Rust command `fetch_sabretooth_link_health` does `GET {MAGNETO_API_BASE_URL}/telemetry/sabretooth/link-health` (magneto-api 0.111.0, schema_version 1) with the bearer token and the usual 5 s timeout, and returns only `{code, body, timeout}`; the token stays in Rust. The card runs on its **own 30 s chain** (`setTimeout`, one fetch at a time, stale replies dropped), paused while `document.hidden`. It is not on the 12 s tick: no strip, ticker or summary change, and no control of any kind.
+
+- The model is a **verbatim copy** of web `lib/link-health.mjs` (web 0910773) inside `src/link-health.js`, between `// ---- MODEL` markers. `scripts/check-link-health.mjs` (CI) pins it by sha and checks it against a golden recorded from the real web module (`scripts/gen-link-health-golden.mjs`, `scripts/fixtures/link-health-golden.json`) using the 12 web fixture bodies recorded from the real magneto-api 0.111.0 tracker. Card texts are therefore identical to web v1.45.
+- Shows: ONLINE / OFFLINE `since HH:MM` (or `seen since HH:MM · start not known` after a baseline), STALE (`API broker link down N s` / `waiting for first status after API reconnect`, with `last known …`), UNKNOWN (`no status seen since API start HH:MM`); 1 h and 24 h `on→off` / `off→on` counts with `since HH:MM, building …`, or `at least (memory cap reached)` when the ring truncated (checked first); complete sessions (median / max); the API broker link line; `changed across an API gap: at least N` when > 0; `memory only · since HH:MM`.
+- Consumed but not shown as a field: `as_of` (the time in `last update HH:MM`, and the day compare). Not consumed: `as_of_t`. Not shown on purpose: `last_live_message_at` / `_t`, `repeat_*`, `topic`.
+- Errors are fixed muted texts with no API detail: `unauthorized (check MAGNETO_API_TOKEN)` (401), `link health needs magneto-api 0.111.0` (404), `link health unavailable (HTTP n)`, `link health timeout`, `link health unreachable` (also when the token is unset), `link health unavailable (bad payload)`, `link health: unsupported schema`. After a good reply, a failed poll keeps the last card dimmed with `last update HH:MM` for up to 3 polls, then the error only.
+- Text nodes only (`replaceChildren`, no `innerHTML`), styles in the one `<style>` block (no inline style attributes added). Titles v1.46; version stays 0.15.0. Shots (MOCK DATA, real Tauri under Xvfb): `docs/shots/v1.46/`.
+- **Windows minimise caveat:** on Linux WebKitGTK a minimised window sets `document.hidden` (box: 0 GETs in 70 s minimised, one GET about 1 s after restore). On Windows, WebView2 probably does **not** report a minimised window as hidden (Tauri #9246 was reverted by #9465; WebView2Feedback #4879 is open), so the card likely keeps polling while minimised: 2 GETs/min on the LAN, the same as every existing chain. Not verified on Windows yet (prove step [V4]).
 
 ## Ready-when (v0.70)
 
@@ -373,7 +385,7 @@ API / web / contract / MQTT / firmware / HA changes; the 503 texts (desktop `no 
 | Idle | next load 12 s after the previous one finished |
 | Load running (normally ms; at most 5 s) | no timer armed; Refresh click ignored |
 | Refresh click while idle | loads at once; the 12 s count restarts after it |
-| Window hidden | paused; visible again → load at once, then every 12 s |
+| Window hidden | paused; visible again → load at once, then every 12 s (v1.46 note: on Windows a **minimised** window probably does not count as hidden in WebView2, so this chain and the v1.46 link-health chain likely keep polling while minimised; see "v1.46") |
 | Pi API slow or down | cards show the existing timeout / error texts; auto-refresh continues |
 
 ```powershell
