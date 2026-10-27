@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "topic": "qe/asteroid-m/sabretooth/status",
+  "as_of": "2026-10-26T23:41:00+00:00",
+  "as_of_t": 1793058060.0,
+  "state": "online",
+  "stale_reason": null,
+  "last_known_state": "online",
+  "since": null,
+  "since_t": null,
+  "since_s": null,
+  "observed_since": "2026-10-26T23:00:02+00:00",
+  "observed_since_t": 1793055602.0,
+  "last_live_message_at": "2026-10-26T23:40:40+00:00",
+  "last_live_message_at_t": 1793058040.0,
+  "counter": {
+    "boot_t": 1793055600.0,
+    "start": "2026-10-26T23:00:00+00:00",
+    "uptime_s": 2460.0,
+    "first_status_at": "2026-10-26T23:00:02+00:00",
+    "memory_only": true,
+    "reset_on_restart": true
+  },
+  "windows": {
+    "1h": {
+      "window_s": 3600,
+      "covered_s": 2460.0,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0,
+      "online_s": 2458.0,
+      "offline_s": 0.0,
+      "unknown_s": 1142.0,
+      "api_link_down_s": 1.0
+    },
+    "24h": {
+      "window_s": 86400,
+      "covered_s": 2460.0,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0,
+      "online_s": 2458.0,
+      "offline_s": 0.0,
+      "unknown_s": 83942.0,
+      "api_link_down_s": 1.0,
+      "sessions": {
+        "complete": 0,
+        "last_s": null,
+        "min_s": null,
+        "median_s": null,
+        "max_s": null
+      }
+    }
+  },
+  "totals": {
+    "online_to_offline": 0,
+    "offline_to_online": 0,
+    "repeat_online": 0,
+    "repeat_offline": 0,
+    "baseline_messages": 1,
+    "changed_across_api_gap": 0,
+    "rejected_payloads": 0
+  },
+  "api_mqtt": {
+    "link": "up",
+    "down_for_s": null,
+    "grace_s": 15.0,
+    "disconnects_total": 0,
+    "disconnects_24h": 0
+  },
+  "ring": {
+    "cap": 8192,
+    "kept": 2,
+    "truncated_24h": false
+  }
+}

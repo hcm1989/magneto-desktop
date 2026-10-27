@@ -1,0 +1,2616 @@
+{
+ "web_sha": "f8961b4e92539586c5848eb31bf0ead8ff19e5eb6acb02043e7952cd54504e2e",
+ "constants": {
+  "LINK_HEALTH_POLL_MS": 30000,
+  "KEEP_FAILS": 3,
+  "C_ONLINE": "#6ee7a8",
+  "C_OFFLINE": "#f0a8a8",
+  "C_NUM": "#e5e7eb",
+  "C_MUTED": "#9ca3af",
+  "C_GREY": "#6b7280",
+  "C_ACCENT": "#7dd3fc",
+  "OPACITY_STALE": 0.6,
+  "TITLE": "Sabretooth link",
+  "UNAUTH": "unauthorized (check MAGNETO_API_TOKEN)",
+  "E_OLD_API": "link health needs magneto-api 0.111.0",
+  "E_BAD": "link health unavailable (bad payload)",
+  "E_SCHEMA": "link health: unsupported schema",
+  "E_TIMEOUT": "link health timeout",
+  "E_UNREACH": "link health unreachable",
+  "TOOLTIP": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted."
+ },
+ "empty": {
+  "title": "Sabretooth link",
+  "empty": true,
+  "greyed": false,
+  "stateKey": "none",
+  "word": "",
+  "tone": "grey",
+  "sub": "",
+  "rows": [],
+  "sessions": "",
+  "api": "",
+  "apiDown": false,
+  "gap": null,
+  "footer": "",
+  "error": null,
+  "loading": true,
+  "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted.",
+  "aria": "Sabretooth link: loading"
+ },
+ "fixtures": {
+  "boot-never-seen-down": {
+   "normalized": {
+    "ok": true,
+    "state": "unknown",
+    "reason": "never_seen",
+    "lastKnown": null,
+    "since": null,
+    "observedSince": null,
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T23:40:20+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 40,
+     "complete": false,
+     "o2f": 0,
+     "f2o": 0
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 40,
+     "complete": false,
+     "o2f": 0,
+     "f2o": 0,
+     "sessions": {
+      "complete": 0,
+      "medianS": null,
+      "maxS": null
+     }
+    },
+    "baselines": 0,
+    "gap": 0,
+    "linkDown": true,
+    "downForS": 40,
+    "discTotal": 0,
+    "disc24": 0,
+    "truncated": false,
+    "kept": 0,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "unknown",
+    "stale_reason": "never_seen",
+    "last_known_state": null,
+    "since": null,
+    "observed_since": null,
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 40,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 40,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0,
+      "sessions": {
+       "complete": 0,
+       "median_s": null,
+       "max_s": null
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T23:40:20+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 0,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "down",
+     "down_for_s": 40,
+     "disconnects_total": 0,
+     "disconnects_24h": 0
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 0,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "unknown",
+    "word": "UNKNOWN",
+    "tone": "grey",
+    "sub": "no status seen since API start 23:40",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 0 · off→on 0",
+      "note": "since 23:40, building 1 h"
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 0 · off→on 0",
+      "note": "since 23:40, building 24 h"
+     }
+    ],
+    "sessions": "none complete yet",
+    "api": "down 40 s · 0 disconnects in 24 h · 0 since API start",
+    "apiDown": true,
+    "gap": null,
+    "footer": "memory only · since 23:40",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 0. Memory ring: 0/8192.",
+    "aria": "Sabretooth link unknown, no status seen since API start 23:40; last hour 0 drops and 0 returns, since 23:40, building 1 h; last 24 hours 0 drops and 0 returns, since 23:40, building 24 h; sessions none complete yet; API broker link down 40 s · 0 disconnects in 24 h · 0 since API start"
+   }
+  },
+  "gap-lower-bound": {
+   "normalized": {
+    "ok": true,
+    "state": "online",
+    "reason": null,
+    "lastKnown": "online",
+    "since": "2026-10-26T23:31:00+00:00",
+    "observedSince": "2026-10-26T23:31:00+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T23:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 1,
+     "f2o": 1
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 1,
+     "f2o": 1,
+     "sessions": {
+      "complete": 0,
+      "medianS": null,
+      "maxS": null
+     }
+    },
+    "baselines": 3,
+    "gap": 2,
+    "linkDown": false,
+    "downForS": null,
+    "discTotal": 2,
+    "disc24": 2,
+    "truncated": false,
+    "kept": 10,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "online",
+    "stale_reason": null,
+    "last_known_state": "online",
+    "since": "2026-10-26T23:31:00+00:00",
+    "observed_since": "2026-10-26T23:31:00+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 1,
+      "offline_to_online": 1
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 1,
+      "offline_to_online": 1,
+      "sessions": {
+       "complete": 0,
+       "median_s": null,
+       "max_s": null
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T23:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 3,
+     "changed_across_api_gap": 2
+    },
+    "api_mqtt": {
+     "link": "up",
+     "down_for_s": null,
+     "disconnects_total": 2,
+     "disconnects_24h": 2
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 10,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "online",
+    "word": "ONLINE",
+    "tone": "online",
+    "sub": "since 23:31",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 1 · off→on 1",
+      "note": "since 23:00, building 1 h"
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 1 · off→on 1",
+      "note": "since 23:00, building 24 h"
+     }
+    ],
+    "sessions": "none complete yet",
+    "api": "up · 2 disconnects in 24 h · 2 since API start",
+    "apiDown": false,
+    "gap": "changed across an API gap: at least 2",
+    "footer": "memory only · since 23:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 3. Memory ring: 10/8192.",
+    "aria": "Sabretooth link online since 23:31; last hour 1 drop and 1 return, since 23:00, building 1 h; last 24 hours 1 drop and 1 return, since 23:00, building 24 h; sessions none complete yet; API broker link up · 2 disconnects in 24 h · 2 since API start; changed across an API gap: at least 2"
+   }
+  },
+  "offline": {
+   "normalized": {
+    "ok": true,
+    "state": "offline",
+    "reason": null,
+    "lastKnown": "offline",
+    "since": "2026-10-26T23:30:00+00:00",
+    "observedSince": "2026-10-26T23:30:00+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T23:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 1,
+     "f2o": 0
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 1,
+     "f2o": 0,
+     "sessions": {
+      "complete": 0,
+      "medianS": null,
+      "maxS": null
+     }
+    },
+    "baselines": 1,
+    "gap": 0,
+    "linkDown": false,
+    "downForS": null,
+    "discTotal": 0,
+    "disc24": 0,
+    "truncated": false,
+    "kept": 3,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "offline",
+    "stale_reason": null,
+    "last_known_state": "offline",
+    "since": "2026-10-26T23:30:00+00:00",
+    "observed_since": "2026-10-26T23:30:00+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 1,
+      "offline_to_online": 0
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 1,
+      "offline_to_online": 0,
+      "sessions": {
+       "complete": 0,
+       "median_s": null,
+       "max_s": null
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T23:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 1,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "up",
+     "down_for_s": null,
+     "disconnects_total": 0,
+     "disconnects_24h": 0
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 3,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "offline",
+    "word": "OFFLINE",
+    "tone": "offline",
+    "sub": "since 23:30",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 1 · off→on 0",
+      "note": "since 23:00, building 1 h"
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 1 · off→on 0",
+      "note": "since 23:00, building 24 h"
+     }
+    ],
+    "sessions": "none complete yet",
+    "api": "up · 0 disconnects in 24 h · 0 since API start",
+    "apiDown": false,
+    "gap": null,
+    "footer": "memory only · since 23:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 3/8192.",
+    "aria": "Sabretooth link offline since 23:30; last hour 1 drop and 0 returns, since 23:00, building 1 h; last 24 hours 1 drop and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
+   }
+  },
+  "online-baseline": {
+   "normalized": {
+    "ok": true,
+    "state": "online",
+    "reason": null,
+    "lastKnown": "online",
+    "since": null,
+    "observedSince": "2026-10-26T23:00:02+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T23:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 0,
+     "f2o": 0
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 0,
+     "f2o": 0,
+     "sessions": {
+      "complete": 0,
+      "medianS": null,
+      "maxS": null
+     }
+    },
+    "baselines": 1,
+    "gap": 0,
+    "linkDown": false,
+    "downForS": null,
+    "discTotal": 0,
+    "disc24": 0,
+    "truncated": false,
+    "kept": 2,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "online",
+    "stale_reason": null,
+    "last_known_state": "online",
+    "since": null,
+    "observed_since": "2026-10-26T23:00:02+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0,
+      "sessions": {
+       "complete": 0,
+       "median_s": null,
+       "max_s": null
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T23:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 1,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "up",
+     "down_for_s": null,
+     "disconnects_total": 0,
+     "disconnects_24h": 0
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 2,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "online",
+    "word": "ONLINE",
+    "tone": "online",
+    "sub": "seen since 23:00 · start not known",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 0 · off→on 0",
+      "note": "since 23:00, building 1 h"
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 0 · off→on 0",
+      "note": "since 23:00, building 24 h"
+     }
+    ],
+    "sessions": "none complete yet",
+    "api": "up · 0 disconnects in 24 h · 0 since API start",
+    "apiDown": false,
+    "gap": null,
+    "footer": "memory only · since 23:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 2/8192.",
+    "aria": "Sabretooth link online seen since 23:00 · start not known; last hour 0 drops and 0 returns, since 23:00, building 1 h; last 24 hours 0 drops and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
+   }
+  },
+  "online-building": {
+   "normalized": {
+    "ok": true,
+    "state": "online",
+    "reason": null,
+    "lastKnown": "online",
+    "since": "2026-10-26T23:26:00+00:00",
+    "observedSince": "2026-10-26T23:26:00+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T23:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 3,
+     "f2o": 3
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 3,
+     "f2o": 3,
+     "sessions": {
+      "complete": 2,
+      "medianS": 600,
+      "maxS": 720
+     }
+    },
+    "baselines": 1,
+    "gap": 0,
+    "linkDown": false,
+    "downForS": null,
+    "discTotal": 0,
+    "disc24": 0,
+    "truncated": false,
+    "kept": 8,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "online",
+    "stale_reason": null,
+    "last_known_state": "online",
+    "since": "2026-10-26T23:26:00+00:00",
+    "observed_since": "2026-10-26T23:26:00+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 3,
+      "offline_to_online": 3
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 3,
+      "offline_to_online": 3,
+      "sessions": {
+       "complete": 2,
+       "median_s": 600,
+       "max_s": 720
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T23:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 1,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "up",
+     "down_for_s": null,
+     "disconnects_total": 0,
+     "disconnects_24h": 0
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 8,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "online",
+    "word": "ONLINE",
+    "tone": "online",
+    "sub": "since 23:26",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 3 · off→on 3",
+      "note": "since 23:00, building 1 h"
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 3 · off→on 3",
+      "note": "since 23:00, building 24 h"
+     }
+    ],
+    "sessions": "2 complete · median 10 min · max 12 min",
+    "api": "up · 0 disconnects in 24 h · 0 since API start",
+    "apiDown": false,
+    "gap": null,
+    "footer": "memory only · since 23:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+    "aria": "Sabretooth link online since 23:26; last hour 3 drops and 3 returns, since 23:00, building 1 h; last 24 hours 3 drops and 3 returns, since 23:00, building 24 h; sessions 2 complete · median 10 min · max 12 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+   }
+  },
+  "online-complete": {
+   "normalized": {
+    "ok": true,
+    "state": "online",
+    "reason": null,
+    "lastKnown": "online",
+    "since": "2026-10-26T23:12:00+00:00",
+    "observedSince": "2026-10-26T23:12:00+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-25T22:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 3600,
+     "complete": true,
+     "o2f": 1,
+     "f2o": 1
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 86400,
+     "complete": true,
+     "o2f": 4,
+     "f2o": 4,
+     "sessions": {
+      "complete": 3,
+      "medianS": 840,
+      "maxS": 45840
+     }
+    },
+    "baselines": 1,
+    "gap": 0,
+    "linkDown": false,
+    "downForS": null,
+    "discTotal": 0,
+    "disc24": 0,
+    "truncated": false,
+    "kept": 8,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "online",
+    "stale_reason": null,
+    "last_known_state": "online",
+    "since": "2026-10-26T23:12:00+00:00",
+    "observed_since": "2026-10-26T23:12:00+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 3600,
+      "complete": true,
+      "online_to_offline": 1,
+      "offline_to_online": 1
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 86400,
+      "complete": true,
+      "online_to_offline": 4,
+      "offline_to_online": 4,
+      "sessions": {
+       "complete": 3,
+       "median_s": 840,
+       "max_s": 45840
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-25T22:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 1,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "up",
+     "down_for_s": null,
+     "disconnects_total": 0,
+     "disconnects_24h": 0
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 8,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "online",
+    "word": "ONLINE",
+    "tone": "online",
+    "sub": "since 23:12",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 1 · off→on 1",
+      "note": null
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 4 · off→on 4",
+      "note": null
+     }
+    ],
+    "sessions": "3 complete · median 14 min · max 12 h 44 min",
+    "api": "up · 0 disconnects in 24 h · 0 since API start",
+    "apiDown": false,
+    "gap": null,
+    "footer": "memory only · since 25 Oct 22:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+    "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+   }
+  },
+  "online-grace-down": {
+   "normalized": {
+    "ok": true,
+    "state": "online",
+    "reason": null,
+    "lastKnown": "online",
+    "since": "2026-10-26T23:12:00+00:00",
+    "observedSince": "2026-10-26T23:12:00+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T23:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 1,
+     "f2o": 1
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 1,
+     "f2o": 1,
+     "sessions": {
+      "complete": 0,
+      "medianS": null,
+      "maxS": null
+     }
+    },
+    "baselines": 1,
+    "gap": 0,
+    "linkDown": true,
+    "downForS": 8,
+    "discTotal": 1,
+    "disc24": 1,
+    "truncated": false,
+    "kept": 5,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "online",
+    "stale_reason": null,
+    "last_known_state": "online",
+    "since": "2026-10-26T23:12:00+00:00",
+    "observed_since": "2026-10-26T23:12:00+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 1,
+      "offline_to_online": 1
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 1,
+      "offline_to_online": 1,
+      "sessions": {
+       "complete": 0,
+       "median_s": null,
+       "max_s": null
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T23:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 1,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "down",
+     "down_for_s": 8,
+     "disconnects_total": 1,
+     "disconnects_24h": 1
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 5,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "online",
+    "word": "ONLINE",
+    "tone": "online",
+    "sub": "since 23:12",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 1 · off→on 1",
+      "note": "since 23:00, building 1 h"
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 1 · off→on 1",
+      "note": "since 23:00, building 24 h"
+     }
+    ],
+    "sessions": "none complete yet",
+    "api": "down 8 s · 1 disconnect in 24 h · 1 since API start",
+    "apiDown": true,
+    "gap": null,
+    "footer": "memory only · since 23:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 5/8192.",
+    "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return, since 23:00, building 1 h; last 24 hours 1 drop and 1 return, since 23:00, building 24 h; sessions none complete yet; API broker link down 8 s · 1 disconnect in 24 h · 1 since API start"
+   }
+  },
+  "stale-link-down": {
+   "normalized": {
+    "ok": true,
+    "state": "stale",
+    "reason": "api_mqtt_link_down",
+    "lastKnown": "online",
+    "since": "2026-10-26T23:11:00+00:00",
+    "observedSince": "2026-10-26T23:11:00+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T23:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 1,
+     "f2o": 1
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 1,
+     "f2o": 1,
+     "sessions": {
+      "complete": 0,
+      "medianS": null,
+      "maxS": null
+     }
+    },
+    "baselines": 1,
+    "gap": 0,
+    "linkDown": true,
+    "downForS": 40,
+    "discTotal": 1,
+    "disc24": 1,
+    "truncated": false,
+    "kept": 5,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "stale",
+    "stale_reason": "api_mqtt_link_down",
+    "last_known_state": "online",
+    "since": "2026-10-26T23:11:00+00:00",
+    "observed_since": "2026-10-26T23:11:00+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 1,
+      "offline_to_online": 1
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 1,
+      "offline_to_online": 1,
+      "sessions": {
+       "complete": 0,
+       "median_s": null,
+       "max_s": null
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T23:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 1,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "down",
+     "down_for_s": 40,
+     "disconnects_total": 1,
+     "disconnects_24h": 1
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 5,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "stale",
+    "word": "STALE",
+    "tone": "grey",
+    "sub": "API broker link down 40 s · last known online",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 1 · off→on 1",
+      "note": "since 23:00, building 1 h"
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 1 · off→on 1",
+      "note": "since 23:00, building 24 h"
+     }
+    ],
+    "sessions": "none complete yet",
+    "api": "down 40 s · 1 disconnect in 24 h · 1 since API start",
+    "apiDown": true,
+    "gap": null,
+    "footer": "memory only · since 23:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 5/8192.",
+    "aria": "Sabretooth link stale, API broker link down 40 s · last known online; last hour 1 drop and 1 return, since 23:00, building 1 h; last 24 hours 1 drop and 1 return, since 23:00, building 24 h; sessions none complete yet; API broker link down 40 s · 1 disconnect in 24 h · 1 since API start"
+   }
+  },
+  "stale-not-seen": {
+   "normalized": {
+    "ok": true,
+    "state": "stale",
+    "reason": "not_seen_since_reconnect",
+    "lastKnown": "online",
+    "since": null,
+    "observedSince": "2026-10-26T23:00:02+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T23:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 0,
+     "f2o": 0
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 0,
+     "f2o": 0,
+     "sessions": {
+      "complete": 0,
+      "medianS": null,
+      "maxS": null
+     }
+    },
+    "baselines": 1,
+    "gap": 0,
+    "linkDown": false,
+    "downForS": null,
+    "discTotal": 1,
+    "disc24": 1,
+    "truncated": false,
+    "kept": 4,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "stale",
+    "stale_reason": "not_seen_since_reconnect",
+    "last_known_state": "online",
+    "since": null,
+    "observed_since": "2026-10-26T23:00:02+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0,
+      "sessions": {
+       "complete": 0,
+       "median_s": null,
+       "max_s": null
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T23:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 1,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "up",
+     "down_for_s": null,
+     "disconnects_total": 1,
+     "disconnects_24h": 1
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 4,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "stale",
+    "word": "STALE",
+    "tone": "grey",
+    "sub": "waiting for first status after API reconnect · last known online",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 0 · off→on 0",
+      "note": "since 23:00, building 1 h"
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 0 · off→on 0",
+      "note": "since 23:00, building 24 h"
+     }
+    ],
+    "sessions": "none complete yet",
+    "api": "up · 1 disconnect in 24 h · 1 since API start",
+    "apiDown": false,
+    "gap": null,
+    "footer": "memory only · since 23:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 4/8192.",
+    "aria": "Sabretooth link stale, waiting for first status after API reconnect · last known online; last hour 0 drops and 0 returns, since 23:00, building 1 h; last 24 hours 0 drops and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 1 disconnect in 24 h · 1 since API start"
+   }
+  },
+  "truncated": {
+   "normalized": {
+    "ok": true,
+    "state": "online",
+    "reason": null,
+    "lastKnown": "online",
+    "since": null,
+    "observedSince": "2026-10-26T23:10:40+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-25T22:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 3600,
+     "complete": true,
+     "o2f": 1,
+     "f2o": 1
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 86400,
+     "complete": false,
+     "o2f": 3,
+     "f2o": 4,
+     "sessions": {
+      "complete": 11,
+      "medianS": 180,
+      "maxS": 180
+     }
+    },
+    "baselines": 4,
+    "gap": 0,
+    "linkDown": false,
+    "downForS": null,
+    "discTotal": 3,
+    "disc24": 3,
+    "truncated": true,
+    "kept": 16,
+    "cap": 16
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "online",
+    "stale_reason": null,
+    "last_known_state": "online",
+    "since": null,
+    "observed_since": "2026-10-26T23:10:40+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 3600,
+      "complete": true,
+      "online_to_offline": 1,
+      "offline_to_online": 1
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 86400,
+      "complete": false,
+      "online_to_offline": 3,
+      "offline_to_online": 4,
+      "sessions": {
+       "complete": 11,
+       "median_s": 180,
+       "max_s": 180
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-25T22:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 4,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "up",
+     "down_for_s": null,
+     "disconnects_total": 3,
+     "disconnects_24h": 3
+    },
+    "ring": {
+     "truncated_24h": true,
+     "kept": 16,
+     "cap": 16
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "online",
+    "word": "ONLINE",
+    "tone": "online",
+    "sub": "seen since 23:10 · start not known",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 1 · off→on 1",
+      "note": null
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 3 · off→on 4",
+      "note": "at least (memory cap reached)"
+     }
+    ],
+    "sessions": "11 complete · median 3 min · max 3 min",
+    "api": "up · at least 3 disconnects in 24 h (memory cap reached) · 3 since API start",
+    "apiDown": false,
+    "gap": null,
+    "footer": "memory only · since 25 Oct 22:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 4. Memory ring: 16/16.",
+    "aria": "Sabretooth link online seen since 23:10 · start not known; last hour 1 drop and 1 return; last 24 hours 3 drops and 4 returns, at least (memory cap reached); sessions 11 complete · median 3 min · max 3 min; API broker link up · at least 3 disconnects in 24 h (memory cap reached) · 3 since API start"
+   }
+  },
+  "truncated-building": {
+   "normalized": {
+    "ok": true,
+    "state": "online",
+    "reason": null,
+    "lastKnown": "online",
+    "since": "2026-10-26T22:45:00+00:00",
+    "observedSince": "2026-10-26T22:45:00+00:00",
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T20:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 3600,
+     "complete": true,
+     "o2f": 1,
+     "f2o": 1
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 13260,
+     "complete": false,
+     "o2f": 8,
+     "f2o": 8,
+     "sessions": {
+      "complete": 11,
+      "medianS": 180,
+      "maxS": 180
+     }
+    },
+    "baselines": 1,
+    "gap": 0,
+    "linkDown": false,
+    "downForS": null,
+    "discTotal": 0,
+    "disc24": 0,
+    "truncated": true,
+    "kept": 16,
+    "cap": 16
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "online",
+    "stale_reason": null,
+    "last_known_state": "online",
+    "since": "2026-10-26T22:45:00+00:00",
+    "observed_since": "2026-10-26T22:45:00+00:00",
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 3600,
+      "complete": true,
+      "online_to_offline": 1,
+      "offline_to_online": 1
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 13260,
+      "complete": false,
+      "online_to_offline": 8,
+      "offline_to_online": 8,
+      "sessions": {
+       "complete": 11,
+       "median_s": 180,
+       "max_s": 180
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T20:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 1,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "up",
+     "down_for_s": null,
+     "disconnects_total": 0,
+     "disconnects_24h": 0
+    },
+    "ring": {
+     "truncated_24h": true,
+     "kept": 16,
+     "cap": 16
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "online",
+    "word": "ONLINE",
+    "tone": "online",
+    "sub": "since 22:45",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 1 · off→on 1",
+      "note": null
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 8 · off→on 8",
+      "note": "at least (memory cap reached)"
+     }
+    ],
+    "sessions": "11 complete · median 3 min · max 3 min",
+    "api": "up · at least 0 disconnects in 24 h (memory cap reached) · 0 since API start",
+    "apiDown": false,
+    "gap": null,
+    "footer": "memory only · since 20:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 16/16.",
+    "aria": "Sabretooth link online since 22:45; last hour 1 drop and 1 return; last 24 hours 8 drops and 8 returns, at least (memory cap reached); sessions 11 complete · median 3 min · max 3 min; API broker link up · at least 0 disconnects in 24 h (memory cap reached) · 0 since API start"
+   }
+  },
+  "unknown-never-seen": {
+   "normalized": {
+    "ok": true,
+    "state": "unknown",
+    "reason": "never_seen",
+    "lastKnown": null,
+    "since": null,
+    "observedSince": null,
+    "asOf": "2026-10-26T23:41:00+00:00",
+    "start": "2026-10-26T23:00:00+00:00",
+    "memoryOnly": true,
+    "w1": {
+     "windowS": 3600,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 0,
+     "f2o": 0
+    },
+    "w24": {
+     "windowS": 86400,
+     "coveredS": 2460,
+     "complete": false,
+     "o2f": 0,
+     "f2o": 0,
+     "sessions": {
+      "complete": 0,
+      "medianS": null,
+      "maxS": null
+     }
+    },
+    "baselines": 0,
+    "gap": 0,
+    "linkDown": false,
+    "downForS": null,
+    "discTotal": 0,
+    "disc24": 0,
+    "truncated": false,
+    "kept": 1,
+    "cap": 8192
+   },
+   "picked": {
+    "schema_version": 1,
+    "as_of": "2026-10-26T23:41:00+00:00",
+    "state": "unknown",
+    "stale_reason": "never_seen",
+    "last_known_state": null,
+    "since": null,
+    "observed_since": null,
+    "windows": {
+     "1h": {
+      "window_s": 3600,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0
+     },
+     "24h": {
+      "window_s": 86400,
+      "covered_s": 2460,
+      "complete": false,
+      "online_to_offline": 0,
+      "offline_to_online": 0,
+      "sessions": {
+       "complete": 0,
+       "median_s": null,
+       "max_s": null
+      }
+     }
+    },
+    "counter": {
+     "start": "2026-10-26T23:00:00+00:00",
+     "memory_only": true
+    },
+    "totals": {
+     "baseline_messages": 0,
+     "changed_across_api_gap": 0
+    },
+    "api_mqtt": {
+     "link": "up",
+     "down_for_s": null,
+     "disconnects_total": 0,
+     "disconnects_24h": 0
+    },
+    "ring": {
+     "truncated_24h": false,
+     "kept": 1,
+     "cap": 8192
+    }
+   },
+   "card": {
+    "title": "Sabretooth link",
+    "empty": false,
+    "greyed": false,
+    "stateKey": "unknown",
+    "word": "UNKNOWN",
+    "tone": "grey",
+    "sub": "no status seen since API start 23:00",
+    "rows": [
+     {
+      "label": "1 h",
+      "text": "on→off 0 · off→on 0",
+      "note": "since 23:00, building 1 h"
+     },
+     {
+      "label": "24 h",
+      "text": "on→off 0 · off→on 0",
+      "note": "since 23:00, building 24 h"
+     }
+    ],
+    "sessions": "none complete yet",
+    "api": "up · 0 disconnects in 24 h · 0 since API start",
+    "apiDown": false,
+    "gap": null,
+    "footer": "memory only · since 23:00",
+    "error": null,
+    "loading": false,
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 0. Memory ring: 1/8192.",
+    "aria": "Sabretooth link unknown, no status seen since API start 23:00; last hour 0 drops and 0 returns, since 23:00, building 1 h; last 24 hours 0 drops and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
+   }
+  }
+ },
+ "sequences": {
+  "goodThenFail4": {
+   "inputs": [
+    {
+     "ok": true,
+     "body": {
+      "schema_version": 1,
+      "as_of": "2026-10-26T23:41:00+00:00",
+      "state": "online",
+      "stale_reason": null,
+      "last_known_state": "online",
+      "since": "2026-10-26T23:12:00+00:00",
+      "observed_since": "2026-10-26T23:12:00+00:00",
+      "windows": {
+       "1h": {
+        "window_s": 3600,
+        "covered_s": 3600,
+        "complete": true,
+        "online_to_offline": 1,
+        "offline_to_online": 1
+       },
+       "24h": {
+        "window_s": 86400,
+        "covered_s": 86400,
+        "complete": true,
+        "online_to_offline": 4,
+        "offline_to_online": 4,
+        "sessions": {
+         "complete": 3,
+         "median_s": 840,
+         "max_s": 45840
+        }
+       }
+      },
+      "counter": {
+       "start": "2026-10-25T22:00:00+00:00",
+       "memory_only": true
+      },
+      "totals": {
+       "baseline_messages": 1,
+       "changed_across_api_gap": 0
+      },
+      "api_mqtt": {
+       "link": "up",
+       "down_for_s": null,
+       "disconnects_total": 0,
+       "disconnects_24h": 0
+      },
+      "ring": {
+       "truncated_24h": false,
+       "kept": 8,
+       "cap": 8192
+      }
+     }
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "link health unreachable"
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "link health timeout"
+    },
+    {
+     "ok": false,
+     "code": 500,
+     "error": "link health unavailable (HTTP 500)"
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "link health unreachable"
+    }
+   ],
+   "cards": [
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": false,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": null,
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": true,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": "link health unreachable · last update 23:41",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": true,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": "link health timeout · last update 23:41",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health timeout · last update 23:41"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": true,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": "link health unavailable (HTTP 500) · last update 23:41",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unavailable (HTTP 500) · last update 23:41"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": true,
+     "greyed": false,
+     "stateKey": "none",
+     "word": "",
+     "tone": "grey",
+     "sub": "",
+     "rows": [],
+     "sessions": "",
+     "api": "",
+     "apiDown": false,
+     "gap": null,
+     "footer": "",
+     "error": "link health unreachable",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted.",
+     "aria": "Sabretooth link: link health unreachable"
+    }
+   ],
+   "state": {
+    "data": null,
+    "error": "link health unreachable",
+    "code": 0,
+    "fails": 4,
+    "seen": true
+   }
+  },
+  "errorBeforeData": {
+   "inputs": [
+    {
+     "ok": false,
+     "code": 500,
+     "error": "link health unavailable (HTTP 500)"
+    }
+   ],
+   "cards": [
+    {
+     "title": "Sabretooth link",
+     "empty": true,
+     "greyed": false,
+     "stateKey": "none",
+     "word": "",
+     "tone": "grey",
+     "sub": "",
+     "rows": [],
+     "sessions": "",
+     "api": "",
+     "apiDown": false,
+     "gap": null,
+     "footer": "",
+     "error": "link health unavailable (HTTP 500)",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted.",
+     "aria": "Sabretooth link: link health unavailable (HTTP 500)"
+    }
+   ],
+   "state": {
+    "data": null,
+    "error": "link health unavailable (HTTP 500)",
+    "code": 500,
+    "fails": 1,
+    "seen": true
+   }
+  },
+  "unauthCold": {
+   "inputs": [
+    {
+     "ok": false,
+     "code": 401,
+     "error": "unauthorized (check MAGNETO_API_TOKEN)"
+    }
+   ],
+   "cards": [
+    {
+     "title": "Sabretooth link",
+     "empty": true,
+     "greyed": false,
+     "stateKey": "none",
+     "word": "",
+     "tone": "grey",
+     "sub": "",
+     "rows": [],
+     "sessions": "",
+     "api": "",
+     "apiDown": false,
+     "gap": null,
+     "footer": "",
+     "error": "unauthorized (check MAGNETO_API_TOKEN)",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted.",
+     "aria": "Sabretooth link: unauthorized (check MAGNETO_API_TOKEN)"
+    }
+   ],
+   "state": {
+    "data": null,
+    "error": "unauthorized (check MAGNETO_API_TOKEN)",
+    "code": 401,
+    "fails": 1,
+    "seen": true
+   }
+  },
+  "oldApiCold": {
+   "inputs": [
+    {
+     "ok": false,
+     "code": 404,
+     "error": "link health needs magneto-api 0.111.0"
+    }
+   ],
+   "cards": [
+    {
+     "title": "Sabretooth link",
+     "empty": true,
+     "greyed": false,
+     "stateKey": "none",
+     "word": "",
+     "tone": "grey",
+     "sub": "",
+     "rows": [],
+     "sessions": "",
+     "api": "",
+     "apiDown": false,
+     "gap": null,
+     "footer": "",
+     "error": "link health needs magneto-api 0.111.0",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted.",
+     "aria": "Sabretooth link: link health needs magneto-api 0.111.0"
+    }
+   ],
+   "state": {
+    "data": null,
+    "error": "link health needs magneto-api 0.111.0",
+    "code": 404,
+    "fails": 1,
+    "seen": true
+   }
+  },
+  "recovery": {
+   "inputs": [
+    {
+     "ok": true,
+     "body": {
+      "schema_version": 1,
+      "as_of": "2026-10-26T23:41:00+00:00",
+      "state": "online",
+      "stale_reason": null,
+      "last_known_state": "online",
+      "since": "2026-10-26T23:12:00+00:00",
+      "observed_since": "2026-10-26T23:12:00+00:00",
+      "windows": {
+       "1h": {
+        "window_s": 3600,
+        "covered_s": 3600,
+        "complete": true,
+        "online_to_offline": 1,
+        "offline_to_online": 1
+       },
+       "24h": {
+        "window_s": 86400,
+        "covered_s": 86400,
+        "complete": true,
+        "online_to_offline": 4,
+        "offline_to_online": 4,
+        "sessions": {
+         "complete": 3,
+         "median_s": 840,
+         "max_s": 45840
+        }
+       }
+      },
+      "counter": {
+       "start": "2026-10-25T22:00:00+00:00",
+       "memory_only": true
+      },
+      "totals": {
+       "baseline_messages": 1,
+       "changed_across_api_gap": 0
+      },
+      "api_mqtt": {
+       "link": "up",
+       "down_for_s": null,
+       "disconnects_total": 0,
+       "disconnects_24h": 0
+      },
+      "ring": {
+       "truncated_24h": false,
+       "kept": 8,
+       "cap": 8192
+      }
+     }
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "link health unreachable"
+    },
+    {
+     "ok": true,
+     "body": {
+      "schema_version": 1,
+      "as_of": "2026-10-26T23:41:00+00:00",
+      "state": "offline",
+      "stale_reason": null,
+      "last_known_state": "offline",
+      "since": "2026-10-26T23:30:00+00:00",
+      "observed_since": "2026-10-26T23:30:00+00:00",
+      "windows": {
+       "1h": {
+        "window_s": 3600,
+        "covered_s": 2460,
+        "complete": false,
+        "online_to_offline": 1,
+        "offline_to_online": 0
+       },
+       "24h": {
+        "window_s": 86400,
+        "covered_s": 2460,
+        "complete": false,
+        "online_to_offline": 1,
+        "offline_to_online": 0,
+        "sessions": {
+         "complete": 0,
+         "median_s": null,
+         "max_s": null
+        }
+       }
+      },
+      "counter": {
+       "start": "2026-10-26T23:00:00+00:00",
+       "memory_only": true
+      },
+      "totals": {
+       "baseline_messages": 1,
+       "changed_across_api_gap": 0
+      },
+      "api_mqtt": {
+       "link": "up",
+       "down_for_s": null,
+       "disconnects_total": 0,
+       "disconnects_24h": 0
+      },
+      "ring": {
+       "truncated_24h": false,
+       "kept": 3,
+       "cap": 8192
+      }
+     }
+    }
+   ],
+   "cards": [
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": false,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": null,
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": true,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": "link health unreachable · last update 23:41",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": false,
+     "stateKey": "offline",
+     "word": "OFFLINE",
+     "tone": "offline",
+     "sub": "since 23:30",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 0",
+       "note": "since 23:00, building 1 h"
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 1 · off→on 0",
+       "note": "since 23:00, building 24 h"
+      }
+     ],
+     "sessions": "none complete yet",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 23:00",
+     "error": null,
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 3/8192.",
+     "aria": "Sabretooth link offline since 23:30; last hour 1 drop and 0 returns, since 23:00, building 1 h; last 24 hours 1 drop and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    }
+   ],
+   "state": {
+    "data": {
+     "ok": true,
+     "state": "offline",
+     "reason": null,
+     "lastKnown": "offline",
+     "since": "2026-10-26T23:30:00+00:00",
+     "observedSince": "2026-10-26T23:30:00+00:00",
+     "asOf": "2026-10-26T23:41:00+00:00",
+     "start": "2026-10-26T23:00:00+00:00",
+     "memoryOnly": true,
+     "w1": {
+      "windowS": 3600,
+      "coveredS": 2460,
+      "complete": false,
+      "o2f": 1,
+      "f2o": 0
+     },
+     "w24": {
+      "windowS": 86400,
+      "coveredS": 2460,
+      "complete": false,
+      "o2f": 1,
+      "f2o": 0,
+      "sessions": {
+       "complete": 0,
+       "medianS": null,
+       "maxS": null
+      }
+     },
+     "baselines": 1,
+     "gap": 0,
+     "linkDown": false,
+     "downForS": null,
+     "discTotal": 0,
+     "disc24": 0,
+     "truncated": false,
+     "kept": 3,
+     "cap": 8192
+    },
+    "error": null,
+    "code": 200,
+    "fails": 0,
+    "seen": true
+   }
+  },
+  "recoveryAfterDrop": {
+   "inputs": [
+    {
+     "ok": true,
+     "body": {
+      "schema_version": 1,
+      "as_of": "2026-10-26T23:41:00+00:00",
+      "state": "online",
+      "stale_reason": null,
+      "last_known_state": "online",
+      "since": "2026-10-26T23:12:00+00:00",
+      "observed_since": "2026-10-26T23:12:00+00:00",
+      "windows": {
+       "1h": {
+        "window_s": 3600,
+        "covered_s": 3600,
+        "complete": true,
+        "online_to_offline": 1,
+        "offline_to_online": 1
+       },
+       "24h": {
+        "window_s": 86400,
+        "covered_s": 86400,
+        "complete": true,
+        "online_to_offline": 4,
+        "offline_to_online": 4,
+        "sessions": {
+         "complete": 3,
+         "median_s": 840,
+         "max_s": 45840
+        }
+       }
+      },
+      "counter": {
+       "start": "2026-10-25T22:00:00+00:00",
+       "memory_only": true
+      },
+      "totals": {
+       "baseline_messages": 1,
+       "changed_across_api_gap": 0
+      },
+      "api_mqtt": {
+       "link": "up",
+       "down_for_s": null,
+       "disconnects_total": 0,
+       "disconnects_24h": 0
+      },
+      "ring": {
+       "truncated_24h": false,
+       "kept": 8,
+       "cap": 8192
+      }
+     }
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "link health unreachable"
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "link health unreachable"
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "link health unreachable"
+    },
+    {
+     "ok": false,
+     "code": 0,
+     "error": "link health unreachable"
+    },
+    {
+     "ok": true,
+     "body": {
+      "schema_version": 1,
+      "as_of": "2026-10-26T23:41:00+00:00",
+      "state": "online",
+      "stale_reason": null,
+      "last_known_state": "online",
+      "since": "2026-10-26T23:26:00+00:00",
+      "observed_since": "2026-10-26T23:26:00+00:00",
+      "windows": {
+       "1h": {
+        "window_s": 3600,
+        "covered_s": 2460,
+        "complete": false,
+        "online_to_offline": 3,
+        "offline_to_online": 3
+       },
+       "24h": {
+        "window_s": 86400,
+        "covered_s": 2460,
+        "complete": false,
+        "online_to_offline": 3,
+        "offline_to_online": 3,
+        "sessions": {
+         "complete": 2,
+         "median_s": 600,
+         "max_s": 720
+        }
+       }
+      },
+      "counter": {
+       "start": "2026-10-26T23:00:00+00:00",
+       "memory_only": true
+      },
+      "totals": {
+       "baseline_messages": 1,
+       "changed_across_api_gap": 0
+      },
+      "api_mqtt": {
+       "link": "up",
+       "down_for_s": null,
+       "disconnects_total": 0,
+       "disconnects_24h": 0
+      },
+      "ring": {
+       "truncated_24h": false,
+       "kept": 8,
+       "cap": 8192
+      }
+     }
+    }
+   ],
+   "cards": [
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": false,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": null,
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": true,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": "link health unreachable · last update 23:41",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": true,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": "link health unreachable · last update 23:41",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": true,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:12",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 1 · off→on 1",
+       "note": null
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 4 · off→on 4",
+       "note": null
+      }
+     ],
+     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 25 Oct 22:00",
+     "error": "link health unreachable · last update 23:41",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": true,
+     "greyed": false,
+     "stateKey": "none",
+     "word": "",
+     "tone": "grey",
+     "sub": "",
+     "rows": [],
+     "sessions": "",
+     "api": "",
+     "apiDown": false,
+     "gap": null,
+     "footer": "",
+     "error": "link health unreachable",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted.",
+     "aria": "Sabretooth link: link health unreachable"
+    },
+    {
+     "title": "Sabretooth link",
+     "empty": false,
+     "greyed": false,
+     "stateKey": "online",
+     "word": "ONLINE",
+     "tone": "online",
+     "sub": "since 23:26",
+     "rows": [
+      {
+       "label": "1 h",
+       "text": "on→off 3 · off→on 3",
+       "note": "since 23:00, building 1 h"
+      },
+      {
+       "label": "24 h",
+       "text": "on→off 3 · off→on 3",
+       "note": "since 23:00, building 24 h"
+      }
+     ],
+     "sessions": "2 complete · median 10 min · max 12 min",
+     "api": "up · 0 disconnects in 24 h · 0 since API start",
+     "apiDown": false,
+     "gap": null,
+     "footer": "memory only · since 23:00",
+     "error": null,
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:26; last hour 3 drops and 3 returns, since 23:00, building 1 h; last 24 hours 3 drops and 3 returns, since 23:00, building 24 h; sessions 2 complete · median 10 min · max 12 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    }
+   ],
+   "state": {
+    "data": {
+     "ok": true,
+     "state": "online",
+     "reason": null,
+     "lastKnown": "online",
+     "since": "2026-10-26T23:26:00+00:00",
+     "observedSince": "2026-10-26T23:26:00+00:00",
+     "asOf": "2026-10-26T23:41:00+00:00",
+     "start": "2026-10-26T23:00:00+00:00",
+     "memoryOnly": true,
+     "w1": {
+      "windowS": 3600,
+      "coveredS": 2460,
+      "complete": false,
+      "o2f": 3,
+      "f2o": 3
+     },
+     "w24": {
+      "windowS": 86400,
+      "coveredS": 2460,
+      "complete": false,
+      "o2f": 3,
+      "f2o": 3,
+      "sessions": {
+       "complete": 2,
+       "medianS": 600,
+       "maxS": 720
+      }
+     },
+     "baselines": 1,
+     "gap": 0,
+     "linkDown": false,
+     "downForS": null,
+     "discTotal": 0,
+     "disc24": 0,
+     "truncated": false,
+     "kept": 8,
+     "cap": 8192
+    },
+    "error": null,
+    "code": 200,
+    "fails": 0,
+    "seen": true
+   }
+  },
+  "nullInput": {
+   "inputs": [
+    null
+   ],
+   "cards": [
+    {
+     "title": "Sabretooth link",
+     "empty": true,
+     "greyed": false,
+     "stateKey": "none",
+     "word": "",
+     "tone": "grey",
+     "sub": "",
+     "rows": [],
+     "sessions": "",
+     "api": "",
+     "apiDown": false,
+     "gap": null,
+     "footer": "",
+     "error": "link health unreachable",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted.",
+     "aria": "Sabretooth link: link health unreachable"
+    }
+   ],
+   "state": {
+    "data": null,
+    "error": "link health unreachable",
+    "code": 0,
+    "fails": 1,
+    "seen": true
+   }
+  },
+  "hostileError": {
+   "inputs": [
+    {
+     "ok": false,
+     "code": 0,
+     "error": "<img src=x onerror=alert(1)>"
+    }
+   ],
+   "cards": [
+    {
+     "title": "Sabretooth link",
+     "empty": true,
+     "greyed": false,
+     "stateKey": "none",
+     "word": "",
+     "tone": "grey",
+     "sub": "",
+     "rows": [],
+     "sessions": "",
+     "api": "",
+     "apiDown": false,
+     "gap": null,
+     "footer": "",
+     "error": "link health unreachable",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted.",
+     "aria": "Sabretooth link: link health unreachable"
+    }
+   ],
+   "state": {
+    "data": null,
+    "error": "link health unreachable",
+    "code": 0,
+    "fails": 1,
+    "seen": true
+   }
+  },
+  "schema2": {
+   "inputs": [
+    {
+     "ok": true,
+     "body": {
+      "schema_version": 2,
+      "as_of": "2026-10-26T23:41:00+00:00",
+      "state": "online",
+      "stale_reason": null,
+      "last_known_state": "online",
+      "since": "2026-10-26T23:12:00+00:00",
+      "observed_since": "2026-10-26T23:12:00+00:00",
+      "windows": {
+       "1h": {
+        "window_s": 3600,
+        "covered_s": 3600,
+        "complete": true,
+        "online_to_offline": 1,
+        "offline_to_online": 1
+       },
+       "24h": {
+        "window_s": 86400,
+        "covered_s": 86400,
+        "complete": true,
+        "online_to_offline": 4,
+        "offline_to_online": 4,
+        "sessions": {
+         "complete": 3,
+         "median_s": 840,
+         "max_s": 45840
+        }
+       }
+      },
+      "counter": {
+       "start": "2026-10-25T22:00:00+00:00",
+       "memory_only": true
+      },
+      "totals": {
+       "baseline_messages": 1,
+       "changed_across_api_gap": 0
+      },
+      "api_mqtt": {
+       "link": "up",
+       "down_for_s": null,
+       "disconnects_total": 0,
+       "disconnects_24h": 0
+      },
+      "ring": {
+       "truncated_24h": false,
+       "kept": 8,
+       "cap": 8192
+      }
+     }
+    }
+   ],
+   "cards": [
+    {
+     "title": "Sabretooth link",
+     "empty": true,
+     "greyed": false,
+     "stateKey": "none",
+     "word": "",
+     "tone": "grey",
+     "sub": "",
+     "rows": [],
+     "sessions": "",
+     "api": "",
+     "apiDown": false,
+     "gap": null,
+     "footer": "",
+     "error": "link health: unsupported schema",
+     "loading": false,
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Baselines (retained or first message after an API reconnect) are never counted.",
+     "aria": "Sabretooth link: link health: unsupported schema"
+    }
+   ],
+   "state": {
+    "data": null,
+    "error": "link health: unsupported schema",
+    "code": 200,
+    "fails": 1,
+    "seen": true
+   }
+  }
+ },
+ "parseIso": {
+  "2026-10-26T24:00:00+00:00": null,
+  "2026-10-26T23:60:00+00:00": null,
+  "2026-13-26T23:00:00+00:00": null,
+  "2026-10-26T23:41:00Z": {
+   "date": "2026-10-26",
+   "day": "26 Oct",
+   "hm": "23:41",
+   "off": "+00:00"
+  },
+  "2026-10-26T23:41:00": {
+   "date": "2026-10-26",
+   "day": "26 Oct",
+   "hm": "23:41",
+   "off": null
+  },
+  "2026-10-26T23:41:07.123+01:00": {
+   "date": "2026-10-26",
+   "day": "26 Oct",
+   "hm": "23:41",
+   "off": "+01:00"
+  },
+  "2026-10-26T99:99Z": null,
+  "x": null,
+  "": null
+ },
+ "fmtDur": {
+  "0": "0 s",
+  "8": "8 s",
+  "59": "59 s",
+  "60": "1 min",
+  "61": "1 min",
+  "3599": "60 min",
+  "3600": "1 h",
+  "86399": "24 h",
+  "86400": "24 h",
+  "90061": "25 h 01 min",
+  "null": "—",
+  "-1": "—"
+ },
+ "safeError": {
+  "e401": "unauthorized (check MAGNETO_API_TOKEN)",
+  "eBad": "link health unavailable (bad payload)",
+  "eHttp": "link health unavailable (HTTP 503)",
+  "eHttpOdd": "link health unreachable",
+  "eDetail": "link health unreachable",
+  "nul": "link health unreachable"
+ }
+}
