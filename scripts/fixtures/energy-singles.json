@@ -670,30 +670,30 @@
     "E14": {
       "singles": {
         "hours": {
-          "err": "mystique energy hours HTTP 500"
+          "err": "mystique energy hours unavailable (HTTP 500)"
         },
         "today": {
-          "err": "mystique energy today HTTP 500"
+          "err": "mystique energy today unavailable (HTTP 500)"
         }
       }
     },
     "E15": {
       "singles": {
         "hours": {
-          "err": "mystique energy hours HTTP 404"
+          "err": "mystique energy hours unavailable (HTTP 404)"
         },
         "today": {
-          "err": "mystique energy today HTTP 404"
+          "err": "mystique energy today unavailable (HTTP 404)"
         }
       }
     },
     "E17": {
       "singles": {
         "hours": {
-          "err": "mystique energy hours JSON: error decoding response body"
+          "err": "mystique energy hours unavailable (bad payload)"
         },
         "today": {
-          "err": "mystique energy today JSON: error decoding response body"
+          "err": "mystique energy today unavailable (bad payload)"
         }
       }
     },

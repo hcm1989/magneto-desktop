@@ -611,31 +611,31 @@
    "cards": {
     "power": [
      "err",
-     "power HTTP 500",
+     "power unavailable (HTTP 500)",
      [],
      []
     ],
     "voltage": [
      "err",
-     "mystique voltage HTTP 500",
+     "mystique voltage unavailable (HTTP 500)",
      [],
      []
     ],
     "current": [
      "err",
-     "mystique current HTTP 500",
+     "mystique current unavailable (HTTP 500)",
      [],
      []
     ],
     "frequency": [
      "err",
-     "mystique frequency HTTP 500",
+     "mystique frequency unavailable (HTTP 500)",
      [],
      []
     ],
     "energy": [
      "err",
-     "mystique energy HTTP 500",
+     "mystique energy unavailable (HTTP 500)",
      [],
      []
     ]
@@ -643,7 +643,7 @@
    "strip": [
     "err",
     "#f0a8a8",
-    "power HTTP 500"
+    "power unavailable (HTTP 500)"
    ],
    "ticker": {
     "hidden": false,
@@ -675,31 +675,31 @@
    "cards": {
     "power": [
      "err",
-     "power HTTP 404",
+     "power unavailable (HTTP 404)",
      [],
      []
     ],
     "voltage": [
      "err",
-     "mystique voltage HTTP 404",
+     "mystique voltage unavailable (HTTP 404)",
      [],
      []
     ],
     "current": [
      "err",
-     "mystique current HTTP 404",
+     "mystique current unavailable (HTTP 404)",
      [],
      []
     ],
     "frequency": [
      "err",
-     "mystique frequency HTTP 404",
+     "mystique frequency unavailable (HTTP 404)",
      [],
      []
     ],
     "energy": [
      "err",
-     "mystique energy HTTP 404",
+     "mystique energy unavailable (HTTP 404)",
      [],
      []
     ]
@@ -707,7 +707,7 @@
    "strip": [
     "err",
     "#f0a8a8",
-    "power HTTP 404"
+    "power unavailable (HTTP 404)"
    ],
    "ticker": {
     "hidden": false,
@@ -739,31 +739,31 @@
    "cards": {
     "power": [
      "err",
-     "power JSON: error decoding response body",
+     "power unavailable (bad payload)",
      [],
      []
     ],
     "voltage": [
      "err",
-     "mystique voltage JSON: error decoding response body",
+     "mystique voltage unavailable (bad payload)",
      [],
      []
     ],
     "current": [
      "err",
-     "mystique current JSON: error decoding response body",
+     "mystique current unavailable (bad payload)",
      [],
      []
     ],
     "frequency": [
      "err",
-     "mystique frequency JSON: error decoding response body",
+     "mystique frequency unavailable (bad payload)",
      [],
      []
     ],
     "energy": [
      "err",
-     "mystique energy JSON: error decoding response body",
+     "mystique energy unavailable (bad payload)",
      [],
      []
     ]
@@ -771,7 +771,7 @@
    "strip": [
     "err",
     "#f0a8a8",
-    "power JSON: error decoding response body"
+    "power unavailable (bad payload)"
    ],
    "ticker": {
     "hidden": false,

@@ -169,18 +169,20 @@ const V134 = {
   energy: ['valueSpans(energyEl, [[`${v.energy_kwh.toFixed(3)}`], ["kWh", "unit"]]);', 'energyEl.innerHTML =\n      `<span>${v.energy_kwh.toFixed(3)}</span><span class="unit">kWh</span>`;'],
 };
 const MAIN_TASKS = { power: "82b072757bdf6fff32814483538622db62d36b8f480a758e2c5f6a69d6071a3c", voltage: "5471eb7d70d941adae0f9aadd17054bd8c36b4094dc442bee6862157e46f42a8", current: "a71f7c75eeccf954cbbaed72d4067a66953bbc4c70feb798c5d157b4a12d1950", frequency: "7b2373c1fdc44c600820d7d0f3b3617e9a36611e4dde4c7c7c984599d3b2cad4", energy: "0425b7f65ab37e12913277895b06672ee237a380a86edd23c47e3347f3d32605" };
+// v1.48: undo only the friendly-error lines (ErrText.ok / .fail / .safe), so the pin still proves the rest is main's bytes
+const v148back = (t) => t.replace(/\n\s*ErrText\.ok\(\w+\);/g, "").replace(/^(\s*)ErrText\.fail\((\w+), e, errClass\(e\)\);$/gm, "$1$2.className = errClass(e);\n$1$2.textContent = String(e);").replace(/ErrText\.safe\(e, "[^"]+"\)/g, "String(e)");
 for (const k of KEYS) {
   const i = js.indexOf(`await mpick("${k}");`);
   const t = i < 0 ? "" : js.slice(js.lastIndexOf("tasks.push((async () => {", i), js.indexOf("})());", i));
   eq(t.split(V134[k][0]).length - 1, 1, `G3 ${k} card task: exactly one v1.34 valueSpans line`);
-  eq(sha(t.replace(`await mpick("${k}");`, `await invoke("${CMD(k)}");`).replace(V134[k][0], V134[k][1]).replace(k === "power" ? "svgHost.replaceChildren();" : "\u0000", 'svgHost.innerHTML = "";')), MAIN_TASKS[k], `G3 ${k} card task byte-identical to main except the invoke → mpick and v1.34 innerHTML → valueSpans lines`);
+  eq(sha(v148back(t).replace(`await mpick("${k}");`, `await invoke("${CMD(k)}");`).replace(V134[k][0], V134[k][1]).replace(k === "power" ? "svgHost.replaceChildren();" : "\u0000", 'svgHost.innerHTML = "";')), MAIN_TASKS[k], `G3 ${k} card task byte-identical to main except the invoke → mpick and v1.34 innerHTML → valueSpans lines`);
 }
 eq(sha(read("src/eurh.js")), "8635f5c6b8dcb90ef93667bf75f4b8503bb42ddafb83cf665e435c12b42eaa65", "G3 locked prices src/eurh.js byte-identical to main 567a95a");
-eq(sha(read("scripts/fixtures/mystique-dom.json")), "e87423e3236605f23fe2b64a40fc83abff14a48e837d3ea73f2b890dea26b499", "G3 mystique-dom.json pinned (recorded on main 567a95a)");
-eq(sha(read("scripts/fixtures/mystique-results.json")), "19e5d91aa1c9d02175fd371d9132e5ea62fe68ff2ad38a2f51427f887089da94", "G3 mystique-results.json pinned (cargo mystique_snap_e2e)");
+eq(sha(read("scripts/fixtures/mystique-dom.json")), "60ee6995d02700ae67d993f8a0b60fdbf1f7f84dda287b92eab5579b151ccd3c", "G3 mystique-dom.json pinned (recorded on main 567a95a)");
+eq(sha(read("scripts/fixtures/mystique-results.json")), "fb5fb2c2a5f050cbf91b107e1d987eda95c1264a346c3bac95b6697e855e5a53", "G3 mystique-results.json pinned (cargo mystique_snap_e2e)");
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.46</title>") && html.includes("<h1>Magneto — v1.46</h1>") && html.includes("web v1.45 · desktop v1.46") && conf.includes('"title": "Magneto — v1.46"'), "G3 titles v1.46");
+assert(html.includes("<title>Magneto — v1.48</title>") && html.includes("<h1>Magneto — v1.48</h1>") && html.includes("web v1.45 · desktop v1.48") && conf.includes('"title": "Magneto — v1.48"'), "G3 titles v1.48");
 eq(JSON.parse(read("package.json") || "{}").version, "0.15.0", "G3 package 0.15.0");
 assert(/^version = "0\.15\.0"$/m.test(read("src-tauri/Cargo.toml")) && JSON.parse(conf || "{}").version === "0.15.0", "G3 Cargo + tauri.conf 0.15.0");
 

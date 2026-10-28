@@ -1113,110 +1113,110 @@
    "cards": {
     "status": [
      "err",
-     "status HTTP 500"
+     "status unavailable (HTTP 500)"
     ],
     "door": [
      "err",
-     "door HTTP 500"
+     "door unavailable (HTTP 500)"
     ],
     "manual": [
      "err",
-     "manual HTTP 500"
+     "manual unavailable (HTTP 500)"
     ],
     "auto": [
      "err",
-     "auto HTTP 500"
+     "auto unavailable (HTTP 500)"
     ],
     "cmd-230v": [
      "err",
-     "cmd-230v HTTP 500"
+     "cmd-230v unavailable (HTTP 500)"
     ],
     "d1": [
      "err",
-     "d1 HTTP 500"
+     "d1 unavailable (HTTP 500)"
     ],
     "d2": [
      "err",
-     "d2 HTTP 500"
+     "d2 unavailable (HTTP 500)"
     ],
     "d3": [
      "err",
-     "d3 HTTP 500"
+     "d3 unavailable (HTTP 500)"
     ],
     "d4": [
      "err",
-     "d4 HTTP 500"
+     "d4 unavailable (HTTP 500)"
     ],
     "d5": [
      "err",
-     "d5 HTTP 500"
+     "d5 unavailable (HTTP 500)"
     ],
     "d6": [
      "err",
-     "d6 HTTP 500"
+     "d6 unavailable (HTTP 500)"
     ],
     "d7": [
      "err",
-     "d7 HTTP 500"
+     "d7 unavailable (HTTP 500)"
     ],
     "d8": [
      "err",
-     "d8 HTTP 500"
+     "d8 unavailable (HTTP 500)"
     ],
     "d9": [
      "err",
-     "d9 HTTP 500"
+     "d9 unavailable (HTTP 500)"
     ],
     "kb": [
      "err",
-     "kb HTTP 500"
+     "kb unavailable (HTTP 500)"
     ],
     "k1": [
      "err",
-     "k1 HTTP 500"
+     "k1 unavailable (HTTP 500)"
     ],
     "k2": [
      "err",
-     "k2 HTTP 500"
+     "k2 unavailable (HTTP 500)"
     ],
     "k3": [
      "err",
-     "k3 HTTP 500"
+     "k3 unavailable (HTTP 500)"
     ],
     "k4": [
      "err",
-     "k4 HTTP 500"
+     "k4 unavailable (HTTP 500)"
     ],
     "k5": [
      "err",
-     "k5 HTTP 500"
+     "k5 unavailable (HTTP 500)"
     ],
     "k6": [
      "err",
-     "k6 HTTP 500"
+     "k6 unavailable (HTTP 500)"
     ],
     "k7": [
      "err",
-     "k7 HTTP 500"
+     "k7 unavailable (HTTP 500)"
     ],
     "k8": [
      "err",
-     "k8 HTTP 500"
+     "k8 unavailable (HTTP 500)"
     ],
     "k9": [
      "err",
-     "k9 HTTP 500"
+     "k9 unavailable (HTTP 500)"
     ],
     "id1": [
      "err",
-     "id1 HTTP 500"
+     "id1 unavailable (HTTP 500)"
     ]
    },
    "strip": {
     "ms-sabre": [
      "err",
      "#f0a8a8",
-     "status HTTP 500"
+     "status unavailable (HTTP 500)"
     ],
     "ms-sent": [
      "0 ok",
@@ -1254,110 +1254,110 @@
    "cards": {
     "status": [
      "err",
-     "status HTTP 404"
+     "status unavailable (HTTP 404)"
     ],
     "door": [
      "err",
-     "door HTTP 404"
+     "door unavailable (HTTP 404)"
     ],
     "manual": [
      "err",
-     "manual HTTP 404"
+     "manual unavailable (HTTP 404)"
     ],
     "auto": [
      "err",
-     "auto HTTP 404"
+     "auto unavailable (HTTP 404)"
     ],
     "cmd-230v": [
      "err",
-     "cmd-230v HTTP 404"
+     "cmd-230v unavailable (HTTP 404)"
     ],
     "d1": [
      "err",
-     "d1 HTTP 404"
+     "d1 unavailable (HTTP 404)"
     ],
     "d2": [
      "err",
-     "d2 HTTP 404"
+     "d2 unavailable (HTTP 404)"
     ],
     "d3": [
      "err",
-     "d3 HTTP 404"
+     "d3 unavailable (HTTP 404)"
     ],
     "d4": [
      "err",
-     "d4 HTTP 404"
+     "d4 unavailable (HTTP 404)"
     ],
     "d5": [
      "err",
-     "d5 HTTP 404"
+     "d5 unavailable (HTTP 404)"
     ],
     "d6": [
      "err",
-     "d6 HTTP 404"
+     "d6 unavailable (HTTP 404)"
     ],
     "d7": [
      "err",
-     "d7 HTTP 404"
+     "d7 unavailable (HTTP 404)"
     ],
     "d8": [
      "err",
-     "d8 HTTP 404"
+     "d8 unavailable (HTTP 404)"
     ],
     "d9": [
      "err",
-     "d9 HTTP 404"
+     "d9 unavailable (HTTP 404)"
     ],
     "kb": [
      "err",
-     "kb HTTP 404"
+     "kb unavailable (HTTP 404)"
     ],
     "k1": [
      "err",
-     "k1 HTTP 404"
+     "k1 unavailable (HTTP 404)"
     ],
     "k2": [
      "err",
-     "k2 HTTP 404"
+     "k2 unavailable (HTTP 404)"
     ],
     "k3": [
      "err",
-     "k3 HTTP 404"
+     "k3 unavailable (HTTP 404)"
     ],
     "k4": [
      "err",
-     "k4 HTTP 404"
+     "k4 unavailable (HTTP 404)"
     ],
     "k5": [
      "err",
-     "k5 HTTP 404"
+     "k5 unavailable (HTTP 404)"
     ],
     "k6": [
      "err",
-     "k6 HTTP 404"
+     "k6 unavailable (HTTP 404)"
     ],
     "k7": [
      "err",
-     "k7 HTTP 404"
+     "k7 unavailable (HTTP 404)"
     ],
     "k8": [
      "err",
-     "k8 HTTP 404"
+     "k8 unavailable (HTTP 404)"
     ],
     "k9": [
      "err",
-     "k9 HTTP 404"
+     "k9 unavailable (HTTP 404)"
     ],
     "id1": [
      "err",
-     "id1 HTTP 404"
+     "id1 unavailable (HTTP 404)"
     ]
    },
    "strip": {
     "ms-sabre": [
      "err",
      "#f0a8a8",
-     "status HTTP 404"
+     "status unavailable (HTTP 404)"
     ],
     "ms-sent": [
      "0 ok",
@@ -1395,110 +1395,110 @@
    "cards": {
     "status": [
      "err",
-     "status JSON: error decoding response body"
+     "status unavailable (bad payload)"
     ],
     "door": [
      "err",
-     "door JSON: error decoding response body"
+     "door unavailable (bad payload)"
     ],
     "manual": [
      "err",
-     "manual JSON: error decoding response body"
+     "manual unavailable (bad payload)"
     ],
     "auto": [
      "err",
-     "auto JSON: error decoding response body"
+     "auto unavailable (bad payload)"
     ],
     "cmd-230v": [
      "err",
-     "cmd-230v JSON: error decoding response body"
+     "cmd-230v unavailable (bad payload)"
     ],
     "d1": [
      "err",
-     "d1 JSON: error decoding response body"
+     "d1 unavailable (bad payload)"
     ],
     "d2": [
      "err",
-     "d2 JSON: error decoding response body"
+     "d2 unavailable (bad payload)"
     ],
     "d3": [
      "err",
-     "d3 JSON: error decoding response body"
+     "d3 unavailable (bad payload)"
     ],
     "d4": [
      "err",
-     "d4 JSON: error decoding response body"
+     "d4 unavailable (bad payload)"
     ],
     "d5": [
      "err",
-     "d5 JSON: error decoding response body"
+     "d5 unavailable (bad payload)"
     ],
     "d6": [
      "err",
-     "d6 JSON: error decoding response body"
+     "d6 unavailable (bad payload)"
     ],
     "d7": [
      "err",
-     "d7 JSON: error decoding response body"
+     "d7 unavailable (bad payload)"
     ],
     "d8": [
      "err",
-     "d8 JSON: error decoding response body"
+     "d8 unavailable (bad payload)"
     ],
     "d9": [
      "err",
-     "d9 JSON: error decoding response body"
+     "d9 unavailable (bad payload)"
     ],
     "kb": [
      "err",
-     "kb JSON: error decoding response body"
+     "kb unavailable (bad payload)"
     ],
     "k1": [
      "err",
-     "k1 JSON: error decoding response body"
+     "k1 unavailable (bad payload)"
     ],
     "k2": [
      "err",
-     "k2 JSON: error decoding response body"
+     "k2 unavailable (bad payload)"
     ],
     "k3": [
      "err",
-     "k3 JSON: error decoding response body"
+     "k3 unavailable (bad payload)"
     ],
     "k4": [
      "err",
-     "k4 JSON: error decoding response body"
+     "k4 unavailable (bad payload)"
     ],
     "k5": [
      "err",
-     "k5 JSON: error decoding response body"
+     "k5 unavailable (bad payload)"
     ],
     "k6": [
      "err",
-     "k6 JSON: error decoding response body"
+     "k6 unavailable (bad payload)"
     ],
     "k7": [
      "err",
-     "k7 JSON: error decoding response body"
+     "k7 unavailable (bad payload)"
     ],
     "k8": [
      "err",
-     "k8 JSON: error decoding response body"
+     "k8 unavailable (bad payload)"
     ],
     "k9": [
      "err",
-     "k9 JSON: error decoding response body"
+     "k9 unavailable (bad payload)"
     ],
     "id1": [
      "err",
-     "id1 JSON: error decoding response body"
+     "id1 unavailable (bad payload)"
     ]
    },
    "strip": {
     "ms-sabre": [
      "err",
      "#f0a8a8",
-     "status JSON: error decoding response body"
+     "status unavailable (bad payload)"
     ],
     "ms-sent": [
      "0 ok",
@@ -1536,110 +1536,110 @@
    "cards": {
     "status": [
      "err",
-     "status fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/status)"
+     "status unreachable"
     ],
     "door": [
      "err",
-     "door fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/door)"
+     "door unreachable"
     ],
     "manual": [
      "err",
-     "manual fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/manual)"
+     "manual unreachable"
     ],
     "auto": [
      "err",
-     "auto fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/auto)"
+     "auto unreachable"
     ],
     "cmd-230v": [
      "err",
-     "cmd-230v fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/cmd-230v)"
+     "cmd-230v unreachable"
     ],
     "d1": [
      "err",
-     "d1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d1)"
+     "d1 unreachable"
     ],
     "d2": [
      "err",
-     "d2 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d2)"
+     "d2 unreachable"
     ],
     "d3": [
      "err",
-     "d3 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d3)"
+     "d3 unreachable"
     ],
     "d4": [
      "err",
-     "d4 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d4)"
+     "d4 unreachable"
     ],
     "d5": [
      "err",
-     "d5 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d5)"
+     "d5 unreachable"
     ],
     "d6": [
      "err",
-     "d6 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d6)"
+     "d6 unreachable"
     ],
     "d7": [
      "err",
-     "d7 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d7)"
+     "d7 unreachable"
     ],
     "d8": [
      "err",
-     "d8 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d8)"
+     "d8 unreachable"
     ],
     "d9": [
      "err",
-     "d9 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/d9)"
+     "d9 unreachable"
     ],
     "kb": [
      "err",
-     "kb fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/kb)"
+     "kb unreachable"
     ],
     "k1": [
      "err",
-     "k1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k1)"
+     "k1 unreachable"
     ],
     "k2": [
      "err",
-     "k2 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k2)"
+     "k2 unreachable"
     ],
     "k3": [
      "err",
-     "k3 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k3)"
+     "k3 unreachable"
     ],
     "k4": [
      "err",
-     "k4 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k4)"
+     "k4 unreachable"
     ],
     "k5": [
      "err",
-     "k5 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k5)"
+     "k5 unreachable"
     ],
     "k6": [
      "err",
-     "k6 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k6)"
+     "k6 unreachable"
     ],
     "k7": [
      "err",
-     "k7 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k7)"
+     "k7 unreachable"
     ],
     "k8": [
      "err",
-     "k8 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k8)"
+     "k8 unreachable"
     ],
     "k9": [
      "err",
-     "k9 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/k9)"
+     "k9 unreachable"
     ],
     "id1": [
      "err",
-     "id1 fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/sentinel/id1)"
+     "id1 unreachable"
     ]
    },
    "strip": {
     "ms-sabre": [
      "err",
      "#f0a8a8",
-     "status fetch failed: error sending request for url (http://127.0.0.1:1/telemetry/sabretooth/status)"
+     "status unreachable"
     ],
     "ms-sent": [
      "0 ok",

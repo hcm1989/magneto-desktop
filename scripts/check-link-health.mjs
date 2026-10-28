@@ -286,9 +286,9 @@ ok(!!outside && !/qe\/|topic|last_live_message_at|repeat_|\/control\//.test(outs
 ok(!/last_live_message_at"|\.last_live_message_at|\brepeat_online\b(?!\s*\/)/.test(stripComments(lhSrc)), "S5 MODEL code never reads last_live_message_at / repeat_*");
 const st = (main.match(/function startLinkHealth\(\)[\s\S]*?\n}/) || [""])[0];
 ok(!!st && /invoke\("fetch_sabretooth_link_health"\)/.test(st) && !/setInterval|AUTO_REFRESH_MS|refresh/i.test(st) && (main.match(/startLinkHealth\(\)/g) || []).length === 2 && (main.match(/fetch_sabretooth_link_health/g) || []).length === 1, "S5b startLinkHealth: own controller, started once, one invoke site");
-ok(html.includes("<title>Magneto — v1.46</title>") && html.includes("<h1>Magneto — v1.46</h1>") && html.includes("web v1.45 · desktop v1.46)") && conf.includes('"title": "Magneto — v1.46"'), "S7 titles v1.46");
+ok(html.includes("<title>Magneto — v1.48</title>") && html.includes("<h1>Magneto — v1.48</h1>") && html.includes("web v1.45 · desktop v1.48)") && conf.includes('"title": "Magneto — v1.48"'), "S7 titles v1.48");
 ok(tryRun(() => JSON.parse(rd("package.json")).version) === "0.15.0" && tryRun(() => JSON.parse(conf).version) === "0.15.0" && /(^|\n)\[package\][\s\S]*?\nversion = "0\.15\.0"/.test(rd("src-tauri/Cargo.toml")), "S7 version 0.15.0 in package.json, tauri.conf.json, Cargo.toml");
-ok(ci.includes("node scripts/check-link-health.mjs") && /cargo test --locked link_health_tests 2>&1\)[\s\S]{0,120}grep -q '6 passed'/.test(ci) && ci.includes("test result: ok. 57 passed; 0 failed"), "S7 ci.yml runs the check, link_health_tests 6 passed, unfiltered 57");
+ok(ci.includes("node scripts/check-link-health.mjs") && /cargo test --locked link_health_tests 2>&1\)[\s\S]{0,120}grep -q '6 passed'/.test(ci) && ci.includes("test result: ok. 62 passed; 0 failed"), "S7 ci.yml runs the check, link_health_tests 6 passed, unfiltered 62 (v1.48)");
 const cnt = (s, x) => s.split(x).length - 1;
 ok(!!outside && [H2_TEXT, L_SESSIONS, L_API, LOADING].every((x) => cnt(outside, x) === 1), "S8 renderer literals exactly once outside the MODEL");
 ok(/<h2 id="sabretooth-link-title">Sabretooth link · read-only<\/h2>/.test(sec), "S8 index.html h2 text in #sabretooth-link-title");
