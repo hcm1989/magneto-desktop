@@ -384,108 +384,108 @@
     "M10": {
       "singles": {
         "current": {
-          "err": "mystique current HTTP 500"
+          "err": "mystique current unavailable (HTTP 500)"
         },
         "energy": {
-          "err": "mystique energy HTTP 500"
+          "err": "mystique energy unavailable (HTTP 500)"
         },
         "frequency": {
-          "err": "mystique frequency HTTP 500"
+          "err": "mystique frequency unavailable (HTTP 500)"
         },
         "power": {
-          "err": "power HTTP 500"
+          "err": "power unavailable (HTTP 500)"
         },
         "voltage": {
-          "err": "mystique voltage HTTP 500"
+          "err": "mystique voltage unavailable (HTTP 500)"
         }
       },
       "snapshot": {
         "current": {
-          "err": "mystique current HTTP 500"
+          "err": "mystique current unavailable (HTTP 500)"
         },
         "energy": {
-          "err": "mystique energy HTTP 500"
+          "err": "mystique energy unavailable (HTTP 500)"
         },
         "frequency": {
-          "err": "mystique frequency HTTP 500"
+          "err": "mystique frequency unavailable (HTTP 500)"
         },
         "power": {
-          "err": "power HTTP 500"
+          "err": "power unavailable (HTTP 500)"
         },
         "voltage": {
-          "err": "mystique voltage HTTP 500"
+          "err": "mystique voltage unavailable (HTTP 500)"
         }
       }
     },
     "M11": {
       "singles": {
         "current": {
-          "err": "mystique current HTTP 404"
+          "err": "mystique current unavailable (HTTP 404)"
         },
         "energy": {
-          "err": "mystique energy HTTP 404"
+          "err": "mystique energy unavailable (HTTP 404)"
         },
         "frequency": {
-          "err": "mystique frequency HTTP 404"
+          "err": "mystique frequency unavailable (HTTP 404)"
         },
         "power": {
-          "err": "power HTTP 404"
+          "err": "power unavailable (HTTP 404)"
         },
         "voltage": {
-          "err": "mystique voltage HTTP 404"
+          "err": "mystique voltage unavailable (HTTP 404)"
         }
       },
       "snapshot": {
         "current": {
-          "err": "mystique current HTTP 404"
+          "err": "mystique current unavailable (HTTP 404)"
         },
         "energy": {
-          "err": "mystique energy HTTP 404"
+          "err": "mystique energy unavailable (HTTP 404)"
         },
         "frequency": {
-          "err": "mystique frequency HTTP 404"
+          "err": "mystique frequency unavailable (HTTP 404)"
         },
         "power": {
-          "err": "power HTTP 404"
+          "err": "power unavailable (HTTP 404)"
         },
         "voltage": {
-          "err": "mystique voltage HTTP 404"
+          "err": "mystique voltage unavailable (HTTP 404)"
         }
       }
     },
     "M13": {
       "singles": {
         "current": {
-          "err": "mystique current JSON: error decoding response body"
+          "err": "mystique current unavailable (bad payload)"
         },
         "energy": {
-          "err": "mystique energy JSON: error decoding response body"
+          "err": "mystique energy unavailable (bad payload)"
         },
         "frequency": {
-          "err": "mystique frequency JSON: error decoding response body"
+          "err": "mystique frequency unavailable (bad payload)"
         },
         "power": {
-          "err": "power JSON: error decoding response body"
+          "err": "power unavailable (bad payload)"
         },
         "voltage": {
-          "err": "mystique voltage JSON: error decoding response body"
+          "err": "mystique voltage unavailable (bad payload)"
         }
       },
       "snapshot": {
         "current": {
-          "err": "mystique current JSON: error decoding response body"
+          "err": "mystique current unavailable (bad payload)"
         },
         "energy": {
-          "err": "mystique energy JSON: error decoding response body"
+          "err": "mystique energy unavailable (bad payload)"
         },
         "frequency": {
-          "err": "mystique frequency JSON: error decoding response body"
+          "err": "mystique frequency unavailable (bad payload)"
         },
         "power": {
-          "err": "power JSON: error decoding response body"
+          "err": "power unavailable (bad payload)"
         },
         "voltage": {
-          "err": "mystique voltage JSON: error decoding response body"
+          "err": "mystique voltage unavailable (bad payload)"
         }
       }
     },

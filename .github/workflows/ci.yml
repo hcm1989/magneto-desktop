@@ -68,6 +68,7 @@ jobs:
       - run: node scripts/check-link-health.mjs
       - run: node scripts/check-csp.mjs
       - run: node scripts/check-no-raw-html.mjs
+      - run: node scripts/check-friendly-errors.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -168,9 +169,15 @@ jobs:
           out=$(cargo test --locked link_health_tests 2>&1)
           echo "$out"
           echo "$out" | grep -q '6 passed' || { echo "FAIL: expected 6 passed in link_health_tests"; exit 1; }
+      - name: cargo test --locked (friendly error text, v1.48)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked friendly_err_tests 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '5 passed' || { echo "FAIL: expected 5 passed in friendly_err_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 57 passed; 0 failed' || { echo "FAIL: expected 57 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 62 passed; 0 failed' || { echo "FAIL: expected 62 passed; 0 failed in the unfiltered run"; exit 1; }

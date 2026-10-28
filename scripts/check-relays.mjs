@@ -143,7 +143,7 @@ ok((lib.match(/async fn fetch_sabretooth_relays\(\)/g) || []).length === 1 && /g
 ok(lib.includes('const RELAYS_PATH: &str = "/telemetry/sabretooth/relays";'), "S8 constant path");
 const fn = (lib.match(/async fn fetch_sabretooth_relays\(\)[\s\S]*?\n}/) || [""])[0];
 ok(!!fn && /\.get\(format!\("\{\}\{RELAYS_PATH\}"/.test(fn) && !/\.(post|put|delete|patch|request)\(/.test(fn), "S9 GET only on RELAYS_PATH");
-ok(html.includes("<title>Magneto — v1.46</title>") && html.includes("<h1>Magneto — v1.46</h1>") && conf.includes('"title": "Magneto — v1.46"'), "S10 titles v1.46");
+ok(html.includes("<title>Magneto — v1.48</title>") && html.includes("<h1>Magneto — v1.48</h1>") && conf.includes('"title": "Magneto — v1.48"'), "S10 titles v1.48");
 // ---- v1.32 B: box golden (generated from web lib/relays.mjs @ 29e4bc6) replayed on src/relays.js ----
 const bRaw = (() => { try { return fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/relays-box-golden.json")); } catch { return Buffer.from("{}"); } })();
 ok(crypto.createHash("sha256").update(bRaw).digest("hex") === BOX_GOLDEN_SHA, "B0 box golden sha pinned");

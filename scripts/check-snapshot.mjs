@@ -103,7 +103,7 @@ for (const id of IDS) {
 }
 assert(G.S01 && G.S01.strip["ms-sent"][0] === "24 ok", "G1 golden sanity: S01 Sentinel 24 ok");
 assert(G.S04 && G.S04.cards.door[1] === "door HTTP 504" && G.S05.cards.kb[1] === "no sentinel kb yet (FastAPI 503)", "G1 golden sanity: S04 504 / S05 kb 503");
-assert(doms.S12 && /status fetch failed: .*\/telemetry\/sabretooth\/sentinel\/snapshot\)/.test(doms.S12.cards.status[1]), "G1 S12 pinned: network error names the snapshot URL");
+assert(doms.S12 && doms.S12.cards.status[1] === "status unreachable", "G1 S12 pinned (v1.48): network error is \"status unreachable\" (no URL)");
 
 // G2 request count
 if (h1) {
@@ -131,8 +131,8 @@ const STRUCTS = ["DoorOk", "ManualOk", "AutoOk", "Cmd230vOk", ...["D1", "D2", "D
 eq(STRUCTS.filter((t) => new RegExp(`\\b${t}\\b`).test(rs)).length, 0, "G3 v1.12 the 24 per-leaf *Ok structs are gone");
 assert(/pub struct StatusOk \{/.test(rs) && /async fn fetch_apocalypse_status\(\) -> Result<StatusOk, String>/.test(rs), "G3 v1.12 StatusOk kept (fetch_apocalypse_status)");
 const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
-eq(sha(read("scripts/fixtures/snapshot-results.json")), "6aa462e7497bb6d84f865bb015448546c2cd3465c44e0897f5df8ae176ccc44c", "G3 v1.12 frozen snapshot-results.json byte-identical to 93d8d3e");
-eq(sha(read("scripts/fixtures/snapshot-dom.json")), "084e5926f726211da8e53e37e2fdfdda98012637f5e4d9433a45ef0b823823be", "G3 v1.12 frozen snapshot-dom.json byte-identical to 93d8d3e");
+eq(sha(read("scripts/fixtures/snapshot-results.json")), "45a4fa4a2f0cf5fa563ba87b8d7ecd91f4931076d6cb52b9b71babafe77fa502", "G3 v1.48 snapshot-results.json = 93d8d3e with the error strings mapped (paper v1.48 F4)");
+eq(sha(read("scripts/fixtures/snapshot-dom.json")), "73761d920bb501a5cc19f8edc5303d2801570bf7c0d6668b36ee92944bce496e", "G3 v1.48 snapshot-dom.json = 93d8d3e with the error strings mapped (paper v1.48 F4)");
 { const a = rs.indexOf("/// v0.87: GET /telemetry/mystique/ingest"); eq(a > 0 ? sha(rs.slice(a, rs.indexOf("\n}\n", a) + 3)) : "", "9a5f2f1c50b0b7e2d2c9a3bdea081ff775fa5ec8233ffb05ed0251906968923e", "G3 v1.12 offline banner fetch_offline_status byte-identical to main"); }
 assert(reg.includes("fetch_sentinel_snapshot"), "G3 fetch_sentinel_snapshot registered");
 for (const k of KEYS) {
@@ -142,7 +142,7 @@ for (const k of KEYS) {
 }
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.46</title>") && html.includes("<h1>Magneto — v1.46</h1>") && conf.includes('"title": "Magneto — v1.46"'), "G3 titles v1.46");
+assert(html.includes("<title>Magneto — v1.48</title>") && html.includes("<h1>Magneto — v1.48</h1>") && conf.includes('"title": "Magneto — v1.48"'), "G3 titles v1.48");
 eq(JSON.parse(read("package.json") || "{}").version, "0.15.0", "G3 package 0.15.0");
 const inp = rs.slice(rs.indexOf("const INPUTS_BATCH_PATH"), rs.indexOf("#[tauri::command]", rs.indexOf("async fn fetch_sentinel_inputs")));
 eq(crypto.createHash("sha256").update(inp).digest("hex"), "162cb6a6c9bc70f9af948f8801098c4b6a14cf0a9a18fc690ad6f0a888c2cefd", "G3 /inputs Rust code sha256 === main f0e7ef9");

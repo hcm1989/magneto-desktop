@@ -125,11 +125,11 @@ const def = js.slice(js.indexOf("const esnap = "), js.indexOf("const healthEl"))
 assert(def.length > 0 && !/innerHTML|insertAdjacentHTML|outerHTML|textContent|setTimeout|addEventListener/.test(def), "G3 new snapshot code writes no DOM and adds no timer / listener");
 eq(sha(read("src/eurh.js")), "8635f5c6b8dcb90ef93667bf75f4b8503bb42ddafb83cf665e435c12b42eaa65", "G3 locked prices src/eurh.js byte-identical");
 eq(sha(read("src/hours.js")), "2c9baa2be974fca049bb3d591fc4e69ae2dc76d867cebbd7606df2dce5ef17a9", "G3 src/hours.js (strip + screen-reader labels) byte-identical to main be2ad7b");
-eq(sha(read("scripts/fixtures/energy-singles.json")), "b4f49ff7f6fa5fa87ef807e4998b3c559e7de863e8bc4cd344d9214fbc26741b", "G3 energy-singles.json pinned (recorded on main be2ad7b)");
-eq(sha(read("scripts/fixtures/energy-dom.json")), "6169395de3cbf303082ca618415dc839f8e28d84607f1fb4fd78de549015e84f", "G3 energy-dom.json pinned (recorded on main be2ad7b)");
+eq(sha(read("scripts/fixtures/energy-singles.json")), "7d3e357e9c1bc9db0c6a5f1e294d2a48ccb39d69560fd99c37ed32385ee64dd3", "G3 energy-singles.json pinned (recorded on main be2ad7b)");
+eq(sha(read("scripts/fixtures/energy-dom.json")), "c430c29e3367f9f2f65d0fe4696d4e70ba2f46f6bd88a02c1c1b97639d1176df", "G3 energy-dom.json pinned (recorded on main be2ad7b)");
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.46</title>") && html.includes("<h1>Magneto — v1.46</h1>") && html.includes("web v1.45 · desktop v1.46") && conf.includes('"title": "Magneto — v1.46"'), "G3 titles v1.46");
+assert(html.includes("<title>Magneto — v1.48</title>") && html.includes("<h1>Magneto — v1.48</h1>") && html.includes("web v1.45 · desktop v1.48") && conf.includes('"title": "Magneto — v1.48"'), "G3 titles v1.48");
 eq(JSON.parse(read("package.json") || "{}").version, "0.15.0", "G3 package 0.15.0");
 assert(/^version = "0\.15\.0"$/m.test(read("src-tauri/Cargo.toml")) && JSON.parse(conf || "{}").version === "0.15.0", "G3 Cargo + tauri.conf 0.15.0");
 

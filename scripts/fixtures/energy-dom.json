@@ -2993,7 +2993,7 @@
    "today": {
     "tag": "P",
     "cls": "err",
-    "text": "mystique energy today HTTP 500",
+    "text": "mystique energy today unavailable (HTTP 500)",
     "attrs": {
      "class": "err"
     }
@@ -3025,7 +3025,7 @@
    "today": {
     "tag": "P",
     "cls": "err",
-    "text": "mystique energy today HTTP 404",
+    "text": "mystique energy today unavailable (HTTP 404)",
     "attrs": {
      "class": "err"
     }
@@ -3057,7 +3057,7 @@
    "today": {
     "tag": "P",
     "cls": "err",
-    "text": "mystique energy today JSON: error decoding response body",
+    "text": "mystique energy today unavailable (bad payload)",
     "attrs": {
      "class": "err"
     }

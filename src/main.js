@@ -119,6 +119,10 @@ function renderEventsPanel(result) {
   if (!result || result.error) {
     const err = result && result.error ? String(result.error) : "no events yet";
     const is503 = /no events yet/i.test(err);
+    if (!is503 && ErrText.keep(list, err, "err")) { // v1.48 keep-last-good (Q8): the list stays, the header says why
+      setGroupOpen("Events", true, err, "grey");
+      return;
+    }
     list.replaceChildren();
     if (empty) {
       empty.style.display = "";
@@ -128,6 +132,7 @@ function renderEventsPanel(result) {
     setGroupOpen("Events", true, is503 ? "no events yet" : err, "grey");
     return;
   }
+  ErrText.ok(list);
   const lines = pairEventLines(result.events || [], nowMs);
   const faultStates = { down: 1, stale: 1, offline: 1 };
   const recent = (result.events || []).filter(
@@ -697,6 +702,7 @@ async function load() {
   tasks.push((async () => {
   try {
     const health = await invoke("fetch_health");
+    ErrText.ok(healthEl);
     healthEl.className = "ok";
     healthEl.textContent = health.status;
     if (health.mqtt === "up") {
@@ -714,9 +720,8 @@ async function load() {
       setCockpitDim(false);
     }
   } catch (e) {
-    healthEl.className = errClass(e);
-    healthEl.textContent = String(e);
-    setMissionLight("ms-mqtt", C_RED, "err", String(e));
+    ErrText.fail(healthEl, e, errClass(e));
+    setMissionLight("ms-mqtt", C_RED, "err", ErrText.safe(e, "health"));
     setCockpitDim(false); // health err: do not dim
   }
   })());
@@ -726,6 +731,7 @@ async function load() {
   try {
     const power = await mpick("power");
     near.power_ok = true; // 200 only — a 504 (link / 12 s TTL) lands in catch: never warn on stale
+    ErrText.ok(powerEl);
     powerEl.className = "watts";
     valueSpans(powerEl, [[`${power.power_w}`], ["W", "unit"]]);
     // v0.74: €/h via createElement/textContent (never extend W innerHTML)
@@ -742,16 +748,15 @@ async function load() {
     }
     setMissionLight("ms-myst", C_GREEN, "fresh", "fresh");
   } catch (e) {
-    powerEl.className = errClass(e);
-    powerEl.textContent = String(e);
+    ErrText.fail(powerEl, e, errClass(e));
     powerMuted = true;
     const cls = errClass(e);
     if (cls === "stale") {
-      setMissionLight("ms-myst", C_AMBER, "stale", String(e));
+      setMissionLight("ms-myst", C_AMBER, "stale", ErrText.safe(e, "power"));
     } else if (cls === "waiting") {
       setMissionLight("ms-myst", C_GREY, "waiting", "waiting");
     } else {
-      setMissionLight("ms-myst", C_RED, "err", String(e));
+      setMissionLight("ms-myst", C_RED, "err", ErrText.safe(e, "power"));
     }
   }
   // v0.91: peak line follows the power card's muted state (re-render only, no fetch)
@@ -761,6 +766,7 @@ async function load() {
   const trendLbl = document.getElementById("power-trend-lbl");
   try {
     const hist = await invoke("fetch_mystique_power_history");
+    ErrText.ok(trendLbl);
     near.now_w = hist.now_w;
     near.samples = Array.isArray(hist.samples) ? hist.samples : [];
     renderPowerTrend(hist.samples, powerMuted, hist.now_w);
@@ -771,8 +777,7 @@ async function load() {
       svgHost.classList.remove("is-muted");
     }
     if (trendLbl) {
-      trendLbl.className = errClass(e);
-      trendLbl.textContent = String(e);
+      ErrText.fail(trendLbl, e, errClass(e));
     }
   }
   })());
@@ -780,6 +785,7 @@ async function load() {
   tasks.push((async () => {
   try {
     const st = await pick("status");
+    ErrText.ok(statusEl);
     statusEl.className = st.status === "online" ? "ok" : "off";
     statusEl.textContent = st.status;
     if (st.status === "online") {
@@ -788,12 +794,11 @@ async function load() {
       setMissionLight("ms-sabre", C_AMBER, "offline", "offline");
     }
   } catch (e) {
-    statusEl.className = errClass(e);
-    statusEl.textContent = String(e);
+    ErrText.fail(statusEl, e, errClass(e));
     if (isWaiting(e)) {
       setMissionLight("ms-sabre", C_GREY, "waiting", "waiting");
     } else {
-      setMissionLight("ms-sabre", C_RED, "err", String(e));
+      setMissionLight("ms-sabre", C_RED, "err", ErrText.safe(e, "status"));
     }
   }
   })());
@@ -801,61 +806,62 @@ async function load() {
   tasks.push((async () => {
   try {
     const dht = await invoke("fetch_sabretooth_dht");
+    ErrText.ok(dhtEl);
     dhtEl.className = "dht";
     valueSpans(dhtEl, [[`${dht.temperature_c}`], ["°C", "unit"], ["·", "sep"], [`${dht.humidity_pct}`], ["%", "unit"]]);
   } catch (e) {
-    dhtEl.className = errClass(e);
-    dhtEl.textContent = String(e);
+    ErrText.fail(dhtEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const door = await pick("door");
+    ErrText.ok(doorEl);
     doorEl.className = door.door === "CLOSED" ? "ok" : "warn";
     doorEl.textContent = door.door;
   } catch (e) {
-    doorEl.className = errClass(e);
-    doorEl.textContent = String(e);
+    ErrText.fail(doorEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const manual = await pick("manual");
+    ErrText.ok(manualEl);
     manualEl.className = manual.manual === "ON" ? "ok" : "off";
     manualEl.textContent = manual.manual;
   } catch (e) {
-    manualEl.className = errClass(e);
-    manualEl.textContent = String(e);
+    ErrText.fail(manualEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const auto = await pick("auto");
+    ErrText.ok(autoEl);
     autoEl.className = auto.auto === "ON" ? "ok" : "off";
     autoEl.textContent = auto.auto;
   } catch (e) {
-    autoEl.className = errClass(e);
-    autoEl.textContent = String(e);
+    ErrText.fail(autoEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const cmd = await pick("cmd-230v");
+    ErrText.ok(cmd230vEl);
     cmd230vEl.className = cmd.cmd_230v === "ON" ? "ok" : "off";
     cmd230vEl.textContent = cmd.cmd_230v;
   } catch (e) {
-    cmd230vEl.className = errClass(e);
-    cmd230vEl.textContent = String(e);
+    ErrText.fail(cmd230vEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const ap = await invoke("fetch_apocalypse_status");
+    ErrText.ok(apocalypseEl);
     apocalypseEl.className = ap.status === "online" ? "ok" : "off";
     apocalypseEl.textContent = ap.status;
     if (ap.status === "online") {
@@ -864,12 +870,11 @@ async function load() {
       setMissionLight("ms-apo", C_AMBER, "offline", "offline");
     }
   } catch (e) {
-    apocalypseEl.className = errClass(e);
-    apocalypseEl.textContent = String(e);
+    ErrText.fail(apocalypseEl, e, errClass(e));
     if (isWaiting(e)) {
       setMissionLight("ms-apo", C_GREY, "waiting", "waiting");
     } else {
-      setMissionLight("ms-apo", C_RED, "err", String(e));
+      setMissionLight("ms-apo", C_RED, "err", ErrText.safe(e, "apocalypse status"));
     }
   }
   })());
@@ -877,54 +882,55 @@ async function load() {
   tasks.push((async () => {
   try {
     const v = await mpick("voltage");
+    ErrText.ok(voltageEl);
     near.v_ok = true;
     near.voltage_v = v.voltage_v;
     voltageEl.className = "watts";
     valueSpans(voltageEl, [[`${v.voltage_v.toFixed(2)}`], ["V", "unit"]]);
   } catch (e) {
-    voltageEl.className = errClass(e);
-    voltageEl.textContent = String(e);
+    ErrText.fail(voltageEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const v = await mpick("current");
+    ErrText.ok(currentEl);
     near.i_ok = true;
     near.current_a = v.current_a;
     currentEl.className = "watts";
     valueSpans(currentEl, [[`${v.current_a.toFixed(3)}`], ["A", "unit"]]);
   } catch (e) {
-    currentEl.className = errClass(e);
-    currentEl.textContent = String(e);
+    ErrText.fail(currentEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const v = await mpick("frequency");
+    ErrText.ok(frequencyEl);
     frequencyEl.className = "watts";
     valueSpans(frequencyEl, [[`${v.frequency_hz.toFixed(2)}`], ["Hz", "unit"]]);
   } catch (e) {
-    frequencyEl.className = errClass(e);
-    frequencyEl.textContent = String(e);
+    ErrText.fail(frequencyEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const v = await mpick("energy");
+    ErrText.ok(energyEl);
     energyEl.className = "watts";
     valueSpans(energyEl, [[`${v.energy_kwh.toFixed(3)}`], ["kWh", "unit"]]);
   } catch (e) {
-    energyEl.className = errClass(e);
-    energyEl.textContent = String(e);
+    ErrText.fail(energyEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const v = await epick("today");
+    ErrText.ok(energyTodayEl);
     energyTodayEl.className = "watts";
     energyTodayEl.replaceChildren();
     // v0.95: each value is a nowrap token; a plain space text node between tokens is the only wrap point
@@ -954,8 +960,7 @@ async function load() {
       energyTodayEl.appendChild(s);
     }
   } catch (e) {
-    energyTodayEl.className = errClass(e);
-    energyTodayEl.textContent = String(e);
+    ErrText.fail(energyTodayEl, e, errClass(e));
   }
   // v0.81 hours strip — never breaks Energy today card
   const hoursHost = document.getElementById("energy-hours");
@@ -977,220 +982,220 @@ async function load() {
   tasks.push((async () => {
   try {
     const d = await pick("d1");
+    ErrText.ok(d1El);
     d1El.className = d.d1 === "ON" ? "ok" : "off";
     d1El.textContent = d.d1;
   } catch (e) {
-    d1El.className = errClass(e);
-    d1El.textContent = String(e);
+    ErrText.fail(d1El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("d2");
+    ErrText.ok(d2El);
     d2El.className = d.d2 === "ON" ? "ok" : "off";
     d2El.textContent = d.d2;
   } catch (e) {
-    d2El.className = errClass(e);
-    d2El.textContent = String(e);
+    ErrText.fail(d2El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("d3");
+    ErrText.ok(d3El);
     d3El.className = d.d3 === "ON" ? "ok" : "off";
     d3El.textContent = d.d3;
   } catch (e) {
-    d3El.className = errClass(e);
-    d3El.textContent = String(e);
+    ErrText.fail(d3El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("d4");
+    ErrText.ok(d4El);
     d4El.className = d.d4 === "ON" ? "ok" : "off";
     d4El.textContent = d.d4;
   } catch (e) {
-    d4El.className = errClass(e);
-    d4El.textContent = String(e);
+    ErrText.fail(d4El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("d5");
+    ErrText.ok(d5El);
     d5El.className = d.d5 === "ON" ? "ok" : "off";
     d5El.textContent = d.d5;
   } catch (e) {
-    d5El.className = errClass(e);
-    d5El.textContent = String(e);
+    ErrText.fail(d5El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("d6");
+    ErrText.ok(d6El);
     d6El.className = d.d6 === "ON" ? "ok" : "off";
     d6El.textContent = d.d6;
   } catch (e) {
-    d6El.className = errClass(e);
-    d6El.textContent = String(e);
+    ErrText.fail(d6El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("d7");
+    ErrText.ok(d7El);
     d7El.className = d.d7 === "ON" ? "ok" : "off";
     d7El.textContent = d.d7;
   } catch (e) {
-    d7El.className = errClass(e);
-    d7El.textContent = String(e);
+    ErrText.fail(d7El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("d8");
+    ErrText.ok(d8El);
     d8El.className = d.d8 === "ON" ? "ok" : "off";
     d8El.textContent = d.d8;
   } catch (e) {
-    d8El.className = errClass(e);
-    d8El.textContent = String(e);
+    ErrText.fail(d8El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("d9");
+    ErrText.ok(d9El);
     d9El.className = d.d9 === "ON" ? "ok" : "off";
     d9El.textContent = d.d9;
   } catch (e) {
-    d9El.className = errClass(e);
-    d9El.textContent = String(e);
+    ErrText.fail(d9El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("kb");
+    ErrText.ok(kbEl);
     kbEl.className = d.kb === "ON" ? "ok" : "off";
     kbEl.textContent = d.kb;
   } catch (e) {
-    kbEl.className = errClass(e);
-    kbEl.textContent = String(e);
+    ErrText.fail(kbEl, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("k1");
+    ErrText.ok(k1El);
     k1El.className = d.k1 === "ON" ? "ok" : "off";
     k1El.textContent = d.k1;
   } catch (e) {
-    k1El.className = errClass(e);
-    k1El.textContent = String(e);
+    ErrText.fail(k1El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("k2");
+    ErrText.ok(k2El);
     k2El.className = d.k2 === "ON" ? "ok" : "off";
     k2El.textContent = d.k2;
   } catch (e) {
-    k2El.className = errClass(e);
-    k2El.textContent = String(e);
+    ErrText.fail(k2El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("k3");
+    ErrText.ok(k3El);
     k3El.className = d.k3 === "ON" ? "ok" : "off";
     k3El.textContent = d.k3;
   } catch (e) {
-    k3El.className = errClass(e);
-    k3El.textContent = String(e);
+    ErrText.fail(k3El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("k4");
+    ErrText.ok(k4El);
     k4El.className = d.k4 === "ON" ? "ok" : "off";
     k4El.textContent = d.k4;
   } catch (e) {
-    k4El.className = errClass(e);
-    k4El.textContent = String(e);
+    ErrText.fail(k4El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("k5");
+    ErrText.ok(k5El);
     k5El.className = d.k5 === "ON" ? "ok" : "off";
     k5El.textContent = d.k5;
   } catch (e) {
-    k5El.className = errClass(e);
-    k5El.textContent = String(e);
+    ErrText.fail(k5El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("k6");
+    ErrText.ok(k6El);
     k6El.className = d.k6 === "ON" ? "ok" : "off";
     k6El.textContent = d.k6;
   } catch (e) {
-    k6El.className = errClass(e);
-    k6El.textContent = String(e);
+    ErrText.fail(k6El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("k7");
+    ErrText.ok(k7El);
     k7El.className = d.k7 === "ON" ? "ok" : "off";
     k7El.textContent = d.k7;
   } catch (e) {
-    k7El.className = errClass(e);
-    k7El.textContent = String(e);
+    ErrText.fail(k7El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("k8");
+    ErrText.ok(k8El);
     k8El.className = d.k8 === "ON" ? "ok" : "off";
     k8El.textContent = d.k8;
   } catch (e) {
-    k8El.className = errClass(e);
-    k8El.textContent = String(e);
+    ErrText.fail(k8El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("k9");
+    ErrText.ok(k9El);
     k9El.className = d.k9 === "ON" ? "ok" : "off";
     k9El.textContent = d.k9;
   } catch (e) {
-    k9El.className = errClass(e);
-    k9El.textContent = String(e);
+    ErrText.fail(k9El, e, errClass(e));
   }
   })());
 
   tasks.push((async () => {
   try {
     const d = await pick("id1");
+    ErrText.ok(id1El);
     id1El.className = d.id1 === "ON" ? "ok" : "off";
     id1El.textContent = d.id1;
   } catch (e) {
-    id1El.className = errClass(e);
-    id1El.textContent = String(e);
+    ErrText.fail(id1El, e, errClass(e));
   }
   })());
 
@@ -1201,7 +1206,7 @@ async function load() {
       const ev = await invoke("fetch_events");
       renderEventsPanel(ev);
     } catch (e) {
-      renderEventsPanel({ error: String(e) });
+      renderEventsPanel({ error: ErrText.safe(e, "events") });
     }
   })());
 
@@ -1237,21 +1242,24 @@ function setBillAlert(warn) {
 function renderBillCheckError(err) {
   const BC = window.BillCard;
   // Tauri invoke rejects with the Rust String; browsers may wrap as Error.
-  const msg =
+  const raw =
     err && typeof err.message === "string" && err.message
       ? err.message
-      : String(err);
-  billCheckEl.replaceChildren();
+      : err;
+  const msg = ErrText.safe(raw, "bill-check");
   const tone = BC.toneForBillCheck({ ok: false, error: msg });
   const color = BC.colorForTone(tone);
   const cls = tone === "grey" ? "waiting" : tone === "amber" ? "stale" : "err";
   setBillAlert(tone === "amber" || tone === "red");
+  if (ErrText.keep(billCheckEl, msg, cls)) return; // v1.48 keep-last-good (Q8)
+  billCheckEl.replaceChildren();
   billCheckEl.className = cls;
   billCheckEl.appendChild(billP(msg, color, cls));
 }
 
 function renderBillCheckOk(body) {
   const BC = window.BillCard;
+  ErrText.ok(billCheckEl);
   billCheckEl.replaceChildren();
   billCheckEl.className = "watts";
   const bills = BC.selectBills(body.bills || []);
@@ -1426,7 +1434,7 @@ async function loadPowerPeak() {
     peakLast = { ok: true, data: d };
   } catch (e) {
     if (!peakApplyGate.isCurrent(id)) return;
-    peakLast = { ok: false, error: String(e) };
+    peakLast = { ok: false, error: ErrText.safe(e, "power peak") };
   }
   renderPowerPeak();
 }
@@ -1660,7 +1668,7 @@ function startBusHealth() {
       } catch (e) {
         const msg = String(e);
         // 401 / HTTP n / invalid body → unavailable; network / timeout → unreachable (last known)
-        const unavailable = /unauthorized|HTTP \d+|invalid ingest|JSON:/.test(msg);
+        const unavailable = /unauthorized|HTTP \d+|invalid ingest|bad payload/.test(msg);
         return { ok: false, status: unavailable ? 400 : 0 };
       }
     },

@@ -91,22 +91,35 @@ fn http() -> Result<&'static reqwest::Client, String> {
                 .timeout(TOTAL_TIMEOUT)
                 .pool_idle_timeout(POOL_IDLE_TIMEOUT)
                 .build()
-                .map_err(|e| format!("http client init failed: {e}"))
+                .map_err(|_| "http client unavailable".to_string())
         })
         .as_ref()
         .map_err(Clone::clone)
 }
 
-fn net_err(label: &str, stage: &str, e: reqwest::Error) -> String {
-    if e.is_timeout() {
-        if e.is_connect() {
-            format!("{label} connect timeout")
-        } else {
-            format!("{label} timeout")
-        }
+// v1.48: the only texts a transport or body failure may produce. The reqwest error is never formatted, so no URL,
+// reqwest or serde text reaches a card (wording = v1.46 link-health: link-health.js E_TIMEOUT / E_BAD / E_UNREACH).
+fn friendly_net(label: &str, timeout: bool, decode: bool) -> String {
+    if timeout {
+        format!("{label} timeout")
+    } else if decode {
+        format!("{label} unavailable (bad payload)")
     } else {
-        format!("{label} {stage}: {e}")
+        format!("{label} unreachable")
     }
+}
+
+/// v1.48: non-2xx text. 401 = the v1.46 UNAUTH text; any other code = "<label> unavailable (HTTP n)".
+fn http_text(label: &str, code: u16) -> String {
+    if code == 401 {
+        "unauthorized (check MAGNETO_API_TOKEN)".to_string()
+    } else {
+        format!("{label} unavailable (HTTP {code})")
+    }
+}
+
+fn net_err(label: &str, _stage: &str, e: reqwest::Error) -> String {
+    friendly_net(label, e.is_timeout(), e.is_decode())
 }
 
 // v0.51: magneto-api v0.50 (0d6f48d) answers 504 {"detail":"<leaf> stale: ..."} on the 6 periodic routes.
@@ -134,7 +147,7 @@ async fn fetch_health() -> Result<HealthOk, String> {
         .await
         .map_err(|e| net_err("health", "fetch failed", e))?;
     if !res.status().is_success() {
-        return Err(format!("health HTTP {}", res.status().as_u16()));
+        return Err(http_text("health", res.status().as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -209,7 +222,7 @@ async fn fetch_events() -> Result<EventsOk, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("events HTTP {}", status.as_u16()));
+        return Err(http_text("events", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -270,7 +283,7 @@ async fn fetch_mystique_power_history() -> Result<PowerHistoryOk, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("power history HTTP {}", status.as_u16()));
+        return Err(http_text("power history", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -348,7 +361,7 @@ async fn fetch_sabretooth_dht() -> Result<DhtOk, String> {
         return Err(stale_text(res, "dht").await);
     }
     if !status.is_success() {
-        return Err(format!("dht HTTP {}", status.as_u16()));
+        return Err(http_text("dht", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -388,7 +401,7 @@ async fn fetch_apocalypse_status() -> Result<StatusOk, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("apocalypse status HTTP {}", status.as_u16()));
+        return Err(http_text("apocalypse status", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -435,7 +448,7 @@ async fn fetch_mystique_energy_today() -> Result<EnergyTodayOk, String> {
         return Err(stale_text(res, "energy_wh").await);
     }
     if !status.is_success() {
-        return Err(format!("mystique energy today HTTP {}", status.as_u16()));
+        return Err(http_text("mystique energy today", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -667,7 +680,7 @@ async fn fetch_mystique_energy_hours() -> Result<EnergyHoursOk, String> {
         return Err(stale_text(res, "energy_wh").await);
     }
     if !status.is_success() {
-        return Err(format!("mystique energy hours HTTP {}", status.as_u16()));
+        return Err(http_text("mystique energy hours", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -819,7 +832,7 @@ async fn fetch_mystique_energy_days(days: Option<i64>) -> Result<EnergyDaysOk, S
         return Err(stale_text(res, "energy_wh").await);
     }
     if !status.is_success() {
-        return Err(format!("mystique energy days HTTP {}", status.as_u16()));
+        return Err(http_text("mystique energy days", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -1167,7 +1180,7 @@ async fn fetch_mystique_ingest() -> Result<serde_json::Value, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("mystique ingest HTTP {}", status.as_u16()));
+        return Err(http_text("mystique ingest", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -1286,7 +1299,7 @@ async fn fetch_mystique_bill_check() -> Result<serde_json::Value, String> {
         return Err("unauthorized (check MAGNETO_API_TOKEN)".to_string());
     }
     if !status.is_success() {
-        return Err(format!("bill-check HTTP {}", status.as_u16()));
+        return Err(http_text("bill-check", status.as_u16()));
     }
     let body: serde_json::Value = res
         .json()
@@ -1407,8 +1420,10 @@ fn snapshot_texts(code: u16, body: Option<&serde_json::Value>) -> serde_json::Va
                 if n == "status" { "no status yet (FastAPI 503)".to_string() } else { format!("no sentinel {n} yet (FastAPI 503)") }
             } else if code == 401 {
                 "unauthorized (check MAGNETO_API_TOKEN)".to_string()
+            } else if code == 504 {
+                format!("{n} HTTP 504") // same text as a link-down leaf in a 200 body (Q5: unchanged in v1.48)
             } else {
-                format!("{n} HTTP {code}")
+                http_text(n, code)
             }
         });
     }
@@ -1454,8 +1469,8 @@ async fn fetch_sentinel_snapshot() -> Result<serde_json::Value, String> {
     {
         Ok(r) => r,
         Err(e) => {
-            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
-            return Ok(snapshot_fail(|n| net_text(n, "fetch failed", to, co, &msg)));
+            let (to, de) = (e.is_timeout(), e.is_decode());
+            return Ok(snapshot_fail(|n| friendly_net(n, to, de)));
         }
     };
     let code = res.status().as_u16();
@@ -1465,8 +1480,8 @@ async fn fetch_sentinel_snapshot() -> Result<serde_json::Value, String> {
     match res.json::<serde_json::Value>().await {
         Ok(b) => Ok(snapshot_texts(code, Some(&b))),
         Err(e) => {
-            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
-            Ok(snapshot_fail(|n| net_text(n, "JSON", to, co, &msg)))
+            let (to, de) = (e.is_timeout(), e.is_decode());
+            Ok(snapshot_fail(|n| friendly_net(n, to, de)))
         }
     }
 }
@@ -1509,7 +1524,7 @@ fn mystique_texts(code: u16, body: Option<&serde_json::Value>) -> serde_json::Va
             503 => format!("no {leaf} yet (FastAPI 503)"),
             401 => "unauthorized (check MAGNETO_API_TOKEN)".to_string(),
             504 => format!("{leaf} stale (HTTP 504)"),
-            _ => format!("{label} HTTP {code}"),
+            _ => http_text(label, code),
         });
     }
     let b = body.unwrap();
@@ -1563,8 +1578,8 @@ async fn fetch_mystique_snapshot() -> Result<serde_json::Value, String> {
     {
         Ok(r) => r,
         Err(e) => {
-            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
-            return Ok(mystique_fail(|_, label| net_text(label, "fetch failed", to, co, &msg)));
+            let (to, de) = (e.is_timeout(), e.is_decode());
+            return Ok(mystique_fail(|_, label| friendly_net(label, to, de)));
         }
     };
     let code = res.status().as_u16();
@@ -1574,20 +1589,12 @@ async fn fetch_mystique_snapshot() -> Result<serde_json::Value, String> {
     match res.json::<serde_json::Value>().await {
         Ok(b) => Ok(mystique_texts(code, Some(&b))),
         Err(e) => {
-            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
-            Ok(mystique_fail(|_, label| net_text(label, "JSON", to, co, &msg)))
+            let (to, de) = (e.is_timeout(), e.is_decode());
+            Ok(mystique_fail(|_, label| friendly_net(label, to, de)))
         }
     }
 }
 
-/// net_err's text, from the parts of one reqwest::Error (so one error can be labelled for 25 cards).
-fn net_text(label: &str, stage: &str, timeout: bool, connect: bool, msg: &str) -> String {
-    if timeout {
-        if connect { format!("{label} connect timeout") } else { format!("{label} timeout") }
-    } else {
-        format!("{label} {stage}: {msg}")
-    }
-}
 
 // v1.20: Energy today card + hours strip from ONE GET /telemetry/mystique/energy/snapshot?days=1 (magneto-api 0.105.0).
 // days=1 (Benje): the days part is unused in the render; the days strip keeps its own fetch_mystique_energy_days (300 s).
@@ -1626,7 +1633,7 @@ fn energy_texts(code: u16, body: Option<&serde_json::Value>) -> serde_json::Valu
                 503 => format!("{} (FastAPI 503)", detail.unwrap_or(dflt)),
                 401 => "unauthorized (check MAGNETO_API_TOKEN)".to_string(),
                 504 => mystique_stale("energy_wh", detail),
-                _ => format!("{label} HTTP {code}"),
+                _ => http_text(label, code),
             };
             m.insert(part.into(), snap_err(t));
         }
@@ -1675,8 +1682,8 @@ async fn fetch_mystique_energy_snapshot() -> Result<serde_json::Value, String> {
     {
         Ok(r) => r,
         Err(e) => {
-            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
-            return Ok(energy_fail(|label| net_text(label, "fetch failed", to, co, &msg)));
+            let (to, de) = (e.is_timeout(), e.is_decode());
+            return Ok(energy_fail(|label| friendly_net(label, to, de)));
         }
     };
     let code = res.status().as_u16();
@@ -1684,8 +1691,8 @@ async fn fetch_mystique_energy_snapshot() -> Result<serde_json::Value, String> {
         Ok(b) => Ok(energy_texts(code, Some(&b))),
         Err(_) if !(200..300).contains(&code) => Ok(energy_texts(code, None)),
         Err(e) => {
-            let (to, co, msg) = (e.is_timeout(), e.is_connect(), e.to_string());
-            Ok(energy_fail(|label| net_text(label, "JSON", to, co, &msg)))
+            let (to, de) = (e.is_timeout(), e.is_decode());
+            Ok(energy_fail(|label| friendly_net(label, to, de)))
         }
     }
 }
@@ -2504,9 +2511,9 @@ mod snapshot_unit_tests {
         assert_eq!(v["status"]["err"], "no status yet (FastAPI 503)");
         assert_eq!(v["cmd-230v"]["err"], "no sentinel cmd-230v yet (FastAPI 503)");
         assert_eq!(snapshot_texts(401, None)["d4"]["err"], "unauthorized (check MAGNETO_API_TOKEN)");
-        assert_eq!(snapshot_texts(404, None)["id1"]["err"], "id1 HTTP 404", "no fallback on 404");
+        assert_eq!(snapshot_texts(404, None)["id1"]["err"], "id1 unavailable (HTTP 404)", "no fallback on 404");
         assert_eq!(snapshot_texts(504, None)["status"]["err"], "status HTTP 504");
-        assert_eq!(snapshot_texts(500, None)["k9"]["err"], "k9 HTTP 500");
+        assert_eq!(snapshot_texts(500, None)["k9"]["err"], "k9 unavailable (HTTP 500)");
     }
 
     #[test]
@@ -2526,9 +2533,10 @@ mod snapshot_unit_tests {
 
     #[test]
     fn snapshot_unit_net_text_matches_net_err() {
-        assert_eq!(net_text("door", "fetch failed", true, false, "x"), "door timeout");
-        assert_eq!(net_text("door", "fetch failed", true, true, "x"), "door connect timeout");
-        assert_eq!(net_text("k1", "JSON", false, false, "error decoding response body"), "k1 JSON: error decoding response body");
+        // v1.48: one helper for net_err and the snapshot commands; connect timeout = timeout (Q2)
+        assert_eq!(friendly_net("door", true, false), "door timeout");
+        assert_eq!(friendly_net("door", false, false), "door unreachable");
+        assert_eq!(friendly_net("k1", false, true), "k1 unavailable (bad payload)");
         let v = snapshot_fail(|n| format!("{n} timeout"));
         assert_eq!(v["status"]["err"], "status timeout");
         assert_eq!(v.as_object().unwrap().len(), 25);
@@ -2657,10 +2665,8 @@ mod snapshot_e2e_tests {
             for (k, w) in want.as_object().unwrap() {
                 let g = &got[k];
                 let (gs, ws) = (g.to_string(), w.to_string());
-                let same = if net {
-                    let leaf = if k == "status" { "/telemetry/sabretooth/status".to_string() } else { format!("/telemetry/sabretooth/sentinel/{k}") };
-                    gs == ws.replace(&leaf, "/telemetry/sabretooth/sentinel/snapshot") && gs.contains(&format!("\"{k} fetch failed: "))
-                } else { gs == ws };
+                // v1.48: S12 (network) is "<k> unreachable" for the single and the snapshot alike (no URL in the text)
+                let same = gs == ws && (!net || gs == format!("{{\"err\":\"{k} unreachable\"}}"));
                 if !same { fails.push(format!("{id} {k}: got {gs} want {ws}")); }
             }
         }
@@ -2727,8 +2733,8 @@ mod mystique_snap_unit_tests {
     fn mystique_snap_unit_whole_request_codes() {
         assert_eq!(mystique_texts(503, None)["frequency"]["err"], "no frequency_hz yet (FastAPI 503)");
         assert_eq!(mystique_texts(401, None)["power"]["err"], "unauthorized (check MAGNETO_API_TOKEN)");
-        assert_eq!(mystique_texts(404, None)["current"]["err"], "mystique current HTTP 404", "no fallback on 404");
-        assert_eq!(mystique_texts(500, None)["power"]["err"], "power HTTP 500");
+        assert_eq!(mystique_texts(404, None)["current"]["err"], "mystique current unavailable (HTTP 404)", "no fallback on 404");
+        assert_eq!(mystique_texts(500, None)["power"]["err"], "power unavailable (HTTP 500)");
         assert_eq!(mystique_texts(504, None)["energy"]["err"], "energy_wh stale (HTTP 504)");
     }
 
@@ -2887,16 +2893,15 @@ mod mystique_snap_e2e_tests {
             for (k, _, label, _) in MYSTIQUE_LEAVES {
                 let g = got[k].to_string();
                 if net {
-                    // V2 pinned directly: "<label> fetch failed: …(http://127.0.0.1:1/telemetry/mystique/snapshot)…"
-                    let head = format!("{{\"err\":\"{label} fetch failed: ");
-                    let url = format!("(http://127.0.0.1:1{MYSTIQUE_SNAPSHOT_PATH})");
-                    if !g.starts_with(&head) || !g.contains(&url) { fails.push(format!("{id} {k}: V2 got {g} want {head}…{url}")); }
+                    // V2 pinned directly (v1.48: no URL in the text): "<label> unreachable"
+                    let want = format!("{{\"err\":\"{label} unreachable\"}}");
+                    if g != want { fails.push(format!("{id} {k}: V2 got {g} want {want}")); }
                 } else {
                     let w = singles[k].to_string();
                     let want = w.replace(" (grace 15 s)", "");
                     if g != want { fails.push(format!("{id} {k}: got {g} want {want} (frozen single {w})")); }
                 }
-                if net && !g.contains("fetch failed: ") { fails.push(format!("{id} {k}: V2 expected a fetch-failed text, got {g}")); }
+                if net && !g.ends_with(" unreachable\"}") { fails.push(format!("{id} {k}: V2 expected an unreachable text, got {g}")); }
                 if id == "M07" && !singles[k].to_string().contains(" (grace 15 s)") { fails.push(format!("{id} {k}: state not link-down: {}", singles[k])); }
             }
             cases.insert(id.into(), serde_json::json!({ "singles": singles, "snapshot": got }));
@@ -3057,10 +3062,9 @@ mod energy_snap_e2e_tests {
             for (k, label, _, _) in ENERGY_PARTS {
                 let g = got[k].to_string();
                 if net {
-                    // V2 pinned directly: "<label> fetch failed: …(http://127.0.0.1:1/telemetry/mystique/energy/snapshot?days=1)…"
-                    let head = format!("{{\"err\":\"{label} fetch failed: ");
-                    let u = format!("(http://127.0.0.1:1{ENERGY_SNAPSHOT_PATH})");
-                    if !g.starts_with(&head) || !g.contains(&u) { fails.push(format!("{id} {k}: V2 got {g} want {head}…{u}")); }
+                    // V2 pinned directly (v1.48: no URL in the text): "<label> unreachable"
+                    let want = format!("{{\"err\":\"{label} unreachable\"}}");
+                    if g != want { fails.push(format!("{id} {k}: V2 got {g} want {want}")); }
                 } else {
                     let w = singles[k].to_string();
                     let frozen = fx["cases"][id]["singles"][k].to_string();
@@ -3128,8 +3132,8 @@ mod energy_snap_unit_tests {
         assert_eq!(err(&r, "hours"), "invalid mystique energy hours payload");
         let mut bad = today(); bad["partial"] = json!("no");
         assert_eq!(err(&energy_texts(200, Some(&body(json!({"parts": {"today": bad}})))), "today"), "invalid mystique energy today payload");
-        for (c, t, h) in [(401, "unauthorized (check MAGNETO_API_TOKEN)", "unauthorized (check MAGNETO_API_TOKEN)"), (404, "mystique energy today HTTP 404", "mystique energy hours HTTP 404"),
-            (500, "mystique energy today HTTP 500", "mystique energy hours HTTP 500"), (504, "energy_wh stale (HTTP 504)", "energy_wh stale (HTTP 504)"), (503, "no energy today yet (FastAPI 503)", "no energy hours yet (FastAPI 503)")] {
+        for (c, t, h) in [(401, "unauthorized (check MAGNETO_API_TOKEN)", "unauthorized (check MAGNETO_API_TOKEN)"), (404, "mystique energy today unavailable (HTTP 404)", "mystique energy hours unavailable (HTTP 404)"),
+            (500, "mystique energy today unavailable (HTTP 500)", "mystique energy hours unavailable (HTTP 500)"), (504, "energy_wh stale (HTTP 504)", "energy_wh stale (HTTP 504)"), (503, "no energy today yet (FastAPI 503)", "no energy hours yet (FastAPI 503)")] {
             let r = energy_texts(c, None);
             assert_eq!((err(&r, "today").as_str(), err(&r, "hours").as_str()), (t, h), "code {c}");
         }
@@ -3206,6 +3210,118 @@ mod relays_tests {
         drop(l);
         let v = with_env(&base, || async { fetch_sabretooth_relays().await.unwrap() });
         assert_eq!(v, json!({"code": null, "body": null, "timeout": false}));
+    }
+}
+
+#[cfg(test)]
+mod friendly_err_tests {
+    // v1.48: real commands against a 127.0.0.1 listener; the error text must be a fixed phrase (no URL, reqwest
+    // or serde text). B2: every test sets MAGNETO_API_TOKEN to a dummy BEFORE any fetch and never removes it, so
+    // load_env() (dotenvy, which sets only keys that are not already present) can never load a real ../.env token.
+    use super::*;
+    use std::io::{Read, Write};
+
+    const DUMMY: &str = "dummy-v148-not-a-token";
+
+    fn serve(code: u16, body: &'static str) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 1024];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) { Ok(0) | Err(_) => break, Ok(n) => buf.extend_from_slice(&b[..n]) }
+                }
+                let _ = write!(s, "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn herr<T>(r: Result<T, String>) -> String {
+        match r { Err(e) => e, Ok(_) => panic!("expected an error text") }
+    }
+
+    fn clean(t: &str) {
+        for bad in ["http", "127.0.0.1", "error sending", "error decoding", "expected value", "reqwest", "serde", "JSON:", "fetch failed"] {
+            assert!(!t.contains(bad), "raw text {bad:?} in {t:?}");
+        }
+    }
+
+    #[test]
+    fn refused_is_unreachable() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let v = rt().block_on(async { fetch_sentinel_snapshot().await.unwrap() });
+        let t = v["door"]["err"].as_str().unwrap().to_string();
+        assert_eq!(t, "door unreachable");
+        clean(&t);
+        let h = herr(rt().block_on(fetch_health()));
+        assert_eq!(h, "health unreachable");
+    }
+
+    #[test]
+    fn timeout_is_timeout() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        // accepts and never answers: the 5 s total timeout fires
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for s in l.incoming().flatten() {
+                held.push(s);
+            }
+        });
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let t0 = std::time::Instant::now();
+        let h = herr(rt().block_on(fetch_health()));
+        assert_eq!(h, "health timeout");
+        assert!(t0.elapsed() < std::time::Duration::from_secs(6));
+    }
+
+    #[test]
+    fn non_json_is_bad_payload() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        std::env::set_var("MAGNETO_API_BASE_URL", serve(200, "<html>not json"));
+        let h = herr(rt().block_on(fetch_health()));
+        assert_eq!(h, "health unavailable (bad payload)");
+        clean(&h);
+        let v = rt().block_on(async { fetch_sentinel_snapshot().await.unwrap() });
+        assert_eq!(v["k1"]["err"], "k1 unavailable (bad payload)");
+    }
+
+    #[test]
+    fn http_500_is_unavailable() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        std::env::set_var("MAGNETO_API_BASE_URL", serve(500, "{\"detail\":\"x\"}"));
+        let h = herr(rt().block_on(fetch_health()));
+        assert_eq!(h, "health unavailable (HTTP 500)");
+        let v = rt().block_on(async { fetch_sentinel_snapshot().await.unwrap() });
+        assert_eq!(v["door"]["err"], "door unavailable (HTTP 500)");
+    }
+
+    #[test]
+    fn http_401_is_unauth() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        std::env::set_var("MAGNETO_API_BASE_URL", serve(401, "{\"detail\":\"x\"}"));
+        let v = rt().block_on(async { fetch_sentinel_snapshot().await.unwrap() });
+        assert_eq!(v["door"]["err"], "unauthorized (check MAGNETO_API_TOKEN)");
+        let h = herr(rt().block_on(fetch_health()));
+        assert_eq!(h, "unauthorized (check MAGNETO_API_TOKEN)");
     }
 }
 
