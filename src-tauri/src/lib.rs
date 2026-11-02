@@ -1387,6 +1387,62 @@ async fn fetch_sabretooth_link_health() -> Result<serde_json::Value, String> {
     }
 }
 
+// v1.52: read-only leaf ages (GET /telemetry/leaves/age) and Sabretooth DHT 1 h / 24 h stats
+// (GET /telemetry/sabretooth/dht/stats), magneto-api 0.112.0. Same contract as fetch_sabretooth_link_health:
+// always Ok({code, body, timeout}) via relays_result; all mapping and wording live in src/leaves-age.js and
+// src/dht-stats.js (models copied from magneto-web lib/leaves-age.mjs and lib/dht-stats.mjs @ 9d76ccc6).
+// GET only — no write, no command path; the paths are constants. No error text leaves here.
+const LEAVES_AGE_PATH: &str = "/telemetry/leaves/age";
+const DHT_STATS_PATH: &str = "/telemetry/sabretooth/dht/stats";
+
+#[tauri::command]
+async fn fetch_leaves_age() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else { return Ok(relays_result(None, None, false)) };
+    let Ok(client) = http() else { return Ok(relays_result(None, None, false)) };
+    let res = match client
+        .get(format!("{}{LEAVES_AGE_PATH}", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(relays_result(None, None, e.is_timeout())),
+    };
+    let code = res.status().as_u16();
+    if code != 200 {
+        return Ok(relays_result(Some(code), None, false));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(b) => Ok(relays_result(Some(200), Some(b), false)),
+        Err(_) => Ok(relays_result(Some(200), Some(serde_json::Value::Null), false)),
+    }
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_dht_stats() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else { return Ok(relays_result(None, None, false)) };
+    let Ok(client) = http() else { return Ok(relays_result(None, None, false)) };
+    let res = match client
+        .get(format!("{}{DHT_STATS_PATH}", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(relays_result(None, None, e.is_timeout())),
+    };
+    let code = res.status().as_u16();
+    if code != 200 {
+        return Ok(relays_result(Some(code), None, false));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(b) => Ok(relays_result(Some(200), Some(b), false)),
+        Err(_) => Ok(relays_result(Some(200), Some(serde_json::Value::Null), false)),
+    }
+}
+
 // v1.11: ONE GET /telemetry/sabretooth/sentinel/snapshot (magneto-api 0.103.0) feeds the 25 Sabretooth cards.
 // Each card gets exactly the Ok / Err text the removed v1.11 single-route commands gave (v1.12: frozen golden
 // scripts/fixtures/snapshot-results.json "singles", recorded by f0e7ef9's real commands).
@@ -1721,7 +1777,9 @@ pub fn run() {
             fetch_mystique_bill_check,
             fetch_sentinel_snapshot,
             fetch_sabretooth_relays,
-            fetch_sabretooth_link_health
+            fetch_sabretooth_link_health,
+            fetch_leaves_age,
+            fetch_sabretooth_dht_stats
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -3441,5 +3499,168 @@ mod link_health_tests {
         assert!(log.lock().unwrap().is_empty(), "no request when the token is empty");
         assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""), "load_env must not replace the empty token");
         std::env::set_var("MAGNETO_API_TOKEN", "t-link");
+    }
+}
+
+#[cfg(test)]
+mod leaf_dht_tests {
+    // v1.52: the two read routes (paper §7.1). Dummy token only (t-leafdht); never remove_var (B1).
+    use super::*;
+    use serde_json::json;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    type Log = Arc<Mutex<Vec<(String, bool)>>>;
+
+    /// 127.0.0.1 only. Logs each request line and whether an authorization header was present
+    /// (presence only; the header value is never stored or printed).
+    fn serve(code: u16, body: &'static str) -> (String, Log) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 1024];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) { Ok(0) | Err(_) => break, Ok(n) => buf.extend_from_slice(&b[..n]) }
+                }
+                let req = String::from_utf8_lossy(&buf).to_string();
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase().starts_with("authorization:"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(s, "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    #[derive(Clone, Copy)]
+    enum Cmd { Leaves, Dht }
+    const BOTH: [Cmd; 2] = [Cmd::Leaves, Cmd::Dht];
+
+    fn call(c: Cmd) -> serde_json::Value {
+        rt().block_on(async {
+            match c {
+                Cmd::Leaves => fetch_leaves_age().await.unwrap(),
+                Cmd::Dht => fetch_sabretooth_dht_stats().await.unwrap(),
+            }
+        })
+    }
+
+    fn with_env(base: &str, c: Cmd) -> serde_json::Value {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", "t-leafdht");
+        call(c)
+    }
+
+    #[test]
+    fn e2e_leaves_one_get() {
+        let (base, log) = serve(200, "{\"schema_version\":1,\"devices\":{}}");
+        let v = with_env(&base, Cmd::Leaves);
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["body"]["schema_version"], 1);
+        assert_eq!(v["timeout"], false);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].0, "GET /telemetry/leaves/age HTTP/1.1");
+        assert!(got[0].1, "authorization header present");
+    }
+
+    #[test]
+    fn e2e_dht_one_get() {
+        let (base, log) = serve(200, "{\"schema_version\":1,\"last\":{}}");
+        let v = with_env(&base, Cmd::Dht);
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["body"]["schema_version"], 1);
+        assert_eq!(v["timeout"], false);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].0, "GET /telemetry/sabretooth/dht/stats HTTP/1.1");
+        assert!(got[0].1, "authorization header present");
+    }
+
+    #[test]
+    fn e2e_codes_pass_code_only() {
+        for c in BOTH {
+            for code in [401u16, 404, 500, 503] {
+                let (base, _) = serve(code, "{\"detail\":\"no live dht samples yet\"}");
+                let v = with_env(&base, c);
+                assert_eq!(v, json!({"code": code, "body": null, "timeout": false}));
+            }
+        }
+    }
+
+    #[test]
+    fn e2e_bad_json_is_body_null() {
+        for c in BOTH {
+            let (base, _) = serve(200, "{not json");
+            let v = with_env(&base, c);
+            assert_eq!(v, json!({"code": 200, "body": null, "timeout": false}));
+        }
+    }
+
+    #[test]
+    fn e2e_network_error_is_unreachable() {
+        for c in BOTH {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let base = format!("http://{}", l.local_addr().unwrap());
+            drop(l);
+            let v = with_env(&base, c);
+            assert_eq!(v, json!({"code": null, "body": null, "timeout": false}));
+        }
+    }
+
+    #[test]
+    fn e2e_timeout_sets_the_flag() {
+        // accepts and never answers: the 5 s total timeout (http(), TOTAL) fires
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for s in l.incoming().flatten() {
+                held.push(s);
+            }
+        });
+        for c in BOTH {
+            let t0 = std::time::Instant::now();
+            let v = with_env(&base, c);
+            assert_eq!(v, json!({"code": null, "body": null, "timeout": true}));
+            assert!(t0.elapsed() >= std::time::Duration::from_secs(4));
+        }
+    }
+
+    #[test]
+    fn token_empty_sends_nothing() {
+        // B1: empty, never removed. load_env() -> dotenvy::dotenv() walks up to ../.env and sets only keys
+        // whose env::var is not Ok; an empty-but-present token keeps a real .env token out of this request.
+        let _g = env_lock();
+        // BASE_URL points at a LIVE serve() server, so a request that was sent would be logged.
+        let (base, log) = serve(200, "{\"schema_version\":1}");
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""), "token must be present and empty before the calls");
+        for c in BOTH {
+            let v = call(c);
+            assert_eq!(v, json!({"code": null, "body": null, "timeout": false}));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert!(log.lock().unwrap().is_empty(), "no request when the token is empty");
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""), "load_env must not replace the empty token");
+        std::env::set_var("MAGNETO_API_TOKEN", "t-leafdht");
+    }
+
+    #[test]
+    fn paths_are_constants() {
+        assert_eq!(LEAVES_AGE_PATH, "/telemetry/leaves/age");
+        assert_eq!(DHT_STATS_PATH, "/telemetry/sabretooth/dht/stats");
+        assert!(!LEAVES_AGE_PATH.contains('?') && !DHT_STATS_PATH.contains('?'));
     }
 }

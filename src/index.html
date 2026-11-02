@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v1.48</title>
+    <title>Magneto — v1.52</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -155,12 +155,59 @@
       #sabretooth-link .lh-note { color: #9ca3af; }
       #sabretooth-link .lh-gap { margin: 0.35rem 0 0; font-size: 0.78rem; color: #9ca3af; }
       #sabretooth-link .lh-err { margin: 0.5rem 0 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      /* v1.52: read-only leaf-age card (web v1.51 app/leaves-age-card.tsx) — nothing interactive: default cursor, no hover; no colour depends on an age */
+      #leaves-age { position: relative; overflow: hidden; cursor: default; min-width: 0; }
+      #leaves-age .la-accent { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, rgba(125,211,252,0.85), rgba(125,211,252,0.15) 55%, rgba(125,211,252,0) 100%); }
+      #leaves-age .la-head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 0.5rem; }
+      #leaves-age h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0; }
+      #leaves-age .la-foot { margin-left: auto; font-size: 0.72rem; color: #6b7280; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+      #leaves-age .la-msg { margin: 0; font-size: 0.85rem; color: #9ca3af; }
+      #leaves-age .la-data { min-width: 0; }
+      #leaves-age .la-dim { opacity: 0.6; }
+      #leaves-age .la-wordrow { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
+      #leaves-age .la-word { font-size: 1.35rem; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+      #leaves-age .la-num { color: #e5e7eb; }
+      #leaves-age .la-grey { color: #6b7280; }
+      #leaves-age .la-sub { font-size: 0.85rem; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      #leaves-age .la-mark { margin: 0 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.04em; color: #6b7280; }
+      #leaves-age .la-row { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); column-gap: 0.75rem; align-items: baseline; padding: 0.18rem 0; border-top: 1px solid #1f2a33; }
+      #leaves-age .la-key { font-size: 0.66rem; line-height: 1.35; letter-spacing: 0.1em; text-transform: uppercase; color: #6b7280; }
+      #leaves-age .la-val { font-size: 0.85rem; color: #e5e7eb; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      #leaves-age .la-val.la-greyval { color: #6b7280; }
+      #leaves-age .la-note { color: #9ca3af; }
+      #leaves-age .la-err { margin: 0.5rem 0 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #leaves-age .la-msg.la-loading { color: #6b7280; }
+      #leaves-age .la-row.la-subrow { padding: 0.1rem 0 0.18rem; border-top: 0; }
+      /* v1.52: read-only Sabretooth DHT 1 h / 24 h card (web v1.51 app/sabretooth-dht-stats-card.tsx) — nothing interactive; no colour depends on a temperature */
+      #dht-stats { position: relative; overflow: hidden; cursor: default; min-width: 0; }
+      #dht-stats .ds-accent { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, rgba(125,211,252,0.85), rgba(125,211,252,0.15) 55%, rgba(125,211,252,0) 100%); }
+      #dht-stats .ds-head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 0.5rem; }
+      #dht-stats h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0; }
+      #dht-stats .ds-foot { margin-left: auto; font-size: 0.72rem; color: #6b7280; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+      #dht-stats .ds-msg { margin: 0; font-size: 0.85rem; color: #9ca3af; }
+      #dht-stats .ds-data { min-width: 0; }
+      #dht-stats .ds-dim { opacity: 0.6; }
+      #dht-stats .ds-wordrow { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
+      #dht-stats .ds-word { font-size: 1.35rem; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+      #dht-stats .ds-num { color: #e5e7eb; }
+      #dht-stats .ds-grey { color: #6b7280; }
+      #dht-stats .ds-sub { font-size: 0.85rem; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      #dht-stats .ds-mark { margin: 0 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.04em; color: #6b7280; }
+      #dht-stats .ds-row { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); column-gap: 0.75rem; align-items: baseline; padding: 0.18rem 0; border-top: 1px solid #1f2a33; }
+      #dht-stats .ds-key { font-size: 0.66rem; line-height: 1.35; letter-spacing: 0.1em; text-transform: uppercase; color: #6b7280; }
+      #dht-stats .ds-val { font-size: 0.85rem; color: #e5e7eb; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      #dht-stats .ds-val.ds-greyval { color: #6b7280; }
+      #dht-stats .ds-note { color: #9ca3af; }
+      #dht-stats .ds-err { margin: 0.5rem 0 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #dht-stats .ds-msg.ds-quiet { color: #6b7280; }
+      #dht-stats .ds-val.ds-heat { color: #9ca3af; }
+      #dht-stats .ds-res { margin: 0.45rem 0 0; font-size: 0.72rem; color: #6b7280; letter-spacing: 0.04em; overflow-wrap: anywhere; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v1.48</h1>
-      <p class="sub">Tauri → FastAPI only (cite ceabf2b · api v0.54 @c39cb6a · sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b · web v1.45 · desktop v1.48)</p>
+      <h1>Magneto — v1.52</h1>
+      <p class="sub">Tauri → FastAPI only (cite ceabf2b · api v0.54 @c39cb6a · sentinel freeze 44702c4 · mystique freeze 08b1675 + d54092c · apocalypse freeze 6eed42b · web v1.51 · desktop v1.52)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -188,6 +235,16 @@
       <section>
         <h2>FastAPI /health</h2>
         <p id="health" class="err">loading…</p>
+      </section>
+
+      <!-- v1.52: read-only leaf-age card (web v1.51) — own 30 s chain; no controls -->
+      <section id="leaves-age" data-leaves-age="1" aria-labelledby="leaves-age-title">
+        <div class="la-accent" aria-hidden="true"></div>
+        <div class="la-head">
+          <h2 id="leaves-age-title">Leaf ages · live only</h2>
+          <span class="la-foot" aria-hidden="true" hidden></span>
+        </div>
+        <div class="la-body" role="group" aria-label="Leaf ages · live only: loading"><p class="la-msg la-loading" aria-hidden="true">loading…</p></div>
       </section>
 
       </div>
@@ -274,6 +331,16 @@
       <section>
         <h2>Sabretooth DHT</h2>
         <p id="dht" class="err">loading…</p>
+      </section>
+
+      <!-- v1.52: read-only Sabretooth DHT 1 h / 24 h card (web v1.51) — own 30 s chain; no controls; C1: 503 = waiting, no values -->
+      <section id="dht-stats" data-dht-stats="1" aria-labelledby="dht-stats-title">
+        <div class="ds-accent" aria-hidden="true"></div>
+        <div class="ds-head">
+          <h2 id="dht-stats-title">Sabretooth DHT · 1 h / 24 h</h2>
+          <span class="ds-foot" aria-hidden="true" hidden></span>
+        </div>
+        <div class="ds-body" role="group" aria-label="Sabretooth DHT · 1 h / 24 h: loading"><p class="ds-msg ds-quiet" aria-hidden="true">loading…</p></div>
       </section>
 
       <!-- v1.29: read-only Relays card (reported by board, coil not verified) — own 10 s chain; no controls -->
@@ -467,6 +534,8 @@
     <script src="bus.js"></script>
     <script src="relays.js"></script>
     <script src="link-health.js"></script>
+    <script src="leaves-age.js"></script>
+    <script src="dht-stats.js"></script>
     <script src="main.js"></script>
   </body>
 </html>

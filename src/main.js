@@ -1752,6 +1752,8 @@ window.addEventListener("DOMContentLoaded", () => {
   startBusHealth();
   startRelayState();
   startLinkHealth();
+  startLeavesAge();
+  startDhtStats();
 });
 
 // v1.29 (R1-desktop): read-only Relays card — own 10 s chain (never the 12 s tick, never the Refresh
@@ -1800,6 +1802,52 @@ function startLinkHealth() {
     doc: document,
   });
   void linkHealthCtrl.start();
+}
+
+// v1.52: read-only leaf-age card (Health group) — own 30 s chain (never the 12 s tick, never the Refresh
+// button), paused while hidden (the model's own visibilitychange listener). GET /telemetry/leaves/age via the
+// Rust command; createElement / textContent renderer. Display only: it does not feed the Health summary (Q10).
+let leavesAgeCtrl = null;
+function startLeavesAge() {
+  const host = document.getElementById("leaves-age");
+  if (!host || !window.LeavesAge || leavesAgeCtrl) return;
+  const LA = window.LeavesAge;
+  LA.renderLeavesAgeCard(host, LA.buildLeavesAgeCard(LA.createLeavesAgeState()));
+  leavesAgeCtrl = LA.createLeavesAgeController({
+    fetchFn: async () => {
+      try {
+        return LA.fromInvoke(await invoke("fetch_leaves_age"));
+      } catch (e) {
+        return LA.fromInvoke(null);
+      }
+    },
+    onCard: (card) => LA.renderLeavesAgeCard(host, card),
+    doc: document,
+  });
+  void leavesAgeCtrl.start();
+}
+
+// v1.52: read-only Sabretooth DHT 1 h / 24 h card — own 30 s chain (never the 12 s tick, never the Refresh
+// button), paused while hidden. GET /telemetry/sabretooth/dht/stats via the Rust command; createElement /
+// textContent renderer. C1: a 503 is `waiting` with no values. The #dht card and its 12 s read are unchanged.
+let dhtStatsCtrl = null;
+function startDhtStats() {
+  const host = document.getElementById("dht-stats");
+  if (!host || !window.DhtStats || dhtStatsCtrl) return;
+  const DS = window.DhtStats;
+  DS.renderDhtStatsCard(host, DS.buildDhtStatsCard(DS.createDhtStatsState()));
+  dhtStatsCtrl = DS.createDhtStatsController({
+    fetchFn: async () => {
+      try {
+        return DS.fromInvoke(await invoke("fetch_sabretooth_dht_stats"));
+      } catch (e) {
+        return DS.fromInvoke(null);
+      }
+    },
+    onCard: (card) => DS.renderDhtStatsCard(host, card),
+    doc: document,
+  });
+  void dhtStatsCtrl.start();
 }
 
 // v1.01: read-only load-shed dry-run SUMMARY line — own 60 s chain (never the 12 s tick, never the

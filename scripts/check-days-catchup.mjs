@@ -298,14 +298,14 @@ await check("N4 withWindow never writes its input (new bar objects)", () => {
 });
 
 // ================= V / C / S pins =================
-await check("V1 titles v1.48 (title, h1, sub line, window); versions 0.15.0", () => {
+await check("V1 titles v1.52 (title, h1, sub line, window); versions 0.15.0", () => {
   const why = [];
   const html = read("src/index.html");
   const conf = read("src-tauri/tauri.conf.json");
-  need(why, html.includes("<title>Magneto — v1.48</title>"), "<title>");
-  need(why, html.includes("<h1>Magneto — v1.48</h1>"), "<h1>");
-  need(why, html.includes("web v1.45 · desktop v1.48)"), "sub line web v1.45 · desktop v1.48");
-  need(why, conf.includes('"title": "Magneto — v1.48"'), "window title");
+  need(why, html.includes("<title>Magneto — v1.52</title>"), "<title>");
+  need(why, html.includes("<h1>Magneto — v1.52</h1>"), "<h1>");
+  need(why, html.includes("web v1.51 · desktop v1.52)"), "sub line web v1.51 · desktop v1.52");
+  need(why, conf.includes('"title": "Magneto — v1.52"'), "window title");
   need(why, !/v1\.40/.test(html + conf), "v1.40 left in index.html / tauri.conf.json");
   want(why, JSON.parse(read("package.json") || "{}").version, "0.15.0", "package.json");
   want(why, JSON.parse(conf || "{}").version, "0.15.0", "tauri.conf.json");
@@ -313,13 +313,13 @@ await check("V1 titles v1.48 (title, h1, sub line, window); versions 0.15.0", ()
   need(why, /<div id="energy-days"><\/div>/.test(html), "html host stays empty (first load is rendered in JS)");
   return why;
 });
-await check("C1 CI runs check-days-catchup.mjs; cargo days_range 3 passed + unfiltered 62 kept (v1.48: +5 friendly_err_tests)", () => {
+await check("C1 CI runs check-days-catchup.mjs; cargo days_range 3 passed + unfiltered 70 kept (v1.52: +8 leaf_dht_tests)", () => {
   const why = [];
   const ci = read(".github/workflows/ci.yml");
   need(why, ci.includes("node scripts/check-days-catchup.mjs"), "ci.yml does not run check-days-catchup.mjs");
   need(why, ci.includes("node scripts/check-days-range.mjs"), "check-days-range.mjs dropped");
   need(why, /cargo test --locked days_range 2>&1\)[\s\S]{0,120}grep -q '3 passed'/.test(ci), "days_range 3 passed step");
-  need(why, ci.includes("test result: ok. 62 passed; 0 failed"), "unfiltered 62 pin (v1.48)");
+  need(why, ci.includes("test result: ok. 70 passed; 0 failed"), "unfiltered 70 pin (v1.52)");
   return why;
 });
 await check("S1 no new deps / lockfile / CSP / capability; days.js no raw HTML, listeners or timers", () => {

@@ -1,0 +1,483 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-11-01T05:18:18+00:00",
+  "as_of_t": 1793510298.0,
+  "counter": {
+    "boot_t": 1793491578.0,
+    "start": "2026-11-01T00:06:18+00:00",
+    "uptime_s": 18720.0,
+    "memory_only": true,
+    "reset_on_restart": true
+  },
+  "api_mqtt": {
+    "link": "up",
+    "down_for_s": null,
+    "grace_s": 15.0
+  },
+  "devices": {
+    "mystique": {
+      "leaves": 5,
+      "heard_live": 5,
+      "newest_age_s": 2.0,
+      "newest_leaf": "power_w",
+      "oldest_age_s": 9.0
+    },
+    "sabretooth": {
+      "leaves": 43,
+      "heard_live": 16,
+      "newest_age_s": 3.0,
+      "newest_leaf": "dht/temperature",
+      "oldest_age_s": 18715.0
+    },
+    "apocalypse": {
+      "leaves": 1,
+      "heard_live": 0,
+      "newest_age_s": null,
+      "newest_leaf": null,
+      "oldest_age_s": null
+    }
+  },
+  "leaves": [
+    {
+      "device": "mystique",
+      "leaf": "power_w",
+      "topic": "qe/asteroid-m/mystique/power_w",
+      "live_count": 300,
+      "last_live_at": "2026-11-01T05:18:16+00:00",
+      "last_live_at_t": 1793510296.0,
+      "age_s": 2.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "status",
+      "topic": "qe/asteroid-m/sabretooth/status",
+      "live_count": 10,
+      "last_live_at": "2026-11-01T05:18:06+00:00",
+      "last_live_at_t": 1793510286.0,
+      "age_s": 12.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "dht/temperature",
+      "topic": "qe/asteroid-m/sabretooth/dht/temperature",
+      "live_count": 60,
+      "last_live_at": "2026-11-01T05:18:15+00:00",
+      "last_live_at_t": 1793510295.0,
+      "age_s": 3.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "dht/humidity",
+      "topic": "qe/asteroid-m/sabretooth/dht/humidity",
+      "live_count": 60,
+      "last_live_at": "2026-11-01T05:18:15+00:00",
+      "last_live_at_t": 1793510295.0,
+      "age_s": 3.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/door",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/door",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/manual",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/manual",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/auto",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/auto",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/cmd-230v",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/cmd-230v",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "apocalypse",
+      "leaf": "status",
+      "topic": "qe/apocalypse/status",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "mystique",
+      "leaf": "voltage_v",
+      "topic": "qe/asteroid-m/mystique/voltage_v",
+      "live_count": 300,
+      "last_live_at": "2026-11-01T05:18:15+00:00",
+      "last_live_at_t": 1793510295.0,
+      "age_s": 3.0
+    },
+    {
+      "device": "mystique",
+      "leaf": "current_a",
+      "topic": "qe/asteroid-m/mystique/current_a",
+      "live_count": 300,
+      "last_live_at": "2026-11-01T05:18:13+00:00",
+      "last_live_at_t": 1793510293.0,
+      "age_s": 5.0
+    },
+    {
+      "device": "mystique",
+      "leaf": "frequency_hz",
+      "topic": "qe/asteroid-m/mystique/frequency_hz",
+      "live_count": 300,
+      "last_live_at": "2026-11-01T05:18:11+00:00",
+      "last_live_at_t": 1793510291.0,
+      "age_s": 7.0
+    },
+    {
+      "device": "mystique",
+      "leaf": "energy_wh",
+      "topic": "qe/asteroid-m/mystique/energy_wh",
+      "live_count": 300,
+      "last_live_at": "2026-11-01T05:18:09+00:00",
+      "last_live_at_t": 1793510289.0,
+      "age_s": 9.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/d1",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/d1",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/d2",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/d2",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/d3",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/d3",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/d4",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/d4",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/d5",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/d5",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/d6",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/d6",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/d7",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/d7",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/kb",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/kb",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/d8",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/d8",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/d9",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/d9",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/k1",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/k1",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/k2",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/k2",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/k3",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/k3",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/k4",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/k4",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/k5",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/k5",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/k6",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/k6",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/k7",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/k7",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/k8",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/k8",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/k9",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/k9",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "sentinel/id1",
+      "topic": "qe/asteroid-m/sabretooth/sentinel/id1",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/00/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/00/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/01/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/01/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/02/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/02/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/03/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/03/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/04/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/04/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/05/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/05/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/06/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/06/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/07/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/07/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/08/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/08/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/09/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/09/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/10/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/10/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/11/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/11/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/12/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/12/state",
+      "live_count": 1,
+      "last_live_at": "2026-11-01T00:06:23+00:00",
+      "last_live_at_t": 1793491583.0,
+      "age_s": 18715.0
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/13/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/13/state",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/14/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/14/state",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    },
+    {
+      "device": "sabretooth",
+      "leaf": "relay/15/state",
+      "topic": "qe/asteroid-m/sabretooth/relay/15/state",
+      "live_count": 0,
+      "last_live_at": null,
+      "last_live_at_t": null,
+      "age_s": null
+    }
+  ]
+}
