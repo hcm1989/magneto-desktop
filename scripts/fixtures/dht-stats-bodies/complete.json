@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-11-02T01:06:18+00:00",
+  "as_of_t": 1793581578.0,
+  "counter": {
+    "boot_t": 1793491578.0,
+    "start": "2026-11-01T00:06:18+00:00",
+    "uptime_s": 90000.0,
+    "memory_only": true,
+    "reset_on_restart": true
+  },
+  "api_mqtt": {
+    "link": "up",
+    "down_for_s": null,
+    "grace_s": 15.0
+  },
+  "last": {
+    "temperature_c": 22.0,
+    "humidity_pct": 55.0,
+    "last_live_at": "2026-11-02T01:06:10+00:00",
+    "last_live_at_t": 1793581570.0,
+    "age_s": 8.0
+  },
+  "windows": {
+    "1h": {
+      "window_s": 3600,
+      "covered_s": 3600.0,
+      "complete": true,
+      "temperature_c": {
+        "samples": 360,
+        "min": 22.0,
+        "min_at": "2026-11-02T00:06:20+00:00",
+        "max": 22.0,
+        "max_at": "2026-11-02T00:06:20+00:00",
+        "mean": 22.0,
+        "last": 22.0
+      },
+      "humidity_pct": {
+        "samples": 360,
+        "min": 54.0,
+        "min_at": "2026-11-02T00:06:20+00:00",
+        "max": 55.0,
+        "max_at": "2026-11-02T00:36:20+00:00",
+        "mean": 54.5,
+        "last": 55.0
+      },
+      "max_gap_s": 10.0
+    },
+    "24h": {
+      "window_s": 86400,
+      "covered_s": 86400.0,
+      "complete": true,
+      "temperature_c": {
+        "samples": 8640,
+        "min": 22.0,
+        "min_at": "2026-11-01T04:06:20+00:00",
+        "max": 25.0,
+        "max_at": "2026-11-01T03:06:20+00:00",
+        "mean": 23.5,
+        "last": 22.0
+      },
+      "humidity_pct": {
+        "samples": 8640,
+        "min": 50.0,
+        "min_at": "2026-11-01T05:36:20+00:00",
+        "max": 60.0,
+        "max_at": "2026-11-01T05:06:20+00:00",
+        "mean": 54.9,
+        "last": 55.0
+      },
+      "max_gap_s": 10.0
+    }
+  },
+  "ring": {
+    "cap": 10800,
+    "kept_temperature_c": 8640,
+    "kept_humidity_pct": 8640,
+    "truncated_24h": false
+  }
+}

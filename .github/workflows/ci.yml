@@ -69,6 +69,8 @@ jobs:
       - run: node scripts/check-csp.mjs
       - run: node scripts/check-no-raw-html.mjs
       - run: node scripts/check-friendly-errors.mjs
+      - run: node scripts/check-leaves-age.mjs
+      - run: node scripts/check-dht-stats.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -175,9 +177,15 @@ jobs:
           out=$(cargo test --locked friendly_err_tests 2>&1)
           echo "$out"
           echo "$out" | grep -q '5 passed' || { echo "FAIL: expected 5 passed in friendly_err_tests"; exit 1; }
+      - name: cargo test --locked (leaf-ages + DHT stats read routes, v1.52)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked leaf_dht_tests 2>&1)
+          echo "$out"
+          echo "$out" | grep -q '8 passed' || { echo "FAIL: expected 8 passed in leaf_dht_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 62 passed; 0 failed' || { echo "FAIL: expected 62 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 70 passed; 0 failed' || { echo "FAIL: expected 70 passed; 0 failed in the unfiltered run"; exit 1; }
