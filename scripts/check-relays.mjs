@@ -16,9 +16,9 @@ import { fileURLToPath } from "node:url";
 import { loadRealMain, makeEl } from "./main-harness.mjs";
 
 const ROOT = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
-const GOLDEN_SHA = "d469fe7a482cd3b2bb5dc140dc4992e7500593f68d3eec60f3847a46e9f2e2de"; // v1.32: byte-identical with magneto-web 29e4bc6 scripts/fixtures/relays-golden.json
-const WEB_SHA = "bc172c3e9b99371a4e03105328c1fc53b94b45c7b4082a8c7f1ca66d3ec9264c"; // web lib/relays.mjs @ 29e4bc6
-const BOX_GOLDEN_SHA = "2994afbd5b94ad04b0f7c452cafeeadb70ca5e2beb241c6a5a690480b3617591";
+const GOLDEN_SHA = "6d5d765de2829691c899793a0b5b0f8e065a4bd66eb3b84ec48b9618b04a3e0b"; // v1.54: byte-identical with magneto-web 52828935 scripts/fixtures/relays-golden.json
+const WEB_SHA = "aafe95ae9145fcbc678e527f1bef816dae16e798c92c85f58a26d6bb00168479"; // web lib/relays.mjs @ 52828935 (v1.54; model unchanged since 29e4bc6)
+const BOX_GOLDEN_SHA = "d6c2533deadfb168ef936ba7b3acd2fce43b7ca0e7759817acf280590e738496";
 const POSITIVE = new RegExp("\\b" + "confirm" + "ed\\b", "i"); // the word is never shown on this card
 const INTERACTIVE = new Set(["BUTTON", "A", "INPUT", "SELECT", "TEXTAREA", "DETAILS", "SUMMARY", "LABEL"]);
 let pass = 0, fail = 0;
@@ -31,7 +31,7 @@ const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:]
 const gRaw = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/relays-golden.json"));
 ok(crypto.createHash("sha256").update(gRaw).digest("hex") === GOLDEN_SHA, "G0 golden sha pinned");
 const G = JSON.parse(gRaw);
-ok(G.web_sha === WEB_SHA, "G0 golden generated from web lib/relays.mjs @ 29e4bc6");
+ok(G.web_sha === WEB_SHA, "G0 golden generated from web lib/relays.mjs @ 52828935");
 const relSrc = rd("src/relays.js");
 let R = null;
 try { const c = { console }; c.window = c; vm.createContext(c); vm.runInContext(relSrc, c); R = c.window.RelayState || null; } catch { R = null; }
@@ -148,7 +148,7 @@ ok(html.includes("<title>Magneto — v1.52</title>") && html.includes("<h1>Magne
 const bRaw = (() => { try { return fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/relays-box-golden.json")); } catch { return Buffer.from("{}"); } })();
 ok(crypto.createHash("sha256").update(bRaw).digest("hex") === BOX_GOLDEN_SHA, "B0 box golden sha pinned");
 const BG = JSON.parse(bRaw);
-ok(BG.web_sha === WEB_SHA, "B0 box golden from web lib @ 29e4bc6");
+ok(BG.web_sha === WEB_SHA, "B0 box golden from web lib @ 52828935");
 const hasBox = !!R && typeof R.normalizeBoxMode === "function" && typeof R.buildBoxLine === "function" && typeof R.renderBoxLine === "function";
 ok(hasBox, "B1 RelayState exports normalizeBoxMode / buildBoxLine / renderBoxLine");
 for (const [k, c] of Object.entries(BG.cases || {})) {
