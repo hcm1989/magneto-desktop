@@ -328,9 +328,9 @@ ok(!!dsSrc && !/qe\/|home\/muscle|magneto\/|\/set|\/control\//.test(dsSrc), "S5 
 const st = (main.match(/function startDhtStats\(\)[\s\S]*?\n}/) || [""])[0];
 ok(!!st && /invoke\("fetch_sabretooth_dht_stats"\)/.test(st) && !/setInterval|AUTO_REFRESH_MS|refresh/i.test(st) && (main.match(/startDhtStats\(\)/g) || []).length === 2 && (main.match(/fetch_sabretooth_dht_stats/g) || []).length === 1, "S5b startDhtStats: own controller, started once, one invoke site");
 ok(!/DhtStats|dht-stats|dhtStats/.test(main.replace(st, "").replace(/startDhtStats\(\);/, "").replace(/let dhtStatsCtrl = null;/, "").replace(/\/\/[^\n]*/g, "")), "S5c main.js: the DHT stats card is not wired into groupSum / refresh / the mission strip (Q10)");
-ok(html.includes("<title>Magneto — v1.52</title>") && html.includes("<h1>Magneto — v1.52</h1>") && html.includes("web v1.51 · desktop v1.52)") && conf.includes('"title": "Magneto — v1.52"'), "S7 titles v1.52, sub line web v1.51 · desktop v1.52 (Q3)");
+ok(html.includes("<title>Magneto — v1.56</title>") && html.includes("<h1>Magneto — v1.56</h1>") && html.includes("web v1.51 · desktop v1.56)") && conf.includes('"title": "Magneto — v1.56"'), "S7 titles v1.52, sub line web v1.51 · desktop v1.56 (Q3)");
 ok(tryRun(() => JSON.parse(rd("package.json")).version) === "0.15.0" && tryRun(() => JSON.parse(conf).version) === "0.15.0" && /(^|\n)\[package\][\s\S]*?\nversion = "0\.15\.0"/.test(rd("src-tauri/Cargo.toml")), "S7 version 0.15.0 in package.json, tauri.conf.json, Cargo.toml (Q4)");
-ok(ci.includes("node scripts/check-dht-stats.mjs") && /cargo test --locked leaf_dht_tests 2>&1\)[\s\S]{0,120}grep -q '8 passed'/.test(ci) && ci.includes("test result: ok. 70 passed; 0 failed"), "S7 ci.yml runs the check, leaf_dht_tests 8 passed, unfiltered 70");
+ok(ci.includes("node scripts/check-dht-stats.mjs") && /cargo test --locked leaf_dht_tests 2>&1\)[\s\S]{0,120}grep -q '8 passed'/.test(ci) && ci.includes("test result: ok. 78 passed; 0 failed"), "S7 ci.yml runs the check, leaf_dht_tests 8 passed, unfiltered 70");
 const cnt = (s, x) => s.split(x).length - 1;
 ok(!!outside && [LOADING, L_GAP, L_HEAT, L_API].every((x) => cnt(outside, x) === 1), "S8 renderer literals exactly once outside the MODEL");
 const mod = (lib.match(/mod leaf_dht_tests \{[\s\S]*?(?=\n#\[cfg\(test\)\]\nmod |$(?![\s\S]))/) || [""])[0];

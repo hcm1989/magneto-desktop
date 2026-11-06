@@ -35,7 +35,7 @@ assert(iBanner > iRefresh && iRefresh > 0, "banner below the Refresh toolbar");
 assert(iBanner > 0 && iBanner < iCards, "banner before #cockpit-cards (outside dim + silent filters)");
 assert(iBanner < iGroup, "banner outside every device group");
 assert(/id="energy-days"><\/div>\s*<p id="ingest-health">/.test(html), "old in-card spot removed: ingest line alone");
-assert(html.includes("<title>Magneto — v1.52</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.52"'), "titles v1.52");
+assert(html.includes("<title>Magneto — v1.56</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.56"'), "titles v1.52");
 
 // --- Silent / dim CSS: nothing targets the banner; filters scoped to .mission / #cockpit-cards ---
 const style = (html.match(/<style>[\s\S]*?<\/style>/) || [""])[0];

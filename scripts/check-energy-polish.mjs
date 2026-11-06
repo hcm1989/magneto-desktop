@@ -145,15 +145,15 @@ if (h) {
   eq(h.count("fetch_mystique_energy_hours") + h.count("fetch_mystique_energy_today"), 0, "hours strip rides the existing card load (no own timer; v1.20: the energy snapshot)");
 }
 const mainSrc = strip(read("src/main.js"));
-eq((mainSrc.match(/setTimeout\(/g) || []).length, 6, "main.js: timer count unchanged (6)");
+eq((mainSrc.match(/setTimeout\(/g) || []).length, 7, "main.js: timer count (7, v1.56 adds the energy-cost chain)");
 assert(/const AUTO_REFRESH_MS = 12000;/.test(mainSrc), "12 s tick unchanged");
 assert(!/setTimeout|setInterval|magneto-refresh|addEventListener/.test(strip(read("src/hours.js")) + strip(read("src/days.js"))), "strip modules add no timers/hooks");
 eq(DB.DAYS_POLL_MS, 300000, "DAYS_POLL_MS unchanged");
 
 // ---------- titles / package ----------
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v1.52</title>") && html.includes("<h1>Magneto — v1.52</h1>") && html.includes("web v1.51 · desktop v1.52"), "html titles v1.52");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.52"'), "tauri title v1.52");
+assert(html.includes("<title>Magneto — v1.56</title>") && html.includes("<h1>Magneto — v1.56</h1>") && html.includes("web v1.51 · desktop v1.56"), "html titles v1.52");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.56"'), "tauri title v1.52");
 eq(JSON.parse(read("package.json")).version, "0.15.0", "package unchanged");
 
 if (fails.length) {

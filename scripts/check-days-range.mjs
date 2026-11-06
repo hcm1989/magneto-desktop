@@ -270,11 +270,11 @@ await group("T7", () => {
   const h4 = render(fn("buildDayBarModel")(null, { message: "days unavailable" }));
   eq(J(visible(h4)), J({ caption: "Last 7 days", max: null, axis: [], isoTop: ["days unavailable"] }), "T7 W4 7 d error shows the toggle (Q2)");
   const html = read("src/index.html");
-  assert(html.includes("<title>Magneto — v1.52</title>"), "T7 html <title> v1.52");
-  assert(html.includes("<h1>Magneto — v1.52</h1>"), "T7 html <h1> v1.52");
-  assert(html.includes("web v1.51 · desktop v1.52)"), "T7 sub line web v1.51 · desktop v1.52");
+  assert(html.includes("<title>Magneto — v1.56</title>"), "T7 html <title> v1.52");
+  assert(html.includes("<h1>Magneto — v1.56</h1>"), "T7 html <h1> v1.52");
+  assert(html.includes("web v1.51 · desktop v1.56)"), "T7 sub line web v1.51 · desktop v1.56");
   const conf = read("src-tauri/tauri.conf.json");
-  assert(conf.includes('"title": "Magneto — v1.52"'), "T7 tauri window title v1.52");
+  assert(conf.includes('"title": "Magneto — v1.56"'), "T7 tauri window title v1.52");
   assert(/\.days-toggle:focus-visible/.test(html), "T7 .days-toggle focus ring");
   const pkg = JSON.parse(read("package.json") || "{}");
   const cj = JSON.parse(conf || "{}");
@@ -323,7 +323,7 @@ await group("T3", () => {
   const ci = read(".github/workflows/ci.yml");
   assert(ci.includes("node scripts/check-days-range.mjs"), "T3 ci runs check-days-range.mjs");
   assert(/cargo test --locked days_range 2>&1\)[\s\S]{0,120}grep -q '3 passed'/.test(ci), "T3 ci days_range step greps 3 passed");
-  assert(ci.includes("test result: ok. 70 passed; 0 failed"), "T3 ci unfiltered pin 70 (v1.52)");
+  assert(ci.includes("test result: ok. 78 passed; 0 failed"), "T3 ci unfiltered pin 70 (v1.52)");
 });
 
 // ================= T2 wiring (REAL main.js) =================
@@ -410,7 +410,7 @@ await group("T2", async () => {
   eq(btnOf(s.host) && btnOf(s.host).attrs["data-days-toggle"], "7", "T2 stale: caption stays 7 d");
   // source: the only days value is 31
   const main = strip(read("src/main.js"));
-  jeq([...main.matchAll(/\bdays:\s*([^\s,})]+)/g)].map((x) => x[1]), ["31"], "T2 main.js: no days value other than 31");
+  jeq([...main.matchAll(/\bdays:\s*([^\s,})]+)/g)].map((x) => x[1]), ["31", "31"], "T2 main.js: days values are only 31 (days strip and energy cost)");
   eq((main.match(/invoke\("fetch_mystique_energy_days"\)/g) || []).length, 1, "T2 main.js: the 7 d call stays no-arg");
 });
 
