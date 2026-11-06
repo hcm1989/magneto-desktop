@@ -9,7 +9,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 
-const WEB_SHA = "bc172c3e9b99371a4e03105328c1fc53b94b45c7b4082a8c7f1ca66d3ec9264c"; // v1.32: web lib/relays.mjs @ 29e4bc6
+const WEB_SHA = "aafe95ae9145fcbc678e527f1bef816dae16e798c92c85f58a26d6bb00168479"; // v1.54: web lib/relays.mjs @ 52828935 (v1.32 was bc172c3e @ 29e4bc6)
 const web = process.argv[2];
 if (!web) throw new Error("usage: gen-relays-golden.mjs <magneto-web dir>");
 const LIB = path.resolve(web, "lib/relays.mjs");

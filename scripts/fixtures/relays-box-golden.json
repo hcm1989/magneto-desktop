@@ -1,5 +1,5 @@
 {
- "web_sha": "bc172c3e9b99371a4e03105328c1fc53b94b45c7b4082a8c7f1ca66d3ec9264c",
+ "web_sha": "aafe95ae9145fcbc678e527f1bef816dae16e798c92c85f58a26d6bb00168479",
  "constants": {
   "BOX_TITLE": "Panel selector",
   "BOX_TOOLTIP": "Panel Manual/Auto selector as reported by Sabretooth (two inputs, read-only). Manual is the panel hand switch that overrides everything. There are no per-relay switches. The API cannot see coils, so this line says nothing about whether a coil is energised."
