@@ -1697,6 +1697,87 @@ async function refresh() {
   }
 }
 
+// v1.56: Mystique energy-cost card — own 5 min chain (not the 12 s tick, not the days strip).
+let energyCostTimer;
+let energyCostDays = 7;
+let energyCostApplyGate = null;
+
+function energyCostStorage() {
+  try {
+    return window.localStorage || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function energyCostHost() {
+  const host = document.getElementById("energy-cost");
+  if (!host || host.id !== "energy-cost") return null;
+  return host;
+}
+
+function onEnergyCostToggle() {
+  const EC = window.EnergyCost;
+  if (!EC) return;
+  energyCostDays = energyCostDays === 31 ? 7 : 31;
+  EC.writeStoredEnergyCostDays(energyCostStorage(), energyCostDays);
+  clearTimeout(energyCostTimer);
+  loadEnergyCost().then(scheduleEnergyCost);
+}
+
+function wireEnergyCostToggle() {
+  const host = energyCostHost();
+  if (!host || typeof host.addEventListener !== "function") return;
+  host.addEventListener("click", (e) => {
+    const t = e && e.target;
+    if (!t || typeof t.getAttribute !== "function") return;
+    const btn = t.getAttribute("data-energy-cost-toggle") != null ? t : t.closest ? t.closest("button") : null;
+    if (!btn || btn.getAttribute("data-energy-cost-toggle") == null) return;
+    onEnergyCostToggle();
+  });
+}
+
+async function loadEnergyCost() {
+  const host = energyCostHost();
+  const EC = window.EnergyCost;
+  if (!host || !EC) return;
+  if (!energyCostApplyGate) energyCostApplyGate = window.IngestHealth
+    ? window.IngestHealth.createApplyGate()
+    : { _n: 0, start() { this._n += 1; return this._n; }, isCurrent(id) { return id === this._n; } };
+  const id = energyCostApplyGate.start();
+  const days = energyCostDays === 31 ? 31 : 7;
+  try {
+    const body = days === 31
+      ? await invoke("fetch_mystique_energy_cost", { days: 31 })
+      : await invoke("fetch_mystique_energy_cost");
+    if (!energyCostApplyGate.isCurrent(id)) return;
+    const view = EC.renderEnergyCost(EC.normalizeEnergyCost(body));
+    if (window.ErrText) window.ErrText.ok(host);
+    host.className = "watts";
+    EC.paintEnergyCost(host, view, days);
+  } catch (e) {
+    if (!energyCostApplyGate.isCurrent(id)) return;
+    const msg = EC.catchEnergyCost(e);
+    const color = EC.errorColor(msg);
+    const cls = color === "#6b7280" ? "waiting" : "err";
+    if (window.ErrText && window.ErrText.keep(host, msg, cls)) return;
+    host.className = cls;
+    EC.paintEnergyCost(host, { ok: false, error: msg, color: color }, days);
+  }
+}
+
+function scheduleEnergyCost() {
+  clearTimeout(energyCostTimer);
+  if (document.hidden) return;
+  const ms = window.EnergyCost ? window.EnergyCost.ENERGY_COST_POLL_MS : 300000;
+  energyCostTimer = setTimeout(async () => {
+    if (!document.hidden) {
+      await loadEnergyCost();
+      scheduleEnergyCost();
+    }
+  }, ms);
+}
+
 // Paused while the window is hidden or minimised; back in view: refresh now, then the chain resumes.
 document.addEventListener("visibilitychange", () => {
   clearTimeout(timer);
@@ -1705,6 +1786,7 @@ document.addEventListener("visibilitychange", () => {
   clearTimeout(daysTimer);
   clearTimeout(offlineTimer);
   clearTimeout(peakTimer);
+  clearTimeout(energyCostTimer);
   if (!document.hidden) {
     refresh();
     loadBillCheck().then(scheduleBillCheck);
@@ -1712,6 +1794,7 @@ document.addEventListener("visibilitychange", () => {
     loadEnergyDays().then(scheduleEnergyDays);
     loadOffline().then(scheduleOffline);
     loadPowerPeak().then(schedulePowerPeak);
+    loadEnergyCost().then(scheduleEnergyCost);
   }
 });
 document.getElementById("refresh").addEventListener("click", () => {
@@ -1725,6 +1808,9 @@ document.getElementById("refresh").addEventListener("click", () => {
   // v0.86: Refresh also fetches days
   clearTimeout(daysTimer);
   loadEnergyDays().then(scheduleEnergyDays);
+  // v1.56: Refresh also fetches energy cost and resets its 5 min chain
+  clearTimeout(energyCostTimer);
+  loadEnergyCost().then(scheduleEnergyCost);
   // v0.87: Refresh also fetches the offline banner and resets its chain
   clearTimeout(offlineTimer);
   loadOffline().then(scheduleOffline);
@@ -1744,6 +1830,9 @@ window.addEventListener("DOMContentLoaded", () => {
   if (window.DaysBars) window.DaysBars.renderStrip(document.getElementById("energy-days"), null, { range: daysRange, loading: true });
   wireDaysToggle();
   loadEnergyDays().then(scheduleEnergyDays);
+  if (window.EnergyCost) energyCostDays = window.EnergyCost.readStoredEnergyCostDays(energyCostStorage());
+  wireEnergyCostToggle();
+  loadEnergyCost().then(scheduleEnergyCost);
   loadOffline().then(scheduleOffline);
   loadPowerPeak().then(schedulePowerPeak);
   startSentinelInputs();

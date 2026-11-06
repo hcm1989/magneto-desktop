@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "tz": "Europe/Lisbon",
+  "as_of": "2026-11-05T18:00:00+00:00",
+  "days_requested": 31,
+  "prices": {
+    "energy_eur_per_kwh": 0.1638,
+    "power_eur_per_day": 0.2833,
+    "source": "bill_check",
+    "vat_included": false
+  },
+  "days": [
+    {
+      "day": "2026-10-06",
+      "wh": 4000,
+      "kwh": 4,
+      "partial": false,
+      "today": false,
+      "energy_eur": 0.66,
+      "power_eur": 0.28,
+      "total_eur": 0.94
+    },
+    {
+      "day": "2026-10-07",
+      "wh": 5370,
+      "kwh": 5.37,
+      "partial": false,
+      "today": false,
+      "energy_eur": 0.88,
+      "power_eur": 0.28,
+      "total_eur": 1.16
+    },
+    {
+      "day": "2026-10-08",
+      "wh": 6740,
+      "kwh": 6.74,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.1,
+      "power_eur": 0.28,
+      "total_eur": 1.38
+    },
+    {
+      "day": "2026-10-09",
+      "wh": 8110,
+      "kwh": 8.11,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.33,
+      "power_eur": 0.28,
+      "total_eur": 1.61
+    },
+    {
+      "day": "2026-10-10",
+      "wh": 9480,
+      "kwh": 9.48,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.55,
+      "power_eur": 0.28,
+      "total_eur": 1.83
+    },
+    {
+      "day": "2026-10-11",
+      "wh": 10850,
+      "kwh": 10.85,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.78,
+      "power_eur": 0.28,
+      "total_eur": 2.06
+    },
+    {
+      "day": "2026-10-12",
+      "wh": 12220,
+      "kwh": 12.22,
+      "partial": false,
+      "today": false,
+      "energy_eur": 2.0,
+      "power_eur": 0.28,
+      "total_eur": 2.28
+    },
+    {
+      "day": "2026-10-13",
+      "wh": 4590,
+      "kwh": 4.59,
+      "partial": false,
+      "today": false,
+      "energy_eur": 0.75,
+      "power_eur": 0.28,
+      "total_eur": 1.03
+    },
+    {
+      "day": "2026-10-14",
+      "wh": 5960,
+      "kwh": 5.96,
+      "partial": false,
+      "today": false,
+      "energy_eur": 0.98,
+      "power_eur": 0.28,
+      "total_eur": 1.26
+    },
+    {
+      "day": "2026-10-15",
+      "wh": 7330,
+      "kwh": 7.33,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.2,
+      "power_eur": 0.28,
+      "total_eur": 1.48
+    },
+    {
+      "day": "2026-10-16",
+      "wh": 8700,
+      "kwh": 8.7,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.43,
+      "power_eur": 0.28,
+      "total_eur": 1.71
+    },
+    {
+      "day": "2026-10-17",
+      "wh": 10070,
+      "kwh": 10.07,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.65,
+      "power_eur": 0.28,
+      "total_eur": 1.93
+    },
+    {
+      "day": "2026-10-18",
+      "wh": 11440,
+      "kwh": 11.44,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.87,
+      "power_eur": 0.28,
+      "total_eur": 2.15
+    },
+    {
+      "day": "2026-10-19",
+      "wh": 12810,
+      "kwh": 12.81,
+      "partial": false,
+      "today": false,
+      "energy_eur": 2.1,
+      "power_eur": 0.28,
+      "total_eur": 2.38
+    },
+    {
+      "day": "2026-10-20",
+      "wh": 5180,
+      "kwh": 5.18,
+      "partial": false,
+      "today": false,
+      "energy_eur": 0.85,
+      "power_eur": 0.28,
+      "total_eur": 1.13
+    },
+    {
+      "day": "2026-10-21",
+      "wh": 6550,
+      "kwh": 6.55,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.07,
+      "power_eur": 0.28,
+      "total_eur": 1.35
+    },
+    {
+      "day": "2026-10-22",
+      "wh": 7920,
+      "kwh": 7.92,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.3,
+      "power_eur": 0.28,
+      "total_eur": 1.58
+    },
+    {
+      "day": "2026-10-23",
+      "wh": 9290,
+      "kwh": 9.29,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.52,
+      "power_eur": 0.28,
+      "total_eur": 1.8
+    },
+    {
+      "day": "2026-10-24",
+      "wh": 10660,
+      "kwh": 10.66,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.75,
+      "power_eur": 0.28,
+      "total_eur": 2.03
+    },
+    {
+      "day": "2026-10-25",
+      "wh": 12030,
+      "kwh": 12.03,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.97,
+      "power_eur": 0.28,
+      "total_eur": 2.25
+    },
+    {
+      "day": "2026-10-26",
+      "wh": 4400,
+      "kwh": 4.4,
+      "partial": false,
+      "today": false,
+      "energy_eur": 0.72,
+      "power_eur": 0.28,
+      "total_eur": 1.0
+    },
+    {
+      "day": "2026-10-27",
+      "wh": 5770,
+      "kwh": 5.77,
+      "partial": false,
+      "today": false,
+      "energy_eur": 0.95,
+      "power_eur": 0.28,
+      "total_eur": 1.23
+    },
+    {
+      "day": "2026-10-28",
+      "wh": 7140,
+      "kwh": 7.14,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.17,
+      "power_eur": 0.28,
+      "total_eur": 1.45
+    },
+    {
+      "day": "2026-10-29",
+      "wh": 8510,
+      "kwh": 8.51,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.39,
+      "power_eur": 0.28,
+      "total_eur": 1.67
+    },
+    {
+      "day": "2026-10-30",
+      "wh": 9880,
+      "kwh": 9.88,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.62,
+      "power_eur": 0.28,
+      "total_eur": 1.9
+    },
+    {
+      "day": "2026-10-31",
+      "wh": 11250,
+      "kwh": 11.25,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.84,
+      "power_eur": 0.28,
+      "total_eur": 2.12
+    },
+    {
+      "day": "2026-11-01",
+      "wh": 12620,
+      "kwh": 12.62,
+      "partial": false,
+      "today": false,
+      "energy_eur": 2.07,
+      "power_eur": 0.28,
+      "total_eur": 2.35
+    },
+    {
+      "day": "2026-11-02",
+      "wh": 4990,
+      "kwh": 4.99,
+      "partial": false,
+      "today": false,
+      "energy_eur": 0.82,
+      "power_eur": 0.28,
+      "total_eur": 1.1
+    },
+    {
+      "day": "2026-11-03",
+      "wh": 6360,
+      "kwh": 6.36,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.04,
+      "power_eur": 0.28,
+      "total_eur": 1.32
+    },
+    {
+      "day": "2026-11-04",
+      "wh": 7730,
+      "kwh": 7.73,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.27,
+      "power_eur": 0.28,
+      "total_eur": 1.55
+    },
+    {
+      "day": "2026-11-05",
+      "wh": 2875,
+      "kwh": 2.875,
+      "partial": false,
+      "today": true,
+      "energy_eur": 0.47,
+      "power_eur": 0.28,
+      "total_eur": 0.75
+    }
+  ],
+  "totals": {
+    "days_priced": 31,
+    "days_missing": 0,
+    "days_partial": 0,
+    "kwh": 250.825,
+    "energy_eur": 41.1,
+    "power_eur": 8.78,
+    "total_eur": 49.88
+  }
+}

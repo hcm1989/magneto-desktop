@@ -1322,6 +1322,85 @@ async fn fetch_mystique_bill_check() -> Result<serde_json::Value, String> {
     Ok(body)
 }
 
+/// v1.56: allowlist for the Mystique energy-cost card. Only 7 (also the no-arg default) and 31
+/// are ever requested; the value is never formatted into the URL. Anything else fails before a
+/// token or client is touched. Mirror of energy_days_path.
+fn energy_cost_path(days: Option<i64>) -> Result<&'static str, String> {
+    match days {
+        None | Some(7) => Ok("/telemetry/mystique/energy/cost?days=7"),
+        Some(31) => Ok("/telemetry/mystique/energy/cost?days=31"),
+        Some(_) => Err("days unavailable".to_string()),
+    }
+}
+
+fn energy_cost_503(detail: Option<&str>) -> String {
+    match detail {
+        Some("no energy_wh yet") => "no energy_wh yet (FastAPI 503)".to_string(),
+        Some("no energy days yet") => "no energy days yet (FastAPI 503)".to_string(),
+        _ => http_text("energy cost", 503),
+    }
+}
+
+/// schema_version 1 with finite totals and a days array. Anything else is a fixed string.
+fn energy_cost_schema(body: &serde_json::Value) -> Result<(), String> {
+    match body.get("schema_version").and_then(|v| v.as_i64()) {
+        Some(1) => {}
+        Some(_) => return Err("energy cost: unsupported schema".to_string()),
+        None => return Err("energy cost unavailable (bad payload)".to_string()),
+    }
+    let totals = body
+        .get("totals")
+        .and_then(|v| v.as_object())
+        .ok_or_else(|| "energy cost unavailable (bad payload)".to_string())?;
+    for key in ["kwh", "energy_eur", "power_eur", "total_eur"] {
+        let ok = totals
+            .get(key)
+            .and_then(|v| v.as_f64())
+            .map(|n| n.is_finite())
+            .unwrap_or(false);
+        if !ok {
+            return Err("energy cost unavailable (bad payload)".to_string());
+        }
+    }
+    if !body.get("days").map(|d| d.is_array()).unwrap_or(false) {
+        return Err("energy cost unavailable (bad payload)".to_string());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn fetch_mystique_energy_cost(days: Option<i64>) -> Result<serde_json::Value, String> {
+    let path = energy_cost_path(days)?;
+    load_env();
+    let tok = token()?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}{path}"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("energy cost", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        let detail = res
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(|s| s.to_string()));
+        return Err(energy_cost_503(detail.as_deref()));
+    }
+    // 504 is http_text (red). The body is not read for a stale detail.
+    if !status.is_success() {
+        return Err(http_text("energy cost", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("energy cost", "JSON", e))?;
+    energy_cost_schema(&body)?;
+    Ok(body)
+}
+
 // v1.29 (R1-desktop): read-only relay state for the Relays card (GET /telemetry/sabretooth/relays,
 // magneto-api 0.107.0). Always Ok: {"code": u16|null, "body": json|null, "timeout": bool}. All mapping and
 // wording live in src/relays.js (pinned to magneto-web lib/relays.mjs by the shared golden). GET only —
@@ -1775,6 +1854,7 @@ pub fn run() {
             fetch_loadshed_dryrun,
             fetch_loadshed_summary,
             fetch_mystique_bill_check,
+            fetch_mystique_energy_cost,
             fetch_sentinel_snapshot,
             fetch_sabretooth_relays,
             fetch_sabretooth_link_health,
@@ -3662,5 +3742,283 @@ mod leaf_dht_tests {
         assert_eq!(LEAVES_AGE_PATH, "/telemetry/leaves/age");
         assert_eq!(DHT_STATS_PATH, "/telemetry/sabretooth/dht/stats");
         assert!(!LEAVES_AGE_PATH.contains('?') && !DHT_STATS_PATH.contains('?'));
+    }
+}
+
+#[cfg(test)]
+mod energy_cost_tests {
+    // v1.56: GET /telemetry/mystique/energy/cost. Dummy token only. 127.0.0.1 before any fetch.
+    // v1.48 A7: an empty token is set with set_var, never cleared, so dotenvy cannot load a real one.
+    use super::*;
+    use serde_json::json;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    const DUMMY: &str = "dummy-v156-not-a-token";
+
+    type Log = Arc<Mutex<Vec<(String, bool)>>>;
+
+    fn fixture(name: &str) -> String {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../scripts/fixtures/energy-cost-bodies")
+            .join(name);
+        std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("fixture {name}: {e}"))
+    }
+
+    fn auth_ok(req: &str) -> bool {
+        let want = format!("Bearer {DUMMY}");
+        req.lines().any(|h| {
+            let mut parts = h.splitn(2, ':');
+            let name = parts.next().unwrap_or("").trim();
+            let val = parts.next().unwrap_or("").trim();
+            name.eq_ignore_ascii_case("authorization") && val == want
+        })
+    }
+
+    /// 127.0.0.1 only. The log stores the request line and whether the dummy bearer matched.
+    /// The header value is never stored.
+    fn serve(code: u16, body: String) -> (String, Log) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 2048];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => buf.extend_from_slice(&b[..n]),
+                    }
+                }
+                let req = String::from_utf8_lossy(&buf).to_string();
+                let line = req.lines().next().unwrap_or("").to_string();
+                let ok = auth_ok(&req);
+                lg.lock().unwrap().push((line, ok));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    /// M = wh null. P = partial && wh != null. Not totals.days_partial.
+    fn mp(body: &serde_json::Value) -> (i64, i64) {
+        let mut m = 0i64;
+        let mut p = 0i64;
+        for d in body["days"].as_array().unwrap() {
+            let wh_null = d.get("wh").map(|v| v.is_null()).unwrap_or(true);
+            let partial = d.get("partial").and_then(|v| v.as_bool()).unwrap_or(false);
+            if wh_null {
+                m += 1;
+            } else if partial {
+                p += 1;
+            }
+        }
+        (m, p)
+    }
+
+    #[test]
+    fn path_allowlist() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let (base, log) = serve(200, fixture("happy-7.json"));
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        assert_eq!(energy_cost_path(None).unwrap(), "/telemetry/mystique/energy/cost?days=7");
+        assert_eq!(energy_cost_path(Some(7)).unwrap(), "/telemetry/mystique/energy/cost?days=7");
+        assert_eq!(energy_cost_path(Some(31)).unwrap(), "/telemetry/mystique/energy/cost?days=31");
+        assert_eq!(energy_cost_path(Some(30)).unwrap_err(), "days unavailable");
+        for d in [0_i64, 1, 6, 8, 30, 32, -1, 365] {
+            let err = rt().block_on(fetch_mystique_energy_cost(Some(d))).unwrap_err();
+            assert_eq!(err, "days unavailable", "days={d}");
+        }
+        assert!(log.lock().unwrap().is_empty(), "bad days never calls the API");
+        let _ = rt().block_on(fetch_mystique_energy_cost(None)).unwrap();
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].0, "GET /telemetry/mystique/energy/cost?days=7 HTTP/1.1");
+        assert!(got[0].1, "authorization matched the dummy bearer");
+        let _ = rt().block_on(fetch_mystique_energy_cost(Some(7))).unwrap();
+        let _ = rt().block_on(fetch_mystique_energy_cost(Some(31))).unwrap();
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[1].0, "GET /telemetry/mystique/energy/cost?days=7 HTTP/1.1");
+        assert_eq!(got[2].0, "GET /telemetry/mystique/energy/cost?days=31 HTTP/1.1");
+    }
+
+    #[test]
+    fn happy_7_parse() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let raw = fixture("happy-7.json");
+        let (base, _) = serve(200, raw.clone());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        let got = rt().block_on(fetch_mystique_energy_cost(None)).unwrap();
+        let want: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(got, want);
+        assert_eq!(mp(&got), (0, 0));
+    }
+
+    #[test]
+    fn happy_31_parse() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let raw = fixture("happy-31.json");
+        let (base, log) = serve(200, raw.clone());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        let got = rt().block_on(fetch_mystique_energy_cost(Some(31))).unwrap();
+        let want: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(got, want);
+        assert_eq!(got["totals"]["energy_eur"], json!(41.1));
+        assert_eq!(got["totals"]["total_eur"], json!(49.88));
+        assert_eq!(log.lock().unwrap()[0].0, "GET /telemetry/mystique/energy/cost?days=31 HTTP/1.1");
+    }
+
+    #[test]
+    fn missing_mixed_partial_mp() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let cases = [
+            ("missing.json", (1, 0), 1_i64),
+            ("mixed.json", (1, 1), 2),
+            ("partial.json", (0, 1), 1),
+        ];
+        for (name, want_mp, days_partial) in cases {
+            let raw = fixture(name);
+            let (base, _) = serve(200, raw.clone());
+            std::env::set_var("MAGNETO_API_BASE_URL", &base);
+            assert!(base.starts_with("http://127.0.0.1:"));
+            let got = rt().block_on(fetch_mystique_energy_cost(Some(7))).unwrap();
+            let want: serde_json::Value = serde_json::from_str(&raw).unwrap();
+            assert_eq!(got, want, "{name}");
+            assert_eq!(mp(&got), want_mp, "{name}");
+            assert_eq!(got["totals"]["days_partial"], json!(days_partial), "{name}");
+            if name == "mixed.json" {
+                assert_ne!(mp(&got).1, days_partial, "P is not totals.days_partial");
+            }
+            if name == "missing.json" {
+                assert_eq!(mp(&got).1, 0);
+                assert_ne!(mp(&got).1, got["totals"]["days_partial"].as_i64().unwrap());
+            }
+        }
+    }
+
+    #[test]
+    fn schema_2_and_bad_payload() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let mut v: serde_json::Value = serde_json::from_str(&fixture("happy-7.json")).unwrap();
+        v["schema_version"] = json!(2);
+        let (base, _) = serve(200, serde_json::to_string(&v).unwrap());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        let err = rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err();
+        assert_eq!(err, "energy cost: unsupported schema");
+        assert!(!err.contains("56.725") && !err.contains("9.28"));
+        let (base, _) = serve(200, "{\"schema_version\":1}".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let err = rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err();
+        assert_eq!(err, "energy cost unavailable (bad payload)");
+        let (base, _) = serve(200, "{not json".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let err = rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err();
+        assert_eq!(err, "energy cost unavailable (bad payload)");
+    }
+
+    #[test]
+    fn http_401_404_500_504_503() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let (base, _) = serve(401, "{\"detail\":\"x\"}".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        assert_eq!(
+            rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err(),
+            "unauthorized (check MAGNETO_API_TOKEN)"
+        );
+        for (code, want) in [(404u16, "energy cost unavailable (HTTP 404)"), (500, "energy cost unavailable (HTTP 500)")] {
+            let (base, _) = serve(code, "{\"detail\":\"x\"}".to_string());
+            std::env::set_var("MAGNETO_API_BASE_URL", &base);
+            assert_eq!(rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err(), want);
+        }
+        let (base, _) = serve(504, "{\"detail\":\"stale-marker\"}".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let err = rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err();
+        assert_eq!(err, "energy cost unavailable (HTTP 504)");
+        assert!(!err.contains("stale-marker"));
+        for detail in ["no energy_wh yet", "no energy days yet"] {
+            let (base, _) = serve(503, format!("{{\"detail\":\"{detail}\"}}"));
+            std::env::set_var("MAGNETO_API_BASE_URL", &base);
+            assert_eq!(
+                rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err(),
+                format!("{detail} (FastAPI 503)")
+            );
+        }
+        let (base, _) = serve(503, "{\"detail\":\"other\"}".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let err = rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err();
+        assert_eq!(err, "energy cost unavailable (HTTP 503)");
+        assert!(!err.contains("other"));
+    }
+
+    #[test]
+    fn timeout_and_unreachable() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        std::env::set_var("MAGNETO_API_BASE_URL", &closed);
+        assert!(closed.starts_with("http://127.0.0.1:"));
+        assert_eq!(
+            rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err(),
+            "energy cost unreachable"
+        );
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let hang = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for s in l.incoming().flatten() {
+                held.push(s);
+            }
+        });
+        std::env::set_var("MAGNETO_API_BASE_URL", &hang);
+        let t0 = std::time::Instant::now();
+        let err = rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err();
+        assert_eq!(err, "energy cost timeout");
+        assert!(t0.elapsed() >= std::time::Duration::from_secs(4));
+        assert!(t0.elapsed() < std::time::Duration::from_secs(8));
+    }
+
+    #[test]
+    fn dummy_loopback_before_fetch() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let (base, log) = serve(200, fixture("happy-7.json"));
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(DUMMY));
+        let got = rt().block_on(fetch_mystique_energy_cost(None)).unwrap();
+        assert_eq!(got["totals"]["total_eur"], json!(11.26));
+        assert!(log.lock().unwrap()[0].1, "dummy bearer accepted");
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""));
+        let n = log.lock().unwrap().len();
+        let err = rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err();
+        assert_eq!(err, "MAGNETO_API_TOKEN is not set");
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert_eq!(log.lock().unwrap().len(), n, "empty token sends nothing");
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
     }
 }

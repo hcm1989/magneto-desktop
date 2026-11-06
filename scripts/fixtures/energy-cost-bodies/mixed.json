@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "tz": "Europe/Lisbon",
+  "as_of": "2026-11-05T18:00:00+00:00",
+  "days_requested": 7,
+  "prices": {
+    "energy_eur_per_kwh": 0.1638,
+    "power_eur_per_day": 0.2833,
+    "source": "bill_check",
+    "vat_included": false
+  },
+  "days": [
+    {
+      "day": "2026-10-30",
+      "wh": 8200,
+      "kwh": 8.2,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.34,
+      "power_eur": 0.28,
+      "total_eur": 1.62
+    },
+    {
+      "day": "2026-10-31",
+      "wh": null,
+      "kwh": null,
+      "partial": true,
+      "today": false,
+      "energy_eur": null,
+      "power_eur": 0.28,
+      "total_eur": null
+    },
+    {
+      "day": "2026-11-01",
+      "wh": 7600,
+      "kwh": 7.6,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.24,
+      "power_eur": 0.28,
+      "total_eur": 1.52
+    },
+    {
+      "day": "2026-11-02",
+      "wh": 10400,
+      "kwh": 10.4,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.7,
+      "power_eur": 0.28,
+      "total_eur": 1.98
+    },
+    {
+      "day": "2026-11-03",
+      "wh": 8800,
+      "kwh": 8.8,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.44,
+      "power_eur": 0.28,
+      "total_eur": 1.72
+    },
+    {
+      "day": "2026-11-04",
+      "wh": 9500,
+      "kwh": 9.5,
+      "partial": false,
+      "today": false,
+      "energy_eur": 1.56,
+      "power_eur": 0.28,
+      "total_eur": 1.84
+    },
+    {
+      "day": "2026-11-05",
+      "wh": 3125,
+      "kwh": 3.125,
+      "partial": true,
+      "today": true,
+      "energy_eur": 0.51,
+      "power_eur": 0.28,
+      "total_eur": 0.79
+    }
+  ],
+  "totals": {
+    "days_priced": 6,
+    "days_missing": 1,
+    "days_partial": 2,
+    "kwh": 47.625,
+    "energy_eur": 7.79,
+    "power_eur": 1.98,
+    "total_eur": 9.77
+  }
+}
