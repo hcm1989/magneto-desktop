@@ -309,9 +309,9 @@ Only Helder removes the test worktree, by hand (`git worktree remove`), not in a
 
 [V10] Optional live read once magneto-api 0.115.0 is on the Pi. 200 or 503 are both valid. Never require `disconnects>0`. This is outside the fake blocks. The [V5] guard rejects any non-fake URL or token, so a live read is a separate process Helder starts only when he means to, with the real base URL set by hand in that process. Do not paste the real token into a block.
 
-Fixture pins (implementation-time sha256 of `scripts/fixtures/continuity-bodies`):
-- `ok.json` `82e105379353d270f7551e374997643c4fe270d9c0b30fcc050f1ad905921389`
-- `truncated.json` `8abf5200808445e037d13312be4493d261b20be2c4bc359cc2bd7259a9b1e553`
-- `stale_tail.json` `a80b03fdbb9443ea78b7ed6a8bde928972be917c1810bc6407ac3fb2952e08c6`
-- `schema2.json` `f3b42cfee45d527de4b2173aef3a9e6a1ab2fe8ef311b8b73b04cebfbbeff04e`
-- `sum_drift.json` `da6f7053fb877e9d582f87920579970a4602837c3a80a6b97fdda3afa06c1108`
+Fixture pins (`ok`, `truncated`, `stale_tail`, `schema2` are byte copies of magneto-web @ f2826685; `sum_drift` is ok.json with only `covered_s` drifted to 3600.2):
+- `ok.json` `d824d38c4ad6720a9a18502d4f03d6e0f7424e553bab667d1e9cedfdc47a3ca7`
+- `truncated.json` `524c5271100d0e90f0f3fafea06ed526974d8986f5a701f1464146e6ce388625`
+- `stale_tail.json` `261db1f7bbfa15bc66214fb2c529ae16a9d992d181ed24dc85c8fae1902f09d0`
+- `schema2.json` `2aec04960eae256890eab7304ba6c491588faa30962010260368a48190d2c792`
+- `sum_drift.json` `e9f09ee0e6bf961c693c7ba508a87a32fef5b7983e73285468a3be08f11e2002`

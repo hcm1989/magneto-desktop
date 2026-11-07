@@ -590,14 +590,14 @@ function updateGroupCollapse() {
   setGroupOpen("Health", healthClear, healthText, healthGS.tone);
 
   const mystIds = ["power", "voltage", "current", "frequency", "energy"];
-  const mystOkN = mystIds.filter(cardOk).length, contHost = document.getElementById("mystique-continuity"), contFault = !!(contHost && contHost.id === "mystique-continuity" && !cardOk("mystique-continuity"));
-  const mystClear = mystColor === C_GREEN && mystOkN === 5 && !contFault;
+  const mystOkN = mystIds.filter(cardOk).length, contHost = document.getElementById("mystique-continuity"), contPresent = !!(contHost && contHost.id === "mystique-continuity"), contWaiting = !!(contPresent && contHost.classList.contains("waiting")), contFault = !!(contPresent && !cardOk("mystique-continuity") && !contWaiting);
+  const mystClear = mystColor === C_GREEN && mystOkN === 5 && !contFault && !contWaiting;
   const mystGS = groupSum(mystIds, {
     mode: "multi",
     mystique: true,
     allOkText: "5 ok · fresh",
   });
-  setGroupOpen("Mystique", mystClear, contFault ? "err" : mystGS.text, contFault ? "red" : mystGS.tone);
+  setGroupOpen("Mystique", mystClear, contFault ? "err" : mystGS.text, contFault ? "red" : continuityGroupTone(contHost, mystGS.tone));
 
   const sabreIds = ["status", "dht"];
   const sabreOkN = sabreIds.filter(cardOk).length;
@@ -1779,6 +1779,16 @@ function scheduleEnergyCost() {
 }
 
 // v1.60: Mystique receive-continuity card — own 30 s chain (not the 12 s tick).
+// Waiting is not a fault: the group stays open with a grey summary, not a red one.
+function continuityGroupTone(host, baseTone) {
+  const present = !!(host && host.id === "mystique-continuity");
+  const waiting = !!(present && host.classList && host.classList.contains("waiting"));
+  const fault = !!(present && !waiting && host.classList && (host.classList.contains("err") || host.classList.contains("stale")));
+  if (fault) return "red";
+  if (waiting && baseTone !== "red") return "grey";
+  return baseTone;
+}
+
 let continuityTimer;
 let continuityApplyGate = null;
 

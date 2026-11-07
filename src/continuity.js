@@ -18,7 +18,7 @@
   var E_SCHEMA = "continuity: unsupported schema";
   var E_BAD = "continuity unavailable (bad payload)";
   var SUM_TOL = 0.1 + 1e-9;
-  var SUM_NOTE = "covered_s differs from online_s + gap_s + api_gap_s";
+  var SUM_NOTE = "sum check: covered_s differs from online_s + gap_s + api_gap_s";
   var SOURCE = "magneto-api live receive of power_w";
   var TITLE = "Mystique continuity \u00b7 read-only";
   var WAITING_RE = /^no .+ yet \(FastAPI 503\)$/;
@@ -27,6 +27,10 @@
 
   function fin(v) {
     return typeof v === "number" && Number.isFinite(v);
+  }
+
+  function nonNeg(v) {
+    return fin(v) && v >= 0;
   }
 
   function obj(v) {
@@ -64,8 +68,8 @@
     if (!obj(w) || !obj(ring) || !obj(w.sessions)) return { ok: false, error: E_BAD };
     if (typeof body.source !== "string" || !body.source) return { ok: false, error: E_BAD };
     if (typeof body.as_of !== "string") return { ok: false, error: E_BAD };
-    if (!fin(body.gap_threshold_s)) return { ok: false, error: E_BAD };
-    if (!fin(w.window_s) || !fin(w.covered_s) || !fin(w.online_s) || !fin(w.gap_s) || !fin(w.api_gap_s)) {
+    if (typeof w.coverage_start !== "string" || !w.coverage_start) return { ok: false, error: E_BAD };
+    if (!nonNeg(body.gap_threshold_s) || !nonNeg(w.window_s) || !nonNeg(w.covered_s) || !nonNeg(w.online_s) || !nonNeg(w.gap_s) || !nonNeg(w.api_gap_s) || !nonNeg(w.max_gap_s)) {
       return { ok: false, error: E_BAD };
     }
     if (typeof w.complete !== "boolean" || typeof ring.truncated !== "boolean") return { ok: false, error: E_BAD };
@@ -104,19 +108,20 @@
     if (covered == null || windowS == null || gap == null || apiGap == null || thresh == null || open == null) {
       return { ok: false, error: E_BAD, color: C_RED, lines: [] };
     }
-    var coverage = covered + " / " + windowS + " s · complete " + (w.complete ? "yes" : "no");
+    var coverage = covered + " / " + windowS + " s · " + w.coverage_start + " · complete " + (w.complete ? "yes" : "no");
+    if (!w.complete) coverage += " · incomplete";
     if (ring.truncated) coverage += " · truncated";
     var lines = [
       { kind: "caption", text: CAPTION },
       { kind: "coverage", text: coverage },
-      { kind: "disconnects", text: String(w.disconnects) + " · " + gap + " s" },
+      { kind: "disconnects", text: "receive holes " + String(w.disconnects) + " · " + gap + " s" },
       { kind: "n1", text: N1 },
       { kind: "api", text: String(w.api_gaps) + " · " + apiGap + " s" },
       { kind: "api-label", text: API_SIDE },
       { kind: "source", text: model.source },
     ];
     if (model.sumExceeds) lines.push({ kind: "sum", text: SUM_NOTE });
-    lines.push({ kind: "footer", text: model.as_of + " · " + thresh + " · " + open });
+    lines.push({ kind: "footer", text: model.as_of + " · " + thresh + " · open " + open });
     return { ok: true, error: null, color: null, lines: lines };
   }
 

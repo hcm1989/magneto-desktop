@@ -14,13 +14,13 @@ const ROOT = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPat
 const ENERGY_COST_SHA = "56b75801f72c960f666efb9a66bd2ad203c6ee7c469b875fc28d04e7f2e3e796";
 const ENERGY_BLOCK_SHA = "b7552e777359ed78b9e415829200d088012abd9b31394364b10f221befa30ec6";
 const SHAS = {
-  "ok.json": "82e105379353d270f7551e374997643c4fe270d9c0b30fcc050f1ad905921389",
-  "truncated.json": "8abf5200808445e037d13312be4493d261b20be2c4bc359cc2bd7259a9b1e553",
-  "stale_tail.json": "a80b03fdbb9443ea78b7ed6a8bde928972be917c1810bc6407ac3fb2952e08c6",
-  "schema2.json": "f3b42cfee45d527de4b2173aef3a9e6a1ab2fe8ef311b8b73b04cebfbbeff04e",
-  "sum_drift.json": "da6f7053fb877e9d582f87920579970a4602837c3a80a6b97fdda3afa06c1108",
+  "ok.json": "d824d38c4ad6720a9a18502d4f03d6e0f7424e553bab667d1e9cedfdc47a3ca7",
+  "truncated.json": "524c5271100d0e90f0f3fafea06ed526974d8986f5a701f1464146e6ce388625",
+  "stale_tail.json": "261db1f7bbfa15bc66214fb2c529ae16a9d992d181ed24dc85c8fae1902f09d0",
+  "schema2.json": "2aec04960eae256890eab7304ba6c491588faa30962010260368a48190d2c792",
+  "sum_drift.json": "e9f09ee0e6bf961c693c7ba508a87a32fef5b7983e73285468a3be08f11e2002",
 };
-const WEB_PINS_NOTE = "implementation pins (magneto-web #75 was not readable from this environment; see the PR)";
+const WEB_PINS_NOTE = "web f2826685 pin; sum_drift derived from ok.json";
 
 const groups = { B1: [], B2: [], B3: [], B4: [], B5: [], B6: [], B7: [], B8: [], B9: [] };
 function ok(id, cond, msg) {
@@ -164,7 +164,16 @@ if (C) {
 
   const stale = bodies["stale_tail.json"] ? C.continuityDisplay(C.normalizeContinuity(bodies["stale_tail.json"])) : null;
   const staleText = stale && stale.ok ? stale.lines.map((l) => l.text).join("\n") : "";
-  ok("B1", !!(stale && stale.ok && staleText.includes("· 0") && staleText.includes("1 ·")), "stale_tail shows open 0 and the returned disconnects");
+  ok("B1", !!(okView && okView.lines.some((l) => l.text.indexOf(bodies["ok.json"].window.coverage_start) >= 0)), "ok display shows coverage_start");
+  const neg = bodies["ok.json"] ? JSON.parse(JSON.stringify(bodies["ok.json"])) : null;
+  if (neg) {
+    neg.window.covered_s = -1;
+    ok("B1", C.normalizeContinuity(neg).ok === false && C.normalizeContinuity(neg).error === C.E_BAD, "negative covered_s is a bad payload");
+    const bare = JSON.parse(JSON.stringify(bodies["ok.json"]));
+    delete bare.window.coverage_start;
+    ok("B1", C.normalizeContinuity(bare).error === C.E_BAD, "missing coverage_start is a bad payload");
+  }
+  ok("B1", !!(stale && stale.ok && staleText.includes("open 0") && staleText.includes("receive holes " + bodies["stale_tail.json"].window.disconnects)), "stale_tail shows open 0 and the returned disconnects");
 } else {
   ok("B2", false, "continuity module absent");
   ok("B7", false, "continuity module absent");
@@ -289,6 +298,16 @@ if (!applyCatch || !applyOk || !C || !bodies["ok.json"]) {
     ok("B3", host.className === "waiting" && !host.classList.contains("kept"), "B3 class waiting, not kept");
     const errLine = host.children.find((c) => c && c.style && c.style.color);
     ok("B3", !!(errLine && errLine.style.color === "#6b7280"), "B3 grey #6b7280");
+    const toneSrc = fnBody(main, "function continuityGroupTone");
+    let tone = null;
+    if (toneSrc) {
+      const tctx = { host: host };
+      vm.createContext(tctx);
+      vm.runInContext(toneSrc + "\nthis.tone = continuityGroupTone(host, 'plain');", tctx);
+      tone = tctx.tone;
+    }
+    ok("B3", tone === "grey" && tone !== "red", "B3 group summary tone is grey, not red, got " + JSON.stringify(tone));
+    ok("B3", /contWaiting/.test(main) && /continuityGroupTone\(contHost, mystGS\.tone\)/.test(main), "B3 waiting is excluded from contFault and the grey tone is applied");
   }
   {
     const host = makeHost();
