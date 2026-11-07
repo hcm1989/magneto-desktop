@@ -590,14 +590,14 @@ function updateGroupCollapse() {
   setGroupOpen("Health", healthClear, healthText, healthGS.tone);
 
   const mystIds = ["power", "voltage", "current", "frequency", "energy"];
-  const mystOkN = mystIds.filter(cardOk).length;
-  const mystClear = mystColor === C_GREEN && mystOkN === 5;
+  const mystOkN = mystIds.filter(cardOk).length, contHost = document.getElementById("mystique-continuity"), contFault = !!(contHost && contHost.id === "mystique-continuity" && !cardOk("mystique-continuity"));
+  const mystClear = mystColor === C_GREEN && mystOkN === 5 && !contFault;
   const mystGS = groupSum(mystIds, {
     mode: "multi",
     mystique: true,
     allOkText: "5 ok · fresh",
   });
-  setGroupOpen("Mystique", mystClear, mystGS.text, mystGS.tone);
+  setGroupOpen("Mystique", mystClear, contFault ? "err" : mystGS.text, contFault ? "red" : mystGS.tone);
 
   const sabreIds = ["status", "dht"];
   const sabreOkN = sabreIds.filter(cardOk).length;
@@ -1778,6 +1778,83 @@ function scheduleEnergyCost() {
   }, ms);
 }
 
+// v1.60: Mystique receive-continuity card — own 30 s chain (not the 12 s tick).
+let continuityTimer;
+let continuityApplyGate = null;
+
+function continuityHost() {
+  const host = document.getElementById("mystique-continuity");
+  if (!host || host.id !== "mystique-continuity") return null;
+  return host;
+}
+
+function applyContinuityCatch(host, msg) {
+  const C = window.Continuity;
+  if (!host || !C) return;
+  if (msg === C.E_SCHEMA) {
+    if (window.ErrText) window.ErrText.keep(host, msg, "err-schema");
+    host.className = "err";
+    C.paintContinuity(host, { ok: false, error: msg, color: C.C_RED });
+    return;
+  }
+  // errtext.js keep() only skips cls "err" when the text ends in " HTTP 504".
+  // http_text emits "(HTTP 504)", so clear a 504 the same way: non-err class, then red err.
+  if (/ \(HTTP 504\)$/.test(msg)) {
+    if (window.ErrText) window.ErrText.keep(host, msg, "err-504");
+    host.className = "err";
+    C.paintContinuity(host, { ok: false, error: msg, color: C.C_RED });
+    return;
+  }
+  const waiting = isWaiting(msg);
+  const cls = waiting ? "waiting" : "err";
+  if (window.ErrText && window.ErrText.keep(host, msg, cls)) return;
+  host.className = cls;
+  C.paintContinuity(host, { ok: false, error: msg, color: waiting ? C.C_GREY : C.C_RED });
+}
+
+function applyContinuityOk(host, view) {
+  const C = window.Continuity;
+  if (!host || !C) return;
+  if (window.ErrText) window.ErrText.ok(host);
+  host.className = "watts";
+  C.paintContinuity(host, view);
+}
+
+async function loadContinuity() {
+  const host = continuityHost();
+  const C = window.Continuity;
+  if (!host || !C) return;
+  if (!continuityApplyGate) continuityApplyGate = window.IngestHealth
+    ? window.IngestHealth.createApplyGate()
+    : { _n: 0, start() { this._n += 1; return this._n; }, isCurrent(id) { return id === this._n; } };
+  const id = continuityApplyGate.start();
+  try {
+    const body = await invoke("fetch_mystique_power_continuity");
+    if (!continuityApplyGate.isCurrent(id)) return;
+    const view = C.continuityDisplay(C.normalizeContinuity(body));
+    if (!view.ok) {
+      applyContinuityCatch(host, view.error);
+      return;
+    }
+    applyContinuityOk(host, view);
+  } catch (e) {
+    if (!continuityApplyGate.isCurrent(id)) return;
+    applyContinuityCatch(host, C.catchContinuity(e));
+  }
+}
+
+function scheduleContinuity() {
+  clearTimeout(continuityTimer);
+  if (document.hidden) return;
+  const ms = window.Continuity ? window.Continuity.CONTINUITY_POLL_MS : 30000;
+  continuityTimer = setTimeout(async () => {
+    if (!document.hidden) {
+      await loadContinuity();
+      scheduleContinuity();
+    }
+  }, ms);
+}
+
 // Paused while the window is hidden or minimised; back in view: refresh now, then the chain resumes.
 document.addEventListener("visibilitychange", () => {
   clearTimeout(timer);
@@ -1787,6 +1864,7 @@ document.addEventListener("visibilitychange", () => {
   clearTimeout(offlineTimer);
   clearTimeout(peakTimer);
   clearTimeout(energyCostTimer);
+  clearTimeout(continuityTimer);
   if (!document.hidden) {
     refresh();
     loadBillCheck().then(scheduleBillCheck);
@@ -1795,6 +1873,7 @@ document.addEventListener("visibilitychange", () => {
     loadOffline().then(scheduleOffline);
     loadPowerPeak().then(schedulePowerPeak);
     loadEnergyCost().then(scheduleEnergyCost);
+    loadContinuity().then(scheduleContinuity);
   }
 });
 document.getElementById("refresh").addEventListener("click", () => {
@@ -1811,6 +1890,9 @@ document.getElementById("refresh").addEventListener("click", () => {
   // v1.56: Refresh also fetches energy cost and resets its 5 min chain
   clearTimeout(energyCostTimer);
   loadEnergyCost().then(scheduleEnergyCost);
+  // v1.60: Refresh also fetches continuity and resets its single 30 s chain
+  clearTimeout(continuityTimer);
+  loadContinuity().then(scheduleContinuity);
   // v0.87: Refresh also fetches the offline banner and resets its chain
   clearTimeout(offlineTimer);
   loadOffline().then(scheduleOffline);
@@ -1833,6 +1915,7 @@ window.addEventListener("DOMContentLoaded", () => {
   if (window.EnergyCost) energyCostDays = window.EnergyCost.readStoredEnergyCostDays(energyCostStorage());
   wireEnergyCostToggle();
   loadEnergyCost().then(scheduleEnergyCost);
+  loadContinuity().then(scheduleContinuity);
   loadOffline().then(scheduleOffline);
   loadPowerPeak().then(schedulePowerPeak);
   startSentinelInputs();

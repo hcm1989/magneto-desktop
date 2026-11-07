@@ -72,6 +72,7 @@ jobs:
       - run: node scripts/check-leaves-age.mjs
       - run: node scripts/check-dht-stats.mjs
       - run: node scripts/check-energy-cost.mjs
+      - run: node scripts/check-continuity.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -190,9 +191,16 @@ jobs:
           out=$(cargo test --locked energy_cost_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q '8 passed' || { echo "FAIL: expected 8 passed in energy_cost_tests"; exit 1; }
+      - name: cargo test --locked (continuity, v1.60)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked continuity_tests -- --test-threads=1 2>&1) || { echo "$out"; exit 1; }
+          echo "$out"
+          echo "$out" | grep -q 'continuity_tests::' || { echo "FAIL: no continuity_tests:: tests"; exit 1; }
+          echo "$out" | grep -E 'test result: ok\. [1-9][0-9]* passed' >/dev/null || { echo "FAIL: continuity_tests passed count is 0"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 78 passed; 0 failed' || { echo "FAIL: expected 78 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 84 passed; 0 failed' || { echo "FAIL: expected 84 passed; 0 failed in the unfiltered run"; exit 1; }

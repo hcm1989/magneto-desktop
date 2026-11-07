@@ -1401,6 +1401,58 @@ async fn fetch_mystique_energy_cost(days: Option<i64>) -> Result<serde_json::Val
     Ok(body)
 }
 
+/// v1.60: Mystique power receive continuity. The window is a constant. No caller input.
+const CONTINUITY_PATH: &str = "/telemetry/mystique/power/continuity?window_s=3600";
+
+fn continuity_503(detail: Option<&str>) -> String {
+    match detail {
+        Some("no power_w history yet") => "no power_w history yet (FastAPI 503)".to_string(),
+        _ => http_text("continuity", 503),
+    }
+}
+
+/// schema_version 1 is ok. Any other number is the fixed unsupported-schema string.
+/// A missing schema_version is a bad payload (the card shows no numbers either way).
+fn continuity_schema(body: &serde_json::Value) -> Result<(), String> {
+    match body.get("schema_version").and_then(|v| v.as_i64()) {
+        Some(1) => Ok(()),
+        Some(_) => Err("continuity: unsupported schema".to_string()),
+        None => Err("continuity unavailable (bad payload)".to_string()),
+    }
+}
+
+#[tauri::command]
+async fn fetch_mystique_power_continuity() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = token()?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}{CONTINUITY_PATH}"))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+        .map_err(|e| net_err("continuity", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        let detail = res
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(|s| s.to_string()));
+        return Err(continuity_503(detail.as_deref()));
+    }
+    // 504 is http_text (red). The body is not read for a stale detail.
+    if !status.is_success() {
+        return Err(http_text("continuity", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("continuity", "JSON", e))?;
+    continuity_schema(&body)?;
+    Ok(body)
+}
+
 // v1.29 (R1-desktop): read-only relay state for the Relays card (GET /telemetry/sabretooth/relays,
 // magneto-api 0.107.0). Always Ok: {"code": u16|null, "body": json|null, "timeout": bool}. All mapping and
 // wording live in src/relays.js (pinned to magneto-web lib/relays.mjs by the shared golden). GET only —
@@ -1855,6 +1907,7 @@ pub fn run() {
             fetch_loadshed_summary,
             fetch_mystique_bill_check,
             fetch_mystique_energy_cost,
+            fetch_mystique_power_continuity,
             fetch_sentinel_snapshot,
             fetch_sabretooth_relays,
             fetch_sabretooth_link_health,
@@ -4016,6 +4069,211 @@ mod energy_cost_tests {
         assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""));
         let n = log.lock().unwrap().len();
         let err = rt().block_on(fetch_mystique_energy_cost(None)).unwrap_err();
+        assert_eq!(err, "MAGNETO_API_TOKEN is not set");
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert_eq!(log.lock().unwrap().len(), n, "empty token sends nothing");
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+    }
+}
+
+#[cfg(test)]
+mod continuity_tests {
+    // v1.60: GET /telemetry/mystique/power/continuity?window_s=3600.
+    // Dummy token only. 127.0.0.1 before any fetch. Empty token is set with set_var, never cleared.
+    use super::*;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    const DUMMY: &str = "dummy-v160-not-a-token";
+
+    type Log = Arc<Mutex<Vec<(String, bool)>>>;
+
+    fn fixture(name: &str) -> String {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../scripts/fixtures/continuity-bodies")
+            .join(name);
+        std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("fixture {name}: {e}"))
+    }
+
+    fn auth_ok(req: &str) -> bool {
+        let want = format!("Bearer {DUMMY}");
+        req.lines().any(|h| {
+            let mut parts = h.splitn(2, ':');
+            let name = parts.next().unwrap_or("").trim();
+            let val = parts.next().unwrap_or("").trim();
+            name.eq_ignore_ascii_case("authorization") && val == want
+        })
+    }
+
+    /// 127.0.0.1 only. The log stores the request line and whether the dummy bearer matched.
+    /// The header value is never stored.
+    fn serve(code: u16, body: String) -> (String, Log) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 2048];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => buf.extend_from_slice(&b[..n]),
+                    }
+                }
+                let req = String::from_utf8_lossy(&buf).to_string();
+                let line = req.lines().next().unwrap_or("").to_string();
+                let ok = auth_ok(&req);
+                lg.lock().unwrap().push((line, ok));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    #[test]
+    fn path_constant_and_dummy_auth() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let (base, log) = serve(200, fixture("ok.json"));
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        assert_eq!(CONTINUITY_PATH, "/telemetry/mystique/power/continuity?window_s=3600");
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(DUMMY));
+        let _ = rt().block_on(fetch_mystique_power_continuity()).unwrap();
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].0, "GET /telemetry/mystique/power/continuity?window_s=3600 HTTP/1.1");
+        assert!(got[0].1, "authorization matched the dummy bearer");
+    }
+
+    #[test]
+    fn schema_1_returns_body() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let raw = fixture("ok.json");
+        let (base, _) = serve(200, raw.clone());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        let got = rt().block_on(fetch_mystique_power_continuity()).unwrap();
+        let want: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(got, want);
+        assert_eq!(got["schema_version"], 1);
+        assert_eq!(got["source"], "magneto-api live receive of power_w");
+        assert_eq!(got["window"]["window_s"], 3600.0);
+    }
+
+    #[test]
+    fn schema_2_missing_and_bad_json() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let (base, _) = serve(200, fixture("schema2.json"));
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        let err = rt().block_on(fetch_mystique_power_continuity()).unwrap_err();
+        assert_eq!(err, "continuity: unsupported schema");
+        assert!(!err.contains("3600"));
+        let (base, _) = serve(200, "{\"source\":\"x\"}".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let err = rt().block_on(fetch_mystique_power_continuity()).unwrap_err();
+        assert_eq!(err, "continuity unavailable (bad payload)");
+        let (base, _) = serve(200, "{not json".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let err = rt().block_on(fetch_mystique_power_continuity()).unwrap_err();
+        assert_eq!(err, "continuity unavailable (bad payload)");
+    }
+
+    #[test]
+    fn http_401_404_500_504_503() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let (base, _) = serve(401, "{\"detail\":\"x\"}".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        assert_eq!(
+            rt().block_on(fetch_mystique_power_continuity()).unwrap_err(),
+            "unauthorized (check MAGNETO_API_TOKEN)"
+        );
+        for (code, want) in [
+            (404u16, "continuity unavailable (HTTP 404)"),
+            (500, "continuity unavailable (HTTP 500)"),
+            (422, "continuity unavailable (HTTP 422)"),
+        ] {
+            let (base, _) = serve(code, "{\"detail\":\"x\"}".to_string());
+            std::env::set_var("MAGNETO_API_BASE_URL", &base);
+            assert_eq!(rt().block_on(fetch_mystique_power_continuity()).unwrap_err(), want);
+        }
+        let (base, _) = serve(504, "{\"detail\":\"held\"}".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let err = rt().block_on(fetch_mystique_power_continuity()).unwrap_err();
+        assert_eq!(err, "continuity unavailable (HTTP 504)");
+        assert!(!err.contains("held"));
+        let (base, _) = serve(503, "{\"detail\":\"no power_w history yet\"}".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert_eq!(
+            rt().block_on(fetch_mystique_power_continuity()).unwrap_err(),
+            "no power_w history yet (FastAPI 503)"
+        );
+        let (base, _) = serve(503, "{\"detail\":\"other\"}".to_string());
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let err = rt().block_on(fetch_mystique_power_continuity()).unwrap_err();
+        assert_eq!(err, "continuity unavailable (HTTP 503)");
+        assert!(!err.contains("other"));
+    }
+
+    #[test]
+    fn timeout_and_unreachable() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        std::env::set_var("MAGNETO_API_BASE_URL", &closed);
+        assert!(closed.starts_with("http://127.0.0.1:"));
+        assert_eq!(
+            rt().block_on(fetch_mystique_power_continuity()).unwrap_err(),
+            "continuity unreachable"
+        );
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let hang = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for s in l.incoming().flatten() {
+                held.push(s);
+            }
+        });
+        std::env::set_var("MAGNETO_API_BASE_URL", &hang);
+        let t0 = std::time::Instant::now();
+        let err = rt().block_on(fetch_mystique_power_continuity()).unwrap_err();
+        assert_eq!(err, "continuity timeout");
+        assert!(t0.elapsed() >= std::time::Duration::from_secs(4));
+        assert!(t0.elapsed() < std::time::Duration::from_secs(8));
+    }
+
+    #[test]
+    fn empty_token_sends_nothing() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let (base, log) = serve(200, fixture("ok.json"));
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        assert!(base.starts_with("http://127.0.0.1:"));
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(DUMMY));
+        let _ = rt().block_on(fetch_mystique_power_continuity()).unwrap();
+        assert!(log.lock().unwrap()[0].1, "dummy bearer accepted");
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""));
+        let n = log.lock().unwrap().len();
+        let err = rt().block_on(fetch_mystique_power_continuity()).unwrap_err();
         assert_eq!(err, "MAGNETO_API_TOKEN is not set");
         std::thread::sleep(std::time::Duration::from_millis(200));
         assert_eq!(log.lock().unwrap().len(), n, "empty token sends nothing");

@@ -143,7 +143,7 @@ const jsFiles = all.filter((f) => /\.m?js$/.test(f));
 const html = fs.readFileSync(path.join(srcDir, "index.html"), "utf8");
 const tagged = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)].map((m) => m[1]);
 ok(all.every((f) => /\.m?js$/.test(f) || f === "index.html"), "F0 src/ ships only index.html + JS, got " + all.filter((f) => !/\.m?js$|^index\.html$/.test(f)));
-ok(jsFiles.length === 19 && tagged.every((f) => jsFiles.includes(f)) && jsFiles.every((f) => tagged.includes(f)), "F1 19 shipped src/*.js, all loaded by index.html, got " + jsFiles.length);
+ok(jsFiles.length === 20 && tagged.every((f) => jsFiles.includes(f)) && jsFiles.every((f) => tagged.includes(f)), "F1 20 shipped src/*.js, all loaded by index.html, got " + jsFiles.length);
 const found = {};
 for (const f of jsFiles) {
   const r = lex(fs.readFileSync(path.join(srcDir, f), "utf8"));

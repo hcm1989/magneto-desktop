@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "source": "magneto-api live receive of power_w",
+  "topic": "qe/asteroid-m/mystique/power_w",
+  "as_of": "2026-11-07T12:00:00+00:00",
+  "as_of_t": 1762516800.0,
+  "gap_threshold_s": 15.0,
+  "counter": {
+    "samples": 120
+  },
+  "api_mqtt": {
+    "link": "up",
+    "down_for_s": 0.0,
+    "grace_s": 15.0
+  },
+  "window": {
+    "window_s": 3600.0,
+    "coverage_start": "2026-11-07T11:00:00+00:00",
+    "covered_s": 3600.0,
+    "complete": true,
+    "samples": 120,
+    "online_s": 3490.0,
+    "gap_s": 90.0,
+    "api_gaps": 1,
+    "api_gap_s": 20.0,
+    "disconnects": 1,
+    "sessions": {
+      "open": 0,
+      "closed": 1
+    },
+    "max_gap_s": 90.0
+  },
+  "ring": {
+    "cap": 1000,
+    "kept": 120,
+    "history_window_s": 3600.0,
+    "truncated": false
+  }
+}
