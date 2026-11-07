@@ -171,7 +171,6 @@
     addLine(host, CAPTION, "ct-muted", null);
     addLine(host, d.coverage, "ct-line", null);
     addLine(host, d.disconnects, "ct-line", null);
-    addLine(host, d.n1, "ct-muted", null);
     addLine(host, d.apiSide, "ct-line", null);
     addLine(host, d.source, "ct-line", null);
     if (d.sumNote) addLine(host, d.sumNote, "ct-muted", "#9ca3af");

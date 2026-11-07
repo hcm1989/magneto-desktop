@@ -156,6 +156,16 @@ if (C) {
   ok("B2", !!(okView && okView.apiSide.indexOf(C.API_SIDE) >= 0), "display API-side label");
   ok("B2", !!(okView && okView.source === "magneto-api live receive of power_w"), "source verbatim");
   ok("B2", !!(okView && okView.disconnects.endsWith("receive holes")), "disconnect line ends with receive holes");
+  const paintHost = {
+    children: [],
+    replaceChildren() { this.children.length = 0; },
+    appendChild(c) { this.children.push(c); return c; },
+  };
+  C.paintContinuity(paintHost, okModel);
+  const painted = paintHost.children.map((c) => c.textContent || "").join("\n");
+  let n1Count = 0;
+  for (let at = 0; C.N1 && (at = painted.indexOf(C.N1, at)) >= 0; at += C.N1.length) n1Count += 1;
+  ok("B2", n1Count === 1, "N1 sentence appears exactly once, got " + n1Count);
 
   const near = bodies["ok.json"] ? JSON.parse(JSON.stringify(bodies["ok.json"])) : null;
   if (near) {
