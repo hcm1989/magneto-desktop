@@ -1841,12 +1841,12 @@ async function loadContinuity() {
   try {
     const body = await invoke("fetch_mystique_power_continuity");
     if (!continuityApplyGate.isCurrent(id)) return;
-    const view = C.continuityDisplay(C.normalizeContinuity(body));
-    if (!view.ok) {
-      applyContinuityCatch(host, view.error);
+    const model = C.normalizeContinuity(body);
+    if (!model.ok) {
+      applyContinuityCatch(host, model.error);
       return;
     }
-    applyContinuityOk(host, view);
+    applyContinuityOk(host, model);
   } catch (e) {
     if (!continuityApplyGate.isCurrent(id)) return;
     applyContinuityCatch(host, C.catchContinuity(e));

@@ -125,23 +125,37 @@ if (C) {
   ok("B1", C.SUM_TOL === 0.1 + 1e-9, "SUM_TOL is 0.1 + 1e-9");
   ok("B1", C.E_SCHEMA === "continuity: unsupported schema", "E_SCHEMA");
   ok("B1", C.SOURCE === "magneto-api live receive of power_w", "SOURCE constant");
-  const okView = bodies["ok.json"] ? C.continuityDisplay(C.normalizeContinuity(bodies["ok.json"])) : null;
-  ok("B1", !!(okView && okView.ok), "ok fixture normalizes");
+  const okModel = bodies["ok.json"] ? C.normalizeContinuity(bodies["ok.json"]) : null;
+  const okView = okModel ? C.continuityDisplay(okModel) : null;
+  ok("B1", !!(okModel && okModel.ok && okView), "ok fixture normalizes");
   const s2 = bodies["schema2.json"] ? C.normalizeContinuity(bodies["schema2.json"]) : null;
   ok("B1", !!(s2 && s2.ok === false && s2.error === C.E_SCHEMA), "schema2 normalizer");
   const s2d = s2 ? C.continuityDisplay(s2) : null;
-  ok("B1", !!(s2d && s2d.ok === false && s2d.lines.length === 0), "schema2 display has no lines");
+  ok("B1", s2d === null, "schema2 display has no lines");
   const drift = bodies["sum_drift.json"] ? C.normalizeContinuity(bodies["sum_drift.json"]) : null;
-  ok("B1", !!(drift && drift.ok && drift.sumExceeds === true), "sum_drift fixture exceeds");
+  ok("B1", !!(drift && drift.ok && drift.sumNote === C.SUM_NOTE), "sum_drift fixture exceeds");
+  const numeric = bodies["ok.json"] ? JSON.parse(JSON.stringify(bodies["ok.json"])) : null;
+  if (numeric) {
+    numeric.window.coverage_start = 1762443660;
+    numeric.window.complete = false;
+    const nrmNum = C.normalizeContinuity(numeric);
+    const dispNum = C.continuityDisplay(nrmNum);
+    ok("B1", nrmNum.ok === true && dispNum && dispNum.coverage.indexOf("coverage_start 1762443660") >= 0, "numeric coverage_start is accepted and shown when incomplete");
+  } else ok("B1", false, "ok fixture missing for numeric coverage_start");
+  const nullGap = bodies["ok.json"] ? JSON.parse(JSON.stringify(bodies["ok.json"])) : null;
+  if (nullGap) {
+    nullGap.window.max_gap_s = null;
+    ok("B1", C.normalizeContinuity(nullGap).ok === true, "null max_gap_s is valid");
+  } else ok("B1", false, "ok fixture missing for null max_gap_s");
 
-  ok("B2", C.CAPTION === "Receive continuity, not Mystique uptime.", "caption");
+  ok("B2", C.CAPTION === "Receive continuity, not Mystique uptime. " + C.N1, "caption");
   ok("B2", C.N1 === "A link blip under the 15 s grace can still count as a disconnect (API N1).", "N1 note");
   ok("B2", C.API_SIDE === "API-side \u2014 not Mystique\u2019s fault", "API-side label");
-  const texts = okView && okView.ok ? okView.lines.map((l) => l.text) : [];
-  ok("B2", texts.includes(C.CAPTION), "display caption");
-  ok("B2", texts.includes(C.N1), "display N1");
-  ok("B2", texts.includes(C.API_SIDE), "display API-side label");
-  ok("B2", texts.includes("magneto-api live receive of power_w"), "source verbatim");
+  ok("B2", C.SUM_NOTE === "sum check: covered_s differs from online_s + gap_s + api_gap_s", "SUM_NOTE");
+  ok("B2", !!(okView && okView.n1 === C.N1), "display N1");
+  ok("B2", !!(okView && okView.apiSide.indexOf(C.API_SIDE) >= 0), "display API-side label");
+  ok("B2", !!(okView && okView.source === "magneto-api live receive of power_w"), "source verbatim");
+  ok("B2", !!(okView && okView.disconnects.endsWith("receive holes")), "disconnect line ends with receive holes");
 
   const near = bodies["ok.json"] ? JSON.parse(JSON.stringify(bodies["ok.json"])) : null;
   if (near) {
@@ -149,22 +163,23 @@ if (C) {
     const nrm = C.normalizeContinuity(near);
     const view = C.continuityDisplay(nrm);
     const blob = JSON.stringify(view);
-    ok("B7", nrm && nrm.sumExceeds === false && view && view.ok && !blob.includes(C.SUM_NOTE), "diff 0.1000000002 has no note");
+    ok("B7", nrm && nrm.sumNote == null && view && view.sumNote == null && !blob.includes(C.SUM_NOTE), "diff 0.1000000002 has no note");
   } else ok("B7", false, "ok fixture missing");
   const far = bodies["sum_drift.json"] ? C.continuityDisplay(C.normalizeContinuity(bodies["sum_drift.json"])) : null;
-  ok("B7", !!(far && far.ok && far.lines.some((l) => l.kind === "sum" && l.text === C.SUM_NOTE)), "diff 0.2 soft note");
-  ok("B7", !!(far && far.lines.some((l) => l.kind === "coverage")), "diff 0.2 still shows numbers");
+  ok("B7", !!(far && far.sumNote === C.SUM_NOTE), "diff 0.2 soft note");
+  ok("B7", !!(far && far.coverage && far.coverage.indexOf("3600") >= 0), "diff 0.2 still shows numbers");
   if (C.sumAbsDiff && near) {
-    ok("B7", Math.abs(C.sumAbsDiff(near.window) - 0.1000000002) < 1e-12, "sumAbsDiff near");
+    const w = near.window;
+    ok("B7", Math.abs(C.sumAbsDiff(w.covered_s, w.online_s, w.gap_s, w.api_gap_s) - 0.1000000002) < 1e-12, "sumAbsDiff near");
   }
 
   const tr = bodies["truncated.json"] ? C.continuityDisplay(C.normalizeContinuity(bodies["truncated.json"])) : null;
-  const trText = tr && tr.ok ? tr.lines.map((l) => l.text).join("\n") : "";
-  ok("B8", trText.includes("truncated") && trText.includes("complete no"), "truncated badge and complete no, got " + JSON.stringify(trText));
+  const trText = tr ? [tr.coverage, tr.disconnects, tr.footer].join("\n") : "";
+  ok("B8", trText.includes("truncated") && trText.includes("complete no") && trText.indexOf("incomplete") < 0, "truncated badge and complete no, no redundant incomplete, got " + JSON.stringify(trText));
 
   const stale = bodies["stale_tail.json"] ? C.continuityDisplay(C.normalizeContinuity(bodies["stale_tail.json"])) : null;
-  const staleText = stale && stale.ok ? stale.lines.map((l) => l.text).join("\n") : "";
-  ok("B1", !!(okView && okView.lines.some((l) => l.text.indexOf(bodies["ok.json"].window.coverage_start) >= 0)), "ok display shows coverage_start");
+  const staleText = stale ? [stale.disconnects, stale.footer].join("\n") : "";
+  ok("B1", !!(okView && okView.coverage.indexOf("coverage_start") < 0), "complete card hides coverage_start");
   const neg = bodies["ok.json"] ? JSON.parse(JSON.stringify(bodies["ok.json"])) : null;
   if (neg) {
     neg.window.covered_s = -1;
@@ -173,7 +188,7 @@ if (C) {
     delete bare.window.coverage_start;
     ok("B1", C.normalizeContinuity(bare).error === C.E_BAD, "missing coverage_start is a bad payload");
   }
-  ok("B1", !!(stale && stale.ok && staleText.includes("open 0") && staleText.includes("receive holes " + bodies["stale_tail.json"].window.disconnects)), "stale_tail shows open 0 and the returned disconnects");
+  ok("B1", !!(stale && staleText.includes("open 0") && stale.disconnects === "2 · 40 s · receive holes"), "stale_tail shows open 0 and the returned disconnects");
 } else {
   ok("B2", false, "continuity module absent");
   ok("B7", false, "continuity module absent");
@@ -278,7 +293,7 @@ if (ctSrc && errSrc && main.includes("function applyContinuityCatch")) {
 }
 
 function paintGood(host) {
-  const view = C.continuityDisplay(C.normalizeContinuity(bodies["ok.json"]));
+  const view = C.normalizeContinuity(bodies["ok.json"]);
   applyOk(host, view);
   return view;
 }
