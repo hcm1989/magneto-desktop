@@ -69,6 +69,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.60 — Mystique receive continuity (read-only)
+
+Desktop port of the web continuity card (magneto-web #75, paper r4). A read-only card in the Mystique group, after energy cost (`src/index.html` `#mystique-continuity`). Rust command `fetch_mystique_power_continuity` does `GET {MAGNETO_API_BASE_URL}/telemetry/mystique/power/continuity?window_s=3600` (magneto-api 0.115.0, schema_version 1) with the bearer token and the usual timeouts (3 s connect, 5 s total). The path is a constant. The token stays in Rust. The card runs on its **own 30 s chain** (`setTimeout`, one fetch at a time, stale replies dropped), paused while `document.hidden`. It is not on the 12 s tick.
+
+- Caption: `Receive continuity, not Mystique uptime.` The N1 note is `A link blip under the 15 s grace can still count as a disconnect (API N1).` API-side gaps are labelled `API-side — not Mystique’s fault`. `source` is shown verbatim (`magneto-api live receive of power_w`).
+- A 503 `no power_w history yet` is grey waiting with no numbers and is not kept. Any other 503 is red. 504 is red and is not kept. A `schema_version` other than 1 clears at once (red, class `err`, no numbers, Mystique group stays open). Transport errors keep the last good card dimmed for 3 polls and clear on the 4th. A sum drift above `0.1 + 1e-9` is a soft muted note only.
+- Text nodes only (`replaceChildren`, no `innerHTML`). Titles v1.60; version stays 0.15.0. The energy-cost card is unchanged.
+
 ## v1.46 — Sabretooth link-health card (read-only)
 
 Desktop port of web v1.45. A read-only card in the Sabretooth group, right after "Sabretooth status" (`src/index.html` `#sabretooth-link`). Rust command `fetch_sabretooth_link_health` does `GET {MAGNETO_API_BASE_URL}/telemetry/sabretooth/link-health` (magneto-api 0.111.0, schema_version 1) with the bearer token and the usual timeouts (3 s connect, 5 s total), and returns only `{code, body, timeout}`; the token stays in Rust. The card runs on its **own 30 s chain** (`setTimeout`, one fetch at a time, stale replies dropped), paused while `document.hidden`. It is not on the 12 s tick: no strip, ticker or summary change, and no control of any kind.

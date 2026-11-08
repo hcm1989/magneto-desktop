@@ -190,9 +190,9 @@ const lib = rd("src-tauri/src/lib.rs") || "";
 const ci = rd(".github/workflows/ci.yml") || "";
 const pkg = rd("package.json");
 const cargo = rd("src-tauri/Cargo.toml") || "";
-ok(html.includes("<title>Magneto — v1.56</title>") && html.includes("<h1>Magneto — v1.56</h1>"), "html title and h1 v1.56");
-ok(html.includes("web v1.51 · desktop v1.56"), "subtitle web v1.51 · desktop v1.56");
-ok(conf.includes('"title": "Magneto — v1.56"'), "tauri window title v1.56");
+ok(html.includes("<title>Magneto — v1.60</title>") && html.includes("<h1>Magneto — v1.60</h1>"), "html title and h1 v1.60");
+ok(html.includes("web v1.51 · desktop v1.60"), "subtitle web v1.51 · desktop v1.60");
+ok(conf.includes('"title": "Magneto — v1.60"'), "tauri window title v1.60");
 ok(pkg && JSON.parse(pkg).version === "0.15.0" && /"version": "0.15.0"/.test(conf) && /(^|\n)\[package\][\s\S]*?\nversion = "0\.15\.0"/.test(cargo), "package / tauri / Cargo stay 0.15.0");
 const iDays = html.indexOf('id="energy-days"');
 const iCost = html.indexOf('id="energy-cost"');
@@ -254,7 +254,9 @@ ok(lib.includes("fetch_mystique_energy_cost,"), "invoke_handler registers the co
 const pathFn = (lib.match(/fn energy_cost_path\(days: Option<i64>\) -> Result<&'static str, String> \{([\s\S]*?)\n\}/) || [])[1] || "";
 ok(/None \| Some\(7\) =>/.test(pathFn) && /Some\(31\) =>/.test(pathFn) && pathFn.includes("/telemetry/mystique/energy/cost?days=7") && pathFn.includes("/telemetry/mystique/energy/cost?days=31") && pathFn.includes("days unavailable"), "path allowlist 7 and 31");
 
-const mod = (lib.match(/mod energy_cost_tests \{[\s\S]*$/) || [""])[0];
+const ecAt = lib.indexOf("mod energy_cost_tests {");
+const ecNext = ecAt < 0 ? -1 : lib.indexOf("\n#[cfg(test)]\nmod ", ecAt + 1);
+const mod = ecAt < 0 ? "" : lib.slice(ecAt, ecNext < 0 ? undefined : ecNext);
 ok(!!mod && (mod.match(/remove_var/g) || []).length === 0, "energy_cost_tests: 0 remove_var");
 ok(!!mod && mod.includes("dummy-v156-not-a-token") && mod.includes("127.0.0.1") && !/192\.168\./.test(mod), "energy_cost_tests: dummy token and 127.0.0.1 only");
 const tests = mod ? mod.split("#[test]").slice(1) : [];
