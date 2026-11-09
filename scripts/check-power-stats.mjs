@@ -268,8 +268,8 @@ if (!PS) {
   const view3600 = PS.normalizePowerStats(okBody, 3600);
   ok("N", view3600.ok === true, "N1 ok-3600 normalises");
   const lines = PS.powerStatsLines(view3600);
-  ok("N", !!lines && lines.coverage.endsWith("of 60m 0s"), "N1 coverage ends of 60m 0s: " + (lines && lines.coverage));
-  ok("N", lines && lines.coverage.includes("4 samples") && lines.coverage.includes("span 51m 40s") && lines.coverage.includes("largest gap 20m 0s"), "N1 coverage pieces");
+  const cov3600 = "4 samples \u00b7 span 51m 40s of 60m 0s \u00b7 largest gap 20m 0s";
+  ok("N", !!lines && lines.coverage === cov3600, "N1 coverage byte-equal: " + (lines && lines.coverage));
   ok("N", lines && lines.typical.startsWith("825.3") && lines.typical.includes("400.2") && lines.typical.includes("2400.4"), "N1 typical uses the API mean 825.3");
   ok("N", lines && lines.range.includes("100.1") && lines.range.includes("2400.4"), "N1 range");
   ok("N", lines && lines.latest.includes("500.5 W") && lines.latest.includes("1m 40s before API snapshot"), "N1 latest");
@@ -278,7 +278,8 @@ if (!PS) {
   ok("N", PS.CAPTION === "Sample stats of received power_w readings in watts, not energy (kWh) and not time-weighted. May include readings restored after an API restart; the origin of the latest reading is not known.", "caption");
   ok("N", PS.STALE_NOTE === "snapshot older than 60 s (monotonic, this app)", "stale note says this app");
   const v900 = PS.normalizePowerStats(bodies["ok-900.json"], 900);
-  ok("N", v900.ok === true && PS.powerStatsLines(v900).coverage.endsWith("of 15m 0s"), "N1 ok-900 ends of 15m 0s");
+  const cov900 = "4 samples \u00b7 span 11m 40s of 15m 0s \u00b7 largest gap 4m 10s";
+  ok("N", v900.ok === true && PS.powerStatsLines(v900).coverage === cov900, "N1 ok-900 coverage byte-equal");
   ok("N", PS.normalizePowerStats(bodies["ok-900.json"], 3600).ok === false && PS.normalizePowerStats(bodies["ok-900.json"], 3600).error === PS.E_BAD, "N6 window mismatch is bad payload");
   ok("N", PS.normalizePowerStats(null, 3600).error === PS.E_BAD, "N2 null body");
   const miss = clone(okBody); delete miss.samples;
@@ -305,30 +306,64 @@ if (!PS) {
   const single = PS.normalizePowerStats(bodies["single-3600.json"], 3600);
   ok("N", single.ok && single.largestGapS === null && PS.powerStatsLines(single).coverage.includes("largest gap \u2014 s"), "N5 single gap em dash");
   const down = PS.normalizePowerStats(bodies["down-3600.json"], 3600);
-  ok("N", down.ok && PS.powerStatsLines(down).link.includes("API\u21c4MQTT down 12.5s at snapshot \u2014 API-side"), "N5 link down");
+  ok("N", down.ok && PS.powerStatsLines(down).link === "API\u21c4MQTT down 12.5 s at snapshot \u2014 API-side", "N5 link down");
   const extra = clone(okBody); extra.extra_field = "ignored";
   ok("N", PS.normalizePowerStats(extra, 3600).ok === true, "extra field ignored");
   ok("N", PS.formatWatts(100.1) === "100.1" && PS.formatWatts(-1.2) === "\u22121.2", "formatWatts unicode minus");
-  ok("N", PS.formatSeconds(12.5) === "12.5s" && PS.formatSeconds(0) === "0.0s", "formatSeconds under 60");
+  ok("N", PS.formatSeconds(12.5) === "12.5 s" && PS.formatSeconds(0) === "0.0 s", "formatSeconds under 60 has a space before s");
   ok("N", PS.formatSeconds(900) === "15m 0s" && PS.formatSeconds(3600) === "60m 0s" && PS.formatSeconds(100) === "1m 40s", "formatSeconds Xm Ys");
+  ok("N", PS.powerStatsLines(null) === null && PS.powerStatsLines({ ok: false, error: PS.E_BAD }) === null, "N5 null or not-ok view");
+  ok("N", PS.powerStatsLines({ ok: true }) === null, "N5 partial view returns null");
+  const broken = Object.assign({}, view3600, { mean: NaN });
+  ok("N", PS.powerStatsLines(broken) === null, "N5 a null formatted field returns null");
   ok("N", /^\d{2}:\d{2}:\d{2}$/.test(PS.formatLocalTime(AS_OF)), "formatLocalTime shape");
   const d = new Date(AS_OF * 1000);
   const pad = (n) => (n < 10 ? "0" : "") + n;
   const local = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
   ok("N", PS.formatLocalTime(AS_OF) === local, "formatLocalTime matches the local clock");
-  const railMax = PS.railPositions(-Number.MAX_VALUE, Number.MAX_VALUE);
-  ok("N", railMax && Number.isFinite(railMax.min) && Number.isFinite(railMax.max) && railMax.zero === 50, "rail at MAX_VALUE");
-  const same = PS.railPositions(1, 2);
-  ok("N", same && same.min > 50 && same.max === 100, "rail same sign");
-  const eq = PS.railPositions(5, 5);
-  ok("N", eq && eq.min === 100 && eq.max === 100 && eq.zero === 50, "rail min = max");
-  const zero = PS.railPositions(0, 0);
-  ok("N", zero && zero.min === 50 && zero.max === 50 && zero.zero === 50, "rail zero centred");
-  const sub = PS.railPositions(Number.MIN_VALUE, Number.MIN_VALUE);
-  ok("N", sub && Number.isFinite(sub.min) && Number.isFinite(sub.max) && Number.isFinite(sub.zero), "rail subnormal");
-  ok("N", PS.railPositions(Infinity, 1) == null, "rail non-finite is omitted");
+  function webRail(min, max, xs) {
+    const s = Math.max(Math.abs(min), Math.abs(max));
+    if (s === 0 || !Number.isFinite(s)) return { kind: "center", positions: [50] };
+    const a = min / s;
+    const b = max / s;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return { kind: "omit", positions: [] };
+    if (b === a) return { kind: "center", positions: [50] };
+    const values = Array.isArray(xs) && xs.length ? xs : [min, max];
+    const positions = [];
+    for (const x of values) {
+      if (!Number.isFinite(x)) return { kind: "omit", positions: [] };
+      const pos = ((x / s - a) / (b - a)) * 100;
+      if (!Number.isFinite(pos)) return { kind: "omit", positions: [] };
+      positions.push(Math.min(100, Math.max(0, pos)));
+    }
+    return { kind: "ticks", positions };
+  }
+  function cardMarks(view) {
+    const xs = [view.min, view.max, view.lastW, view.mean, view.median, view.p95];
+    if (view.min <= 0 && view.max >= 0) xs.push(0);
+    return xs;
+  }
+  function sameRail(view, label) {
+    const marks = cardMarks(view);
+    const got = PS.railPositions(view.min, view.max, marks);
+    const want = webRail(view.min, view.max, marks);
+    ok("N", JSON.stringify(got) === JSON.stringify(want), label + " " + JSON.stringify(got));
+    return got;
+  }
   const extreme = PS.normalizePowerStats(bodies["extreme-3600.json"], 3600);
   ok("N", extreme.ok === true && extreme.mean === 0 && extreme.p95 === extreme.max, "extreme normalises");
+  const railOk = sameRail(view3600, "rail ok-3600");
+  ok("N", railOk && railOk.kind === "ticks" && railOk.positions.length === 6 && railOk.positions[0] === 0 && railOk.positions[1] === 100, "rail ok-3600 is min..max ticks, no zero");
+  const rail900 = sameRail(v900, "rail ok-900");
+  ok("N", rail900 && rail900.kind === "ticks" && rail900.positions.length === 6, "rail ok-900 ticks");
+  const railSingle = sameRail(single, "rail single");
+  ok("N", railSingle && railSingle.kind === "center" && railSingle.positions.length === 1 && railSingle.positions[0] === 50, "rail single is centred");
+  const railExtreme = sameRail(extreme, "rail extreme");
+  ok("N", railExtreme && railExtreme.kind === "ticks" && railExtreme.positions[0] === 0 && railExtreme.positions[1] === 100 && railExtreme.positions.includes(50), "rail extreme stays finite and includes 0");
+  ok("N", JSON.stringify(PS.railPositions(0, 0, [0])) === JSON.stringify({ kind: "center", positions: [50] }), "rail zero centred");
+  ok("N", JSON.stringify(PS.railPositions(Number.MIN_VALUE, Number.MIN_VALUE, [Number.MIN_VALUE])) === JSON.stringify({ kind: "center", positions: [50] }), "rail equal subnormals centred");
+  ok("N", JSON.stringify(PS.railPositions(Infinity, 1)) === JSON.stringify({ kind: "center", positions: [50] }), "rail non-finite scale is centred");
+  ok("N", JSON.stringify(PS.railPositions(0, 10, [0, 10, NaN])) === JSON.stringify({ kind: "omit", positions: [] }), "rail non-finite tick is omitted");
 
   const PASS = [
     PS.E_TIMEOUT, PS.E_UNREACH, PS.E_BAD, PS.E_SCHEMA, PS.E_UNAUTH, PS.E_TOKEN, PS.E_CLIENT,
@@ -389,6 +424,10 @@ if (!PS) {
   const hv = PS.normalizePowerStats(hostile, 3600);
   const hp = paint({ kind: "ok", view: hv, windowS: 3600 });
   ok("D", hp.text.includes(hostile.source), "D1 hostile source stays literal text");
+  let threw = false;
+  let partialPaint = null;
+  try { partialPaint = paint({ kind: "ok", view: { ok: true }, windowS: 3600 }); } catch (e) { threw = true; }
+  ok("D", !threw && partialPaint && partialPaint.host.className === "err" && partialPaint.text.includes(PS.E_BAD), "D1 a partial view paints the bad-payload error and does not throw");
   function noFixtureDigits(text) {
     return !text.includes("100.1") && !text.includes("2400.4") && !text.includes("825.3") && !text.includes("500.5") && !text.includes("400.2");
   }
@@ -470,13 +509,13 @@ if (!PS) {
       }
       now = target;
     }
-    return { sched, host, invokes, nav, doc, fire, advance, flush, timers, allText: () => allText(host) };
+    return { sched, host, invokes, nav, doc, bag, fire, advance, flush, timers, allText: () => allText(host) };
   }
 
   {
     const s = scheduler();
     await s.fire("window", "DOMContentLoaded");
-    ok("S", s.invokes.length === 1 && s.invokes[0].windowS === 3600 && s.invokes[0].via === true, "S1 boot invoke is 3600 via tryStart");
+    ok("S", s.invokes.length === 1 && s.invokes[0].windowS === 3600 && s.invokes[0].via === true && s.host.className === "waiting" && s.allText().includes("refreshing\u2026") && !s.allText().includes("500.5"), "S1 boot paints refreshing and the only invoke is 3600 via tryStart");
     s.sched.setWindow(900);
     s.sched.setWindow(3600);
     s.sched.setWindow(900);
@@ -493,7 +532,7 @@ if (!PS) {
     s.invokes[1].done = true;
     s.invokes[1].reject(new Error("power stats timeout"));
     await s.flush();
-    ok("S", s.host.className === "waiting" || !s.allText().includes("power stats timeout"), "S2 obsolete error is not applied");
+    ok("S", s.host.className === "waiting" && s.allText().includes("refreshing\u2026") && !s.allText().includes("power stats timeout"), "S2 obsolete error leaves refreshing and does not paint the error");
     ok("S", s.invokes.length === 3 && s.invokes[2].windowS === 3600, "S2 successor after obsolete error");
     s.invokes[2].done = true;
     s.invokes[2].resolve(bodies["ok-3600.json"]);
@@ -588,7 +627,32 @@ if (!PS) {
     s.invokes[1].done = true;
     s.invokes[1].resolve(bodies["ok-3600.json"]);
     await s.flush();
-    ok("S", s.timers.size >= 1, "S8 a new timer is armed after settle");
+    const delays = [...s.timers.values()].map((t) => t.at).sort((a, b) => a - b);
+    ok("S", s.host.className === "watts" && s.allText().includes(cov3600) && delays.length === 2 && delays[0] === 30000 && delays[1] === 60000, "S8 settle shows the coverage row and arms the 30 s poll plus the 60 s fresh timer");
+  }
+  {
+    const s = scheduler();
+    await s.fire("window", "DOMContentLoaded");
+    s.invokes[0].done = true;
+    s.invokes[0].resolve(bodies["ok-3600.json"]);
+    await s.flush();
+    ok("S", s.timers.size === 2, "S9b a poll and a fresh timer are armed before unmount");
+    const before = s.invokes.length;
+    s.sched.unmount();
+    await s.flush();
+    const toggles = (s.host.children.find((c) => c.className === "ps-toggles") || { children: [] }).children;
+    ok("S", s.timers.size === 0, "S9b unmount clears the timers");
+    ok("S", (s.bag.document.visibilitychange || []).length === 0, "S9b visibilitychange listener removed");
+    ok("S", (s.bag.window.online || []).length === 0 && (s.bag.window.offline || []).length === 0, "S9b online and offline listeners removed");
+    ok("S", toggles.length === 2 && toggles.every((b) => !b._on.click || b._on.click.length === 0), "S9b click listeners are not attached after unmount");
+    s.doc.hidden = true;
+    await s.fire("document", "visibilitychange");
+    s.doc.hidden = false;
+    await s.fire("document", "visibilitychange");
+    await s.fire("window", "online");
+    await s.fire("window", "offline");
+    for (const b of toggles) for (const fn of (b._on.click || [])) await fn();
+    ok("S", s.invokes.length === before, "S9b events after unmount start no invoke");
   }
 
   const w0 = main.indexOf("// v1.63 power-stats wiring begin");

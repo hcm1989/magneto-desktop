@@ -110,9 +110,9 @@ if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -notmatch '^[0-9a-f]{40}
 }
 ```
 
-[V2] LF worktree. Filter drivers are not covered by hooksPath. STOP before worktree add when any of these hold. (a) a tree .gitattributes at $PR_HEAD contains filter=. (b) .git\info\attributes exists. (c) core.attributesFile is set. Nit A also STOPs when the default global attributes file exists, or the system one exists. Those extra paths are Test-Path only and are never read. Nit B: git config --get and --get-regexp use the exit code. 0 means found, 1 means absent, any other value is STOP.
+[V2] LF worktree. Filter drivers are not covered by hooksPath. STOP before worktree add when any of these hold. (a) a tree .gitattributes at $PR_HEAD contains filter=. (b) .git\info\attributes exists. (c) core.attributesFile is set. The default global attributes file and the system one are also STOP when they exist. Those paths are Test-Path only and are never read. Nit B: git config --get and --get-regexp use the exit code. 0 means found, 1 means absent, any other value is STOP.
 
-System gitattributes path. git --exec-path on Git for Windows returns <InstallPrefix>\mingw64\libexec\git-core or <InstallPrefix>\mingw32\libexec\git-core. The install prefix is three parents up from that directory. The system file is <InstallPrefix>\etc\gitattributes. The block prints that path and only Test-Path's it.
+Effective attributes paths. The block asks git for them first: git var GIT_ATTR_GLOBAL and git var GIT_ATTR_SYSTEM, each with -c core.fsmonitor=false. Exit 0 means the stdout is the path: Test-Path that path only, and STOP if it exists. Exit 1, or any other exit whose text says the variable is not supported (usage text, "not a valid", or "unknown"), falls back to the Test-Path list below. Any other exit is STOP. Fallback global paths, each Test-Path only: $env:XDG_CONFIG_HOME\git\attributes when XDG_CONFIG_HOME is set, $env:USERPROFILE\.config\git\attributes, and $env:HOME\.config\git\attributes when HOME is set. Fallback system path: git --exec-path on Git for Windows returns <InstallPrefix>\mingw64\libexec\git-core or <InstallPrefix>\mingw32\libexec\git-core. The install prefix is three parents up from that directory. The system file is <InstallPrefix>\etc\gitattributes. The block prints the candidate and only Test-Path's it.
 
 ```powershell
 function Test-DotenvAncestors([string]$Start) {
@@ -187,37 +187,89 @@ if (-not $stop) {
     $stop = $true
   }
 }
-if (-not $stop -and -not [string]::IsNullOrEmpty($env:XDG_CONFIG_HOME)) {
-  $xdgAttr = Join-Path $env:XDG_CONFIG_HOME 'git\attributes'
-  if (Test-Path -LiteralPath $xdgAttr) {
-    Write-Host '[V2] XDG git attributes file exists'
-    echo STOP
-    $stop = $true
-  }
-}
 if (-not $stop) {
-  $homeAttr = Join-Path $env:USERPROFILE '.config\git\attributes'
-  if (Test-Path -LiteralPath $homeAttr) {
-    Write-Host '[V2] USERPROFILE .config\git\attributes exists'
-    echo STOP
-    $stop = $true
-  }
-}
-if (-not $stop) {
-  $exec = git -c core.fsmonitor=false --exec-path
-  if ($LASTEXITCODE -ne 0) {
-    echo STOP
-    $stop = $true
-  } else {
-    $exec = $exec.Trim()
-    $prefix = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $exec))
-    $sysAttr = Join-Path $prefix 'etc\gitattributes'
-    Write-Host "[V2] system gitattributes candidate=$sysAttr (exec-path three parents up, then etc\gitattributes)"
-    if (Test-Path -LiteralPath $sysAttr) {
-      Write-Host '[V2] system gitattributes exists'
+  $globalRaw = git -c core.fsmonitor=false var GIT_ATTR_GLOBAL 2>&1 | Out-String
+  $globalCode = $LASTEXITCODE
+  $globalText = ''
+  if ($null -ne $globalRaw) { $globalText = [string]$globalRaw }
+  $globalUnsupported = $false
+  if ($globalCode -eq 1) { $globalUnsupported = $true }
+  elseif ($globalCode -ne 0 -and $globalText -match 'not a valid|usage: git var|unknown|not supported') { $globalUnsupported = $true }
+  if ($globalCode -eq 0) {
+    $globalPath = $globalText.Trim()
+    Write-Host "[V2] GIT_ATTR_GLOBAL=$globalPath"
+    if (-not [string]::IsNullOrWhiteSpace($globalPath) -and (Test-Path -LiteralPath $globalPath)) {
+      Write-Host '[V2] global attributes file exists'
       echo STOP
       $stop = $true
     }
+  } elseif ($globalUnsupported) {
+    Write-Host '[V2] GIT_ATTR_GLOBAL not supported; Test-Path fallback'
+    if (-not [string]::IsNullOrEmpty($env:XDG_CONFIG_HOME)) {
+      $xdgAttr = Join-Path $env:XDG_CONFIG_HOME 'git\attributes'
+      if (Test-Path -LiteralPath $xdgAttr) {
+        Write-Host '[V2] XDG git attributes file exists'
+        echo STOP
+        $stop = $true
+      }
+    }
+    if (-not $stop) {
+      $userAttr = Join-Path $env:USERPROFILE '.config\git\attributes'
+      if (Test-Path -LiteralPath $userAttr) {
+        Write-Host '[V2] USERPROFILE .config\git\attributes exists'
+        echo STOP
+        $stop = $true
+      }
+    }
+    if (-not $stop -and -not [string]::IsNullOrEmpty($env:HOME)) {
+      $homeAttr = Join-Path $env:HOME '.config\git\attributes'
+      if (Test-Path -LiteralPath $homeAttr) {
+        Write-Host '[V2] HOME .config\git\attributes exists'
+        echo STOP
+        $stop = $true
+      }
+    }
+  } else {
+    echo STOP
+    $stop = $true
+  }
+}
+if (-not $stop) {
+  $sysRaw = git -c core.fsmonitor=false var GIT_ATTR_SYSTEM 2>&1 | Out-String
+  $sysCode = $LASTEXITCODE
+  $sysText = ''
+  if ($null -ne $sysRaw) { $sysText = [string]$sysRaw }
+  $sysUnsupported = $false
+  if ($sysCode -eq 1) { $sysUnsupported = $true }
+  elseif ($sysCode -ne 0 -and $sysText -match 'not a valid|usage: git var|unknown|not supported') { $sysUnsupported = $true }
+  if ($sysCode -eq 0) {
+    $sysPath = $sysText.Trim()
+    Write-Host "[V2] GIT_ATTR_SYSTEM=$sysPath"
+    if (-not [string]::IsNullOrWhiteSpace($sysPath) -and (Test-Path -LiteralPath $sysPath)) {
+      Write-Host '[V2] system attributes file exists'
+      echo STOP
+      $stop = $true
+    }
+  } elseif ($sysUnsupported) {
+    Write-Host '[V2] GIT_ATTR_SYSTEM not supported; Test-Path fallback from exec-path'
+    $exec = git -c core.fsmonitor=false --exec-path
+    if ($LASTEXITCODE -ne 0) {
+      echo STOP
+      $stop = $true
+    } else {
+      $exec = $exec.Trim()
+      $prefix = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $exec))
+      $sysAttr = Join-Path $prefix 'etc\gitattributes'
+      Write-Host "[V2] system gitattributes candidate=$sysAttr (exec-path three parents up, then etc\gitattributes)"
+      if (Test-Path -LiteralPath $sysAttr) {
+        Write-Host '[V2] system gitattributes exists'
+        echo STOP
+        $stop = $true
+      }
+    }
+  } else {
+    echo STOP
+    $stop = $true
   }
 }
 if (-not $stop) {
@@ -411,7 +463,7 @@ if ($dot -ne 'clear') {
 [V6] Modes, read by eye. Switch modes by typing a mode name and Enter into Window A. Do not restart the fake. From Window C, TcpClient 8765 must still be open before each read. Keep 1 h selected in every mode except ok. Only ok has a 900 fixture. In every other mode a 900 request is HTTP 422. Toggle 15 min only while ok, then return to 1 h before the next mode.
 
 Expected:
-- ok: all rows, TOPIC fresh (cyan), the caption. 15 min and 1 h show refreshing, then refill. COVERAGE ends with of 15m 0s or of 60m 0s.
+- ok: all rows, TOPIC fresh (cyan), the caption. 15 min and 1 h show refreshing, then refill. COVERAGE on 1 h is 4 samples, a middle dot, span 51m 40s of 60m 0s, a middle dot, largest gap 20m 0s. On 15 min it is span 11m 40s of 15m 0s and largest gap 4m 10s. A duration under 60 s is printed as toFixed(1), a space, then s (for example 12.5 s).
 - restored-live and restored-notlive: both acceptable. TOPIC fresh versus not fresh (grey). Numbers unchanged.
 - single: largest gap is an em dash then s.
 - down: LINK row.
@@ -584,7 +636,7 @@ if ($dot -ne 'clear') {
 
 Token parse: optional export, whitespace around =, single or double quotes. A quote that is not balanced is STOP. After the quotes are stripped, trim again and STOP when the value is null or whitespace. STOP on a duplicate key line, on an unquoted value that contains whitespace, #, or a quote, and on an empty value.
 
-Scan set: git ls-files at $PR_HEAD (must include .env.example) plus every file under src\. STOP on an empty set, a reparse point, an access error, or a .env* file in the worktree other than .env.example. Output is counts, roots, and $PR_HEAD only. Clear $t, $raw, $line, $val, and $Matches in finally on every path.
+Scan set: git ls-files at $PR_HEAD (must include .env.example) plus every file under src\. STOP on an empty set, a reparse point, an access error, or a .env* file in the worktree other than .env.example. Output is counts, roots, and $PR_HEAD only. Clear $t, $raw, $line, $val, $trim, $inner, $hit, and $Matches in finally on every path.
 
 ```powershell
 $main = 'D:\JetBrains\RiderProjects\magneto-desktop'
@@ -594,6 +646,9 @@ $t = $null
 $raw = $null
 $line = $null
 $val = $null
+$trim = $null
+$inner = $null
+$hit = $null
 $bad = $false
 if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -notmatch '^[0-9a-f]{40}$') {
   echo STOP
@@ -725,6 +780,9 @@ try {
   $raw = $null
   $line = $null
   $val = $null
+  $trim = $null
+  $inner = $null
+  $hit = $null
   $Matches = $null
 }
 ```

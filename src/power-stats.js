@@ -31,7 +31,6 @@
   var C_GREY = "#6b7280";
   var C_RED = "#f0a8a8";
   var DOT = " \u00b7 ";
-  var EN = " \u2013 ";
   var ALLOW = {};
   ALLOW[E_TIMEOUT] = 1;
   ALLOW[E_UNREACH] = 1;
@@ -62,24 +61,20 @@
     return s;
   }
 
-  function formatSeconds(s) {
-    if (!fin(s)) return null;
-    var sign = "";
-    var v = s;
-    if (v < 0) {
-      sign = "\u2212";
-      v = -v;
+  function formatSeconds(n) {
+    if (!fin(n)) return null;
+    var neg = n < 0;
+    var a = Math.abs(n);
+    var text;
+    if (a < 60) {
+      text = a.toFixed(1) + " s";
+    } else {
+      var m = Math.floor(a / 60);
+      var rem = a - m * 60;
+      var y = Number.isInteger(rem) ? String(rem) : rem.toFixed(1);
+      text = m + "m " + y + "s";
     }
-    if (v < 60) return sign + v.toFixed(1) + "s";
-    var m = Math.floor(v / 60);
-    var rem = v - m * 60;
-    var sec = rem.toFixed(1);
-    if (sec === "60.0") {
-      m += 1;
-      sec = "0.0";
-    }
-    if (sec.slice(-2) === ".0") sec = sec.slice(0, -2);
-    return sign + m + "m " + sec + "s";
+    return neg ? "\u2212" + text : text;
   }
 
   function formatLocalTime(t) {
@@ -90,25 +85,31 @@
     return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
   }
 
-  /** Positions on a [-span, span] rail. span is max(|min|, |max|). Null if it cannot be drawn. */
-  function railPositions(min, max) {
-    if (!fin(min) || !fin(max)) return null;
-    var span = Math.abs(min) > Math.abs(max) ? Math.abs(min) : Math.abs(max);
-    if (!fin(span)) return null;
-    function pos(v) {
-      if (span === 0) return 50;
-      var x = v / span;
-      if (!fin(x)) return null;
-      if (x > 1) x = 1;
-      if (x < -1) x = -1;
-      var p = ((x + 1) / 2) * 100;
-      return fin(p) ? p : null;
+  /**
+   * Range rail, same as web railPositions. Scale by s = max(|min|, |max|)
+   * before interpolating so a pair at ±1e308 stays finite. s === 0 or a
+   * non-finite scale is one centred tick. Equal ends are one centred tick.
+   * A non-finite position omits the rail. Positions are clamped to [0, 100].
+   */
+  function railPositions(min, max, xs) {
+    var s = Math.max(Math.abs(min), Math.abs(max));
+    if (s === 0 || !Number.isFinite(s)) return { kind: "center", positions: [50] };
+    var a = min / s;
+    var b = max / s;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return { kind: "omit", positions: [] };
+    if (b === a) return { kind: "center", positions: [50] };
+    var values = Array.isArray(xs) && xs.length ? xs : [min, max];
+    var positions = [];
+    var i;
+    for (i = 0; i < values.length; i++) {
+      var x = values[i];
+      if (!fin(x)) return { kind: "omit", positions: [] };
+      var v = x / s;
+      var pos = ((v - a) / (b - a)) * 100;
+      if (!Number.isFinite(pos)) return { kind: "omit", positions: [] };
+      positions.push(Math.min(100, Math.max(0, pos)));
     }
-    var pMin = pos(min);
-    var pMax = pos(max);
-    var pZero = pos(0);
-    if (pMin == null || pMax == null || pZero == null) return null;
-    return { min: pMin, max: pMax, zero: pZero };
+    return { kind: "ticks", positions: positions };
   }
 
   function bad() {
@@ -176,21 +177,39 @@
 
   function powerStatsLines(view) {
     if (!view || view.ok !== true) return null;
+    var latestW = formatWatts(view.lastW);
+    var age = formatSeconds(view.ageS);
+    var latestT = formatLocalTime(view.lastSampleT);
+    var minW = formatWatts(view.min);
+    var maxW = formatWatts(view.max);
+    var minT = formatLocalTime(view.minT);
+    var maxT = formatLocalTime(view.maxT);
+    var mean = formatWatts(view.mean);
+    var median = formatWatts(view.median);
+    var p95 = formatWatts(view.p95);
+    var span = formatSeconds(view.spanS);
+    var win = formatSeconds(view.windowS);
     var gap = view.largestGapS == null ? "\u2014 s" : formatSeconds(view.largestGapS);
-    var link = null;
-    if (view.link === "down") {
-      link = "API\u21c4MQTT down " + formatSeconds(view.downForS) + " at snapshot \u2014 API-side";
+    var snap = formatLocalTime(view.asOfT);
+    var down = view.link === "down" ? formatSeconds(view.downForS) : "";
+    if ([latestW, age, latestT, minW, maxW, minT, maxT, mean, median, p95, span, win, gap, snap, down].some(function (x) { return x == null; })) {
+      return null;
     }
+    var link = view.link === "down"
+      ? "API\u21c4MQTT down " + down + " at snapshot \u2014 API-side"
+      : null;
     return {
-      latest: formatWatts(view.lastW) + " W" + DOT + formatSeconds(view.ageS) + " before API snapshot" + DOT + formatLocalTime(view.lastSampleT),
+      latest: latestW + " W" + DOT + age + " before API snapshot" + DOT + latestT,
       topic: view.live ? TOPIC_FRESH : TOPIC_STALE,
-      topicFresh: view.live,
-      range: formatWatts(view.min) + EN + formatWatts(view.max) + " W",
-      rangeTitle: formatLocalTime(view.minT) + EN + formatLocalTime(view.maxT),
-      typical: formatWatts(view.mean) + DOT + formatWatts(view.median) + DOT + formatWatts(view.p95) + " W",
-      coverage: view.samples + " samples" + DOT + "span " + formatSeconds(view.spanS) + DOT + "largest gap " + gap + DOT + "of " + formatSeconds(view.windowS),
+      topicFresh: view.live === true,
+      topicLive: view.live === true,
+      range: minW + " \u2013 " + maxW + " W",
+      rangeTitle: minT + " \u2013 " + maxT,
+      typical: mean + DOT + median + DOT + p95 + " W",
+      coverage: view.samples + " samples" + DOT + "span " + span + " of " + win + DOT + "largest gap " + gap,
       link: link,
-      footer: "API snapshot " + formatLocalTime(view.asOfT) + DOT + view.source,
+      caption: CAPTION,
+      footer: "API snapshot " + snap + DOT + view.source,
       stale: STALE_NOTE,
     };
   }
@@ -216,21 +235,23 @@
     return p;
   }
 
-  function addRail(host, min, max) {
+  function addRail(host, view) {
+    if (!view) return;
+    var marks = [view.min, view.max, view.lastW, view.mean, view.median, view.p95];
+    if (view.min <= 0 && view.max >= 0) marks.push(0);
     var rail = null;
-    try { rail = railPositions(min, max); } catch (e) { rail = null; }
-    if (!rail) return;
+    try { rail = railPositions(view.min, view.max, marks); } catch (e) { rail = null; }
+    if (!rail || rail.kind === "omit" || !rail.positions || rail.positions.length === 0) return;
     var box = document.createElement("div");
     box.className = "ps-rail";
-    function mark(cls, left) {
-      var i = document.createElement("i");
-      i.className = cls;
-      i.style.left = left.toFixed(4) + "%";
-      box.appendChild(i);
+    box.setAttribute("data-power-stats-rail", "1");
+    var i;
+    for (i = 0; i < rail.positions.length; i++) {
+      var tick = document.createElement("i");
+      tick.className = "ps-tick";
+      tick.style.left = rail.positions[i].toFixed(4) + "%";
+      box.appendChild(tick);
     }
-    mark("ps-zero", rail.zero);
-    mark("ps-min", rail.min);
-    mark("ps-max", rail.max);
     host.appendChild(box);
   }
 
@@ -283,7 +304,7 @@
       var range = addLine(host, "RANGE  " + lines.range, "ps-line ps-range", null);
       range.setAttribute("data-ps-row", "range");
       range.title = lines.rangeTitle;
-      addRail(host, model.view.min, model.view.max);
+      addRail(host, model.view);
       var typical = addLine(host, "TYPICAL  " + lines.typical, "ps-line ps-typical", null);
       typical.setAttribute("data-ps-row", "typical");
       var cov = addLine(host, "COVERAGE  " + lines.coverage, "ps-line ps-coverage", null);
@@ -361,7 +382,7 @@
     function paint(model) {
       var host = typeof opts.host === "function" ? opts.host() : hostEl();
       if (!host) return;
-      model.onWindow = setWindow;
+      model.onWindow = state.disabled ? null : setWindow;
       model.windowS = state.windowS;
       paintPowerStats(host, model);
     }
