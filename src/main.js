@@ -1865,6 +1865,16 @@ function scheduleContinuity() {
   }, ms);
 }
 
+// v1.63 power-stats wiring begin
+// Own scheduler. Boot waits for DOMContentLoaded inside the scheduler.
+const powerStats = window.PowerStats.createPowerStatsScheduler({
+  invoke(windowS) {
+    return invoke("fetch_mystique_power_stats", { windowS: windowS });
+  },
+});
+window.powerStats = powerStats;
+// v1.63 power-stats wiring end
+
 // Paused while the window is hidden or minimised; back in view: refresh now, then the chain resumes.
 document.addEventListener("visibilitychange", () => {
   clearTimeout(timer);
@@ -1903,6 +1913,7 @@ document.getElementById("refresh").addEventListener("click", () => {
   // v1.60: Refresh also fetches continuity and resets its single 30 s chain
   clearTimeout(continuityTimer);
   loadContinuity().then(scheduleContinuity);
+  powerStats.refresh();
   // v0.87: Refresh also fetches the offline banner and resets its chain
   clearTimeout(offlineTimer);
   loadOffline().then(scheduleOffline);

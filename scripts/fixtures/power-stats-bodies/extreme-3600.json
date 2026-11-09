@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "source": "magneto-api receive of power_w (live and restored)",
+  "topic": "qe/asteroid-m/mystique/power_w",
+  "as_of": "2025-11-08T12:00:00+00:00",
+  "as_of_t": 1762603200.0,
+  "window_s": 3600,
+  "samples": 3,
+  "coverage": {
+    "first_t": 1762603098.0,
+    "last_t": 1762603100.0,
+    "span_s": 2.0,
+    "largest_gap_s": 1.0
+  },
+  "w": {
+    "min": -1e+308,
+    "min_t": 1762603098.0,
+    "max": 1e+308,
+    "max_t": 1762603099.0,
+    "mean": 0.0,
+    "median": 0.0,
+    "p95": 1e+308
+  },
+  "last": {
+    "w": 0.0,
+    "t": 1762603100.0,
+    "age_s": 100.0,
+    "live": true
+  },
+  "api_mqtt": {
+    "link": "up",
+    "down_for_s": null
+  },
+  "persistence": {
+    "ring_persist_capable": true,
+    "restored_samples_included": true
+  }
+}

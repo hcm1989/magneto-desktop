@@ -385,8 +385,8 @@ ok("B9", !!block && sha(Buffer.from(block)) === ENERGY_BLOCK_SHA, "main.js:1700-
 ok("B9", (main.match(/continuityTimer = setTimeout/g) || []).length === 1, "one continuity setTimeout chain");
 ok("B9", /const CONTINUITY_PATH[^\n]*window_s=3600/.test(lib), "Rust path constant window_s=3600");
 ok("B9", !!ctSrc && !/innerHTML|insertAdjacentHTML|outerHTML/.test(ctSrc), "continuity.js has no innerHTML");
-ok("B9", html.includes("<title>Magneto — v1.60</title>") && html.includes("<h1>Magneto — v1.60</h1>") && html.includes("desktop v1.60"), "title v1.60");
-ok("B9", conf.includes('"title": "Magneto — v1.60"'), "tauri title v1.60");
+ok("B9", html.includes("<title>Magneto — v1.63</title>") && html.includes("<h1>Magneto — v1.63</h1>") && html.includes("desktop v1.63"), "title v1.63");
+ok("B9", conf.includes('"title": "Magneto — v1.63"'), "tauri title v1.63");
 ok("B9", html.includes('id="mystique-continuity"') && html.includes('<script src="continuity.js"></script>'), "card and script");
 const refreshFn = fnBody(main, "async function refresh(");
 ok("B9", !!refreshFn && !refreshFn.includes("loadContinuity") && !refreshFn.includes("continuity"), "continuity does not ride the 12 s refresh()");

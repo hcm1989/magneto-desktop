@@ -1453,6 +1453,77 @@ async fn fetch_mystique_power_continuity() -> Result<serde_json::Value, String> 
     Ok(body)
 }
 
+/// v1.63: two constant paths. The window is never formatted into the URL.
+const POWER_STATS_PATH_900: &str = "/telemetry/mystique/power/stats?window_s=900";
+const POWER_STATS_PATH_3600: &str = "/telemetry/mystique/power/stats?window_s=3600";
+
+fn power_stats_path(window_s: i64) -> Result<&'static str, String> {
+    match window_s {
+        900 => Ok(POWER_STATS_PATH_900),
+        3600 => Ok(POWER_STATS_PATH_3600),
+        _ => Err("power stats unavailable".to_string()),
+    }
+}
+
+fn power_stats_503(detail: Option<&str>) -> String {
+    match detail {
+        Some("no power_w history yet") => "no power_w history yet (FastAPI 503)".to_string(),
+        _ => "power stats unavailable (HTTP 503)".to_string(),
+    }
+}
+
+/// schema_version 1 is ok. Any other number is the fixed unsupported-schema string.
+/// A missing schema_version is a bad payload (the card shows no numbers either way).
+fn power_stats_schema(body: &serde_json::Value) -> Result<(), String> {
+    match body.get("schema_version").and_then(|v| v.as_i64()) {
+        Some(1) => Ok(()),
+        Some(_) => Err("power stats: unsupported schema".to_string()),
+        None => Err("power stats unavailable (bad payload)".to_string()),
+    }
+}
+
+/// Bearer header redacted from Debug. An invalid value is the fixed unavailable string.
+fn power_stats_bearer(tok: &str) -> Result<reqwest::header::HeaderValue, String> {
+    let mut value = reqwest::header::HeaderValue::from_str(&format!("Bearer {tok}"))
+        .map_err(|_| "power stats unavailable".to_string())?;
+    value.set_sensitive(true);
+    Ok(value)
+}
+
+#[tauri::command]
+async fn fetch_mystique_power_stats(window_s: i64) -> Result<serde_json::Value, String> {
+    let path = power_stats_path(window_s)?;
+    load_env();
+    let tok = token()?;
+    let auth = power_stats_bearer(&tok)?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}{path}"))
+        .header(reqwest::header::AUTHORIZATION, auth)
+        .send()
+        .await
+        .map_err(|e| net_err("power stats", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        let detail = res
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(|s| s.to_string()));
+        return Err(power_stats_503(detail.as_deref()));
+    }
+    // 504 is http_text (red). The body is not read for a stale detail.
+    if !status.is_success() {
+        return Err(http_text("power stats", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("power stats", "JSON", e))?;
+    power_stats_schema(&body)?;
+    Ok(body)
+}
+
 // v1.29 (R1-desktop): read-only relay state for the Relays card (GET /telemetry/sabretooth/relays,
 // magneto-api 0.107.0). Always Ok: {"code": u16|null, "body": json|null, "timeout": bool}. All mapping and
 // wording live in src/relays.js (pinned to magneto-web lib/relays.mjs by the shared golden). GET only —
@@ -1908,6 +1979,7 @@ pub fn run() {
             fetch_mystique_bill_check,
             fetch_mystique_energy_cost,
             fetch_mystique_power_continuity,
+            fetch_mystique_power_stats,
             fetch_sentinel_snapshot,
             fetch_sabretooth_relays,
             fetch_sabretooth_link_health,
@@ -4274,6 +4346,253 @@ mod continuity_tests {
         assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""));
         let n = log.lock().unwrap().len();
         let err = rt().block_on(fetch_mystique_power_continuity()).unwrap_err();
+        assert_eq!(err, "MAGNETO_API_TOKEN is not set");
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert_eq!(log.lock().unwrap().len(), n, "empty token sends nothing");
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+    }
+}
+
+#[cfg(test)]
+mod power_stats_tests {
+    // v1.63: GET /telemetry/mystique/power/stats?window_s=900|3600.
+    // Dummy token only. 127.0.0.1 before any fetch. Empty token is set with set_var, never cleared.
+    use super::*;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    const DUMMY: &str = "dummy-v163-not-a-token";
+
+    type Log = Arc<Mutex<Vec<(String, bool)>>>;
+
+    fn fixture(name: &str) -> String {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../scripts/fixtures/power-stats-bodies")
+            .join(name);
+        std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("fixture {name}: {e}"))
+    }
+
+    fn auth_ok(req: &str) -> bool {
+        let want = format!("Bearer {DUMMY}");
+        req.lines().any(|h| {
+            let mut parts = h.splitn(2, ':');
+            let name = parts.next().unwrap_or("").trim();
+            let val = parts.next().unwrap_or("").trim();
+            name.eq_ignore_ascii_case("authorization") && val == want
+        })
+    }
+
+    /// 127.0.0.1 only. The log stores the request line and whether the dummy bearer matched.
+    /// The header value is never stored.
+    fn serve(code: u16, body: String) -> (String, Log) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 2048];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => buf.extend_from_slice(&b[..n]),
+                    }
+                }
+                let req = String::from_utf8_lossy(&buf).to_string();
+                let line = req.lines().next().unwrap_or("").to_string();
+                let ok = auth_ok(&req);
+                lg.lock().unwrap().push((line, ok));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    /// Counts accepted connections. A rejected window must not connect.
+    fn serve_count() -> (String, Arc<Mutex<usize>>) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let n = Arc::new(Mutex::new(0usize));
+        let c = n.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                if s.is_ok() {
+                    *c.lock().unwrap() += 1;
+                }
+            }
+        });
+        (format!("http://{addr}"), n)
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn arm(base: &str) {
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        assert!(base.starts_with("http://127.0.0.1:"), "{base}");
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(DUMMY));
+    }
+
+    #[test]
+    fn path_allowlist() {
+        assert_eq!(power_stats_path(3600).unwrap(), POWER_STATS_PATH_3600);
+        assert_eq!(power_stats_path(900).unwrap(), POWER_STATS_PATH_900);
+        assert_eq!(
+            POWER_STATS_PATH_3600,
+            "/telemetry/mystique/power/stats?window_s=3600"
+        );
+        assert_eq!(
+            POWER_STATS_PATH_900,
+            "/telemetry/mystique/power/stats?window_s=900"
+        );
+    }
+
+    #[test]
+    fn path_rejects() {
+        let _g = env_lock();
+        let (base, hits) = serve_count();
+        arm(&base);
+        for w in [0i64, 59, 60, 899, 901, 3599, 3601, -1, i64::MIN, i64::MAX] {
+            let err = rt().block_on(fetch_mystique_power_stats(w)).unwrap_err();
+            assert_eq!(err, "power stats unavailable", "window {w}");
+            assert!(!err.chars().any(|c| c.is_ascii_digit()), "{err}");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        assert_eq!(*hits.lock().unwrap(), 0, "rejected windows send 0 requests");
+    }
+
+    #[test]
+    fn path_and_dummy_auth() {
+        let _g = env_lock();
+        let (base, log) = serve(200, fixture("ok-3600.json"));
+        arm(&base);
+        let _ = rt().block_on(fetch_mystique_power_stats(900)).unwrap();
+        let _ = rt().block_on(fetch_mystique_power_stats(3600)).unwrap();
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[0].0, "GET /telemetry/mystique/power/stats?window_s=900 HTTP/1.1");
+        assert_eq!(got[1].0, "GET /telemetry/mystique/power/stats?window_s=3600 HTTP/1.1");
+        assert!(got[0].1 && got[1].1, "authorization matched the dummy bearer");
+        let dumped = format!("{got:?}");
+        assert!(!dumped.contains(DUMMY), "header value is not stored");
+        assert!(!dumped.contains("Bearer"), "header value is not stored");
+    }
+
+    #[test]
+    fn schema_1_returns_body() {
+        let _g = env_lock();
+        let raw = fixture("ok-3600.json");
+        let (base, _) = serve(200, raw.clone());
+        arm(&base);
+        let got = rt().block_on(fetch_mystique_power_stats(3600)).unwrap();
+        let want: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(got, want);
+        assert_eq!(got["schema_version"], 1);
+        assert_eq!(got["window_s"], 3600);
+        assert_eq!(got["source"], "magneto-api receive of power_w (live and restored)");
+    }
+
+    #[test]
+    fn schema_2_missing_and_bad_json() {
+        let _g = env_lock();
+        let (base, _) = serve(200, fixture("schema2-3600.json"));
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err();
+        assert_eq!(err, "power stats: unsupported schema");
+        assert!(!err.contains("3600"));
+        let (base, _) = serve(200, "{\"source\":\"x\"}".to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err();
+        assert_eq!(err, "power stats unavailable (bad payload)");
+        let (base, _) = serve(200, "{not json".to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err();
+        assert_eq!(err, "power stats unavailable (bad payload)");
+    }
+
+    #[test]
+    fn http_401_404_422_500_504_503() {
+        let _g = env_lock();
+        let (base, _) = serve(401, "{\"detail\":\"x\"}".to_string());
+        arm(&base);
+        assert_eq!(
+            rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err(),
+            "unauthorized (check MAGNETO_API_TOKEN)"
+        );
+        for (code, want) in [
+            (404u16, "power stats unavailable (HTTP 404)"),
+            (422, "power stats unavailable (HTTP 422)"),
+            (500, "power stats unavailable (HTTP 500)"),
+        ] {
+            let (base, _) = serve(code, "{\"detail\":\"x\"}".to_string());
+            arm(&base);
+            assert_eq!(rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err(), want);
+        }
+        let (base, _) = serve(504, "{\"detail\":\"held\"}".to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err();
+        assert_eq!(err, "power stats unavailable (HTTP 504)");
+        assert!(!err.contains("held"));
+        let (base, _) = serve(503, "{\"detail\":\"no power_w history yet\"}".to_string());
+        arm(&base);
+        assert_eq!(
+            rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err(),
+            "no power_w history yet (FastAPI 503)"
+        );
+        let (base, _) = serve(503, "{\"detail\":\"other\"}".to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err();
+        assert_eq!(err, "power stats unavailable (HTTP 503)");
+        assert!(!err.contains("other"));
+    }
+
+    #[test]
+    fn timeout_and_unreachable() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        arm(&closed);
+        assert_eq!(
+            rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err(),
+            "power stats unreachable"
+        );
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let hang = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for s in l.incoming().flatten() {
+                held.push(s);
+            }
+        });
+        arm(&hang);
+        let t0 = std::time::Instant::now();
+        let err = rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err();
+        assert_eq!(err, "power stats timeout");
+        assert!(t0.elapsed() >= std::time::Duration::from_secs(4));
+        assert!(t0.elapsed() < std::time::Duration::from_secs(8));
+    }
+
+    #[test]
+    fn empty_token_sends_nothing() {
+        let _g = env_lock();
+        let (base, log) = serve(200, fixture("ok-3600.json"));
+        arm(&base);
+        let _ = rt().block_on(fetch_mystique_power_stats(3600)).unwrap();
+        assert!(log.lock().unwrap()[0].1, "dummy bearer accepted");
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""));
+        let n = log.lock().unwrap().len();
+        let err = rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err();
         assert_eq!(err, "MAGNETO_API_TOKEN is not set");
         std::thread::sleep(std::time::Duration::from_millis(200));
         assert_eq!(log.lock().unwrap().len(), n, "empty token sends nothing");

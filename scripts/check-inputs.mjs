@@ -30,7 +30,7 @@ const main = read("src/main.js");
 const lib = read("src/inputs.js");
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.60</title>") && conf.includes('"title": "Magneto — v1.60"'), "titles v1.52");
+assert(html.includes("<title>Magneto — v1.63</title>") && conf.includes('"title": "Magneto — v1.63"'), "titles v1.52");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/inputs.js exists");
 assert(/<script src="inputs\.js"><\/script>\s*(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?(?:<script src="relays\.js"><\/script>\s*)?(?:<script src="link-health\.js"><\/script>\s*)?(?:<script src="leaves-age\.js"><\/script>\s*)?(?:<script src="dht-stats\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "inputs.js loaded before main.js");

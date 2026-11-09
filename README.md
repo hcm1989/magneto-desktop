@@ -44,6 +44,7 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Sentinel k9 | `GET …/telemetry/sabretooth/sentinel/k9` → `k9` ON (green) \| OFF (red) |
 | Sentinel id1 | `GET …/telemetry/sabretooth/sentinel/id1` → `id1` ON (green) \| OFF (red) |
 | Apocalypse status | `GET …/telemetry/apocalypse/status` → `status` online (green) \| offline (red) |
+| Mystique power stats | `GET …/telemetry/mystique/power/stats?window_s=900` or `3600` (read-only; own 30 s scheduler; v1.63) |
 
 Fetches run in **Rust** (reqwest) so the webview has no CORS dependency. Token never enters git or the webview. Error handling mirrors existing bearer commands (power / status / dht) and magneto-web: 503 → friendly “no sentinel … yet”; 401 → check token; invalid payload errors.
 
@@ -68,6 +69,14 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## v1.63 — Mystique power stats (read-only)
+
+Desktop port of the v1.62 web power-stats card (magneto-web #76, head `bd69437e`). A read-only card in the Mystique group, after continuity (`src/index.html` `#mystique-power-stats`). Rust command `fetch_mystique_power_stats` does `GET {MAGNETO_API_BASE_URL}/telemetry/mystique/power/stats?window_s=900` or `3600` (magneto-api 0.116.0, schema_version 1). The two paths are constants. Any other window fails before the token or the client is touched. The token stays in Rust.
+
+- The card has its own scheduler: one request at a time, one 30 s timer, paused while hidden or offline. It is not on the 12 s tick and it does not feed the group summary or the mission strip. There is no keep-last-good. The window toggle is `15 min` or `1 h` (default 1 h) and is not stored.
+- Caption: `Sample stats of received power_w readings in watts, not energy (kWh) and not time-weighted. May include readings restored after an API restart; the origin of the latest reading is not known.` A snapshot with no newer accepted reply and no error for 60 s (monotonic) dims and shows `snapshot older than 60 s (monotonic, this app)`.
+- Text nodes only (`replaceChildren`, no `innerHTML`). Titles `Magneto — v1.63`; package, Cargo and Tauri versions stay 0.15.0.
 
 ## v1.60 — Mystique receive continuity (read-only)
 
