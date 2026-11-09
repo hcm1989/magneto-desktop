@@ -86,6 +86,7 @@ if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -notmatch '^[0-9a-f]{40}
         $V1Sha = ([System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($porcText)))).Replace('-', '').ToLowerInvariant()
         $V1Env = Test-Path -LiteralPath (Join-Path $main '.env')
         Write-Host "[V1] HEAD=$V1Head branch=$V1Branch status_lines=$V1Count status_sha=$V1Sha dotenv=$V1Env"
+        Write-Host '[V1] fetch may call the configured credential helper for the HTTPS remote. This block does not read, print, or change credentials.'
         git -c core.fsmonitor=false -c "core.hooksPath=$hooks" -c gc.auto=0 -c maintenance.auto=false -C $main fetch --no-tags origin "refs/pull/$PR_NUM/head"
         if ($LASTEXITCODE -ne 0) {
           echo STOP
@@ -112,7 +113,7 @@ if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -notmatch '^[0-9a-f]{40}
 
 [V2] LF worktree. Filter drivers are not covered by hooksPath. STOP before worktree add when any of these hold. (a) a tree .gitattributes at $PR_HEAD contains filter=. (b) .git\info\attributes exists. (c) core.attributesFile is set. The default global attributes file and the system one are also STOP when they exist. Those paths are Test-Path only and are never read. Nit B: git config --get and --get-regexp use the exit code. 0 means found, 1 means absent, any other value is STOP.
 
-Effective attributes paths. The block asks git for them first: git var GIT_ATTR_GLOBAL and git var GIT_ATTR_SYSTEM, each with -c core.fsmonitor=false. Exit 0 means the stdout is the path: Test-Path that path only, and STOP if it exists. Exit 1, or any other exit whose text says the variable is not supported (usage text, "not a valid", or "unknown"), falls back to the Test-Path list below. Any other exit is STOP. Fallback global paths, each Test-Path only: $env:XDG_CONFIG_HOME\git\attributes when XDG_CONFIG_HOME is set, $env:USERPROFILE\.config\git\attributes, and $env:HOME\.config\git\attributes when HOME is set. Fallback system path: git --exec-path on Git for Windows returns <InstallPrefix>\mingw64\libexec\git-core or <InstallPrefix>\mingw32\libexec\git-core. The install prefix is three parents up from that directory. The system file is <InstallPrefix>\etc\gitattributes. The block prints the candidate and only Test-Path's it.
+Effective attributes paths. The block asks git for them first: git var GIT_ATTR_GLOBAL and git var GIT_ATTR_SYSTEM, each with -c core.fsmonitor=false. Exit 0 means stdout is a candidate path. That path is trusted only when it matches ^[A-Za-z]:[\\/], an absolute drive path. A relative path, a UNC path, or a slash-style path is not trusted. An untrusted or empty value uses the Test-Path fallback list. If that list has no path to check, STOP. Exit 1, or any other exit whose text says the variable is not supported (usage text, "not a valid", or "unknown"), uses the same fallback. Any other exit is STOP. The block prints the git var result and every fallback path it actually checks. Fallback global paths, Test-Path only: $env:XDG_CONFIG_HOME\git\attributes when XDG_CONFIG_HOME is set, $env:USERPROFILE\.config\git\attributes when USERPROFILE is set, and $env:HOME\.config\git\attributes when HOME is set. Fallback system path: git --exec-path on Git for Windows returns <InstallPrefix>\mingw64\libexec\git-core or <InstallPrefix>\mingw32\libexec\git-core. The install prefix is three parents up from that directory. The system file is <InstallPrefix>\etc\gitattributes.
 
 ```powershell
 function Test-DotenvAncestors([string]$Start) {
@@ -195,26 +196,44 @@ if (-not $stop) {
   $globalUnsupported = $false
   if ($globalCode -eq 1) { $globalUnsupported = $true }
   elseif ($globalCode -ne 0 -and $globalText -match 'not a valid|usage: git var|unknown|not supported') { $globalUnsupported = $true }
+  $globalFallback = $false
   if ($globalCode -eq 0) {
     $globalPath = $globalText.Trim()
     Write-Host "[V2] GIT_ATTR_GLOBAL=$globalPath"
-    if (-not [string]::IsNullOrWhiteSpace($globalPath) -and (Test-Path -LiteralPath $globalPath)) {
-      Write-Host '[V2] global attributes file exists'
-      echo STOP
-      $stop = $true
+    if ($globalPath -match '^[A-Za-z]:[\\/]') {
+      Write-Host "[V2] global checked=$globalPath"
+      if (Test-Path -LiteralPath $globalPath) {
+        Write-Host '[V2] global attributes file exists'
+        echo STOP
+        $stop = $true
+      }
+    } else {
+      Write-Host '[V2] GIT_ATTR_GLOBAL is not an absolute drive path; using Test-Path fallback'
+      $globalFallback = $true
     }
   } elseif ($globalUnsupported) {
     Write-Host '[V2] GIT_ATTR_GLOBAL not supported; Test-Path fallback'
+    $globalFallback = $true
+  } else {
+    echo STOP
+    $stop = $true
+  }
+  if (-not $stop -and $globalFallback) {
+    $globalFallbacks = 0
     if (-not [string]::IsNullOrEmpty($env:XDG_CONFIG_HOME)) {
       $xdgAttr = Join-Path $env:XDG_CONFIG_HOME 'git\attributes'
+      $globalFallbacks = $globalFallbacks + 1
+      Write-Host "[V2] global fallback checked=$xdgAttr"
       if (Test-Path -LiteralPath $xdgAttr) {
         Write-Host '[V2] XDG git attributes file exists'
         echo STOP
         $stop = $true
       }
     }
-    if (-not $stop) {
+    if (-not $stop -and -not [string]::IsNullOrEmpty($env:USERPROFILE)) {
       $userAttr = Join-Path $env:USERPROFILE '.config\git\attributes'
+      $globalFallbacks = $globalFallbacks + 1
+      Write-Host "[V2] global fallback checked=$userAttr"
       if (Test-Path -LiteralPath $userAttr) {
         Write-Host '[V2] USERPROFILE .config\git\attributes exists'
         echo STOP
@@ -223,15 +242,19 @@ if (-not $stop) {
     }
     if (-not $stop -and -not [string]::IsNullOrEmpty($env:HOME)) {
       $homeAttr = Join-Path $env:HOME '.config\git\attributes'
+      $globalFallbacks = $globalFallbacks + 1
+      Write-Host "[V2] global fallback checked=$homeAttr"
       if (Test-Path -LiteralPath $homeAttr) {
         Write-Host '[V2] HOME .config\git\attributes exists'
         echo STOP
         $stop = $true
       }
     }
-  } else {
-    echo STOP
-    $stop = $true
+    if (-not $stop -and $globalFallbacks -eq 0) {
+      Write-Host '[V2] no global attributes fallback'
+      echo STOP
+      $stop = $true
+    }
   }
 }
 if (-not $stop) {
@@ -242,16 +265,29 @@ if (-not $stop) {
   $sysUnsupported = $false
   if ($sysCode -eq 1) { $sysUnsupported = $true }
   elseif ($sysCode -ne 0 -and $sysText -match 'not a valid|usage: git var|unknown|not supported') { $sysUnsupported = $true }
+  $sysFallback = $false
   if ($sysCode -eq 0) {
     $sysPath = $sysText.Trim()
     Write-Host "[V2] GIT_ATTR_SYSTEM=$sysPath"
-    if (-not [string]::IsNullOrWhiteSpace($sysPath) -and (Test-Path -LiteralPath $sysPath)) {
-      Write-Host '[V2] system attributes file exists'
-      echo STOP
-      $stop = $true
+    if ($sysPath -match '^[A-Za-z]:[\\/]') {
+      Write-Host "[V2] system checked=$sysPath"
+      if (Test-Path -LiteralPath $sysPath) {
+        Write-Host '[V2] system attributes file exists'
+        echo STOP
+        $stop = $true
+      }
+    } else {
+      Write-Host '[V2] GIT_ATTR_SYSTEM is not an absolute drive path; using Test-Path fallback'
+      $sysFallback = $true
     }
   } elseif ($sysUnsupported) {
     Write-Host '[V2] GIT_ATTR_SYSTEM not supported; Test-Path fallback from exec-path'
+    $sysFallback = $true
+  } else {
+    echo STOP
+    $stop = $true
+  }
+  if (-not $stop -and $sysFallback) {
     $exec = git -c core.fsmonitor=false --exec-path
     if ($LASTEXITCODE -ne 0) {
       echo STOP
@@ -259,17 +295,20 @@ if (-not $stop) {
     } else {
       $exec = $exec.Trim()
       $prefix = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $exec))
-      $sysAttr = Join-Path $prefix 'etc\gitattributes'
-      Write-Host "[V2] system gitattributes candidate=$sysAttr (exec-path three parents up, then etc\gitattributes)"
-      if (Test-Path -LiteralPath $sysAttr) {
-        Write-Host '[V2] system gitattributes exists'
+      if ([string]::IsNullOrWhiteSpace($prefix)) {
+        Write-Host '[V2] no system attributes fallback'
         echo STOP
         $stop = $true
+      } else {
+        $sysAttr = Join-Path $prefix 'etc\gitattributes'
+        Write-Host "[V2] system fallback checked=$sysAttr (exec-path three parents up, then etc\gitattributes)"
+        if (Test-Path -LiteralPath $sysAttr) {
+          Write-Host '[V2] system gitattributes exists'
+          echo STOP
+          $stop = $true
+        }
       }
     }
-  } else {
-    echo STOP
-    $stop = $true
   }
 }
 if (-not $stop) {
@@ -409,7 +448,7 @@ if (-not $open) {
 } else {
   $ident = $false
   try {
-    $resp = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Uri 'http://127.0.0.1:8765/telemetry/mystique/power/stats?window_s=3600' -Headers @{ Authorization = 'Bearer dummy-v163-not-a-token' }
+    $resp = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop -Uri 'http://127.0.0.1:8765/telemetry/mystique/power/stats?window_s=3600' -Headers @{ Authorization = 'Bearer dummy-v163-not-a-token' }
     if ($resp.StatusCode -eq 200 -and $resp.Content -match '"schema_version"') {
       $ident = $true
     } else {

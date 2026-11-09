@@ -493,7 +493,6 @@ if (!PS) {
         return promise;
       },
     });
-    for (const row of invokes) row.via = true;
     async function flush() { for (let i = 0; i < 30; i++) await Promise.resolve(); }
     async function fire(which, type) { for (const f of bag[which][type] || []) await f({ type }); await flush(); }
     async function advance(ms) {
