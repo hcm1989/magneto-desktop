@@ -113,7 +113,7 @@ if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -notmatch '^[0-9a-f]{40}
 
 [V2] LF worktree. Filter drivers are not covered by hooksPath. STOP before worktree add when any of these hold. (a) a tree .gitattributes at $PR_HEAD contains filter=. (b) .git\info\attributes exists. (c) core.attributesFile is set. The default global attributes file and the system one are also STOP when they exist. Those paths are Test-Path only and are never read. Nit B: git config --get and --get-regexp use the exit code. 0 means found, 1 means absent, any other value is STOP.
 
-Effective attributes paths. The block asks git for them first: git var GIT_ATTR_GLOBAL and git var GIT_ATTR_SYSTEM, each with -c core.fsmonitor=false. Exit 0 means stdout is a candidate path. That path is trusted only when it matches ^[A-Za-z]:[\\/], an absolute drive path. A relative path, a UNC path, or a slash-style path is not trusted. An untrusted or empty value uses the Test-Path fallback list. If that list has no path to check, STOP. Exit 1, or any other exit whose text says the variable is not supported (usage text, "not a valid", or "unknown"), uses the same fallback. Any other exit is STOP. The block prints the git var result and every fallback path it actually checks. Fallback global paths, Test-Path only: $env:XDG_CONFIG_HOME\git\attributes when XDG_CONFIG_HOME is set, $env:USERPROFILE\.config\git\attributes when USERPROFILE is set, and $env:HOME\.config\git\attributes when HOME is set. Fallback system path: git --exec-path on Git for Windows returns <InstallPrefix>\mingw64\libexec\git-core or <InstallPrefix>\mingw32\libexec\git-core. The install prefix is three parents up from that directory. The system file is <InstallPrefix>\etc\gitattributes.
+Effective attributes paths. The block calls Get-GitVar for GIT_ATTR_GLOBAL and for GIT_ATTR_SYSTEM. Get-GitVar runs git -c core.fsmonitor=false var and splits stdout lines from ErrorRecord text. A path is trusted only when Code is 0, Out has exactly one line, Err is empty, and that line matches ^[A-Za-z]:[\\/][^\r\n]*$. The block then Test-Path's that path and STOP if it exists. Fallback happens only when Code is 1, or Code is 129 and Err matches ^usage: git var. Every other result, including exit 0 that fails the trust rule, is STOP with a clear message. The block prints the git var lines and every fallback path it actually checks. Fallback global paths, Test-Path only: $env:XDG_CONFIG_HOME\git\attributes when XDG_CONFIG_HOME is set, $env:USERPROFILE\.config\git\attributes when USERPROFILE is set, and $env:HOME\.config\git\attributes when HOME is set. If none of those variables is set, STOP. Fallback system path: git --exec-path on Git for Windows returns <InstallPrefix>\mingw64\libexec\git-core or <InstallPrefix>\mingw32\libexec\git-core. The install prefix is three parents up from that directory. The system file is <InstallPrefix>\etc\gitattributes. If that prefix cannot be derived, STOP.
 
 ```powershell
 function Test-DotenvAncestors([string]$Start) {
@@ -127,6 +127,15 @@ function Test-DotenvAncestors([string]$Start) {
     $p = $parent
     if ($p -eq 'D:') { $p = 'D:\' }
   }
+}
+function Get-GitVar([string]$Name) {
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { $all = @(& git -c core.fsmonitor=false var $Name 2>&1); $code = $LASTEXITCODE }
+  finally { $ErrorActionPreference = $prevEap }
+  $out = @($all | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ })
+  $err = @($all | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } | ForEach-Object { $_.Exception.Message }) -join "`n"
+  New-Object PSObject -Property @{ Code = $code; Out = $out; Err = $err }
 }
 $main = 'D:\JetBrains\RiderProjects\magneto-desktop'
 $wt = 'D:\JetBrains\RiderProjects\magneto-desktop-v163-test'
@@ -189,32 +198,23 @@ if (-not $stop) {
   }
 }
 if (-not $stop) {
-  $globalRaw = git -c core.fsmonitor=false var GIT_ATTR_GLOBAL 2>&1 | Out-String
-  $globalCode = $LASTEXITCODE
-  $globalText = ''
-  if ($null -ne $globalRaw) { $globalText = [string]$globalRaw }
-  $globalUnsupported = $false
-  if ($globalCode -eq 1) { $globalUnsupported = $true }
-  elseif ($globalCode -ne 0 -and $globalText -match 'not a valid|usage: git var|unknown|not supported') { $globalUnsupported = $true }
+  $gvar = Get-GitVar 'GIT_ATTR_GLOBAL'
+  $gLines = @($gvar.Out)
+  Write-Host "[V2] GIT_ATTR_GLOBAL code=$($gvar.Code) lines=$($gLines.Count)"
+  foreach ($gLine in $gLines) { Write-Host "[V2] GIT_ATTR_GLOBAL=$gLine" }
   $globalFallback = $false
-  if ($globalCode -eq 0) {
-    $globalPath = $globalText.Trim()
-    Write-Host "[V2] GIT_ATTR_GLOBAL=$globalPath"
-    if ($globalPath -match '^[A-Za-z]:[\\/]') {
-      Write-Host "[V2] global checked=$globalPath"
-      if (Test-Path -LiteralPath $globalPath) {
-        Write-Host '[V2] global attributes file exists'
-        echo STOP
-        $stop = $true
-      }
-    } else {
-      Write-Host '[V2] GIT_ATTR_GLOBAL is not an absolute drive path; using Test-Path fallback'
-      $globalFallback = $true
+  if ($gvar.Code -eq 0 -and $gLines.Count -eq 1 -and [string]::IsNullOrEmpty($gvar.Err) -and $gLines[0] -match '^[A-Za-z]:[\\/][^\r\n]*$') {
+    Write-Host "[V2] global checked=$($gLines[0])"
+    if (Test-Path -LiteralPath $gLines[0]) {
+      Write-Host '[V2] global attributes file exists'
+      echo STOP
+      $stop = $true
     }
-  } elseif ($globalUnsupported) {
-    Write-Host '[V2] GIT_ATTR_GLOBAL not supported; Test-Path fallback'
+  } elseif ($gvar.Code -eq 1 -or ($gvar.Code -eq 129 -and $gvar.Err -match '^usage: git var')) {
+    Write-Host '[V2] GIT_ATTR_GLOBAL fallback'
     $globalFallback = $true
   } else {
+    Write-Host "[V2] GIT_ATTR_GLOBAL rejected code=$($gvar.Code)"
     echo STOP
     $stop = $true
   }
@@ -258,32 +258,23 @@ if (-not $stop) {
   }
 }
 if (-not $stop) {
-  $sysRaw = git -c core.fsmonitor=false var GIT_ATTR_SYSTEM 2>&1 | Out-String
-  $sysCode = $LASTEXITCODE
-  $sysText = ''
-  if ($null -ne $sysRaw) { $sysText = [string]$sysRaw }
-  $sysUnsupported = $false
-  if ($sysCode -eq 1) { $sysUnsupported = $true }
-  elseif ($sysCode -ne 0 -and $sysText -match 'not a valid|usage: git var|unknown|not supported') { $sysUnsupported = $true }
+  $svar = Get-GitVar 'GIT_ATTR_SYSTEM'
+  $sLines = @($svar.Out)
+  Write-Host "[V2] GIT_ATTR_SYSTEM code=$($svar.Code) lines=$($sLines.Count)"
+  foreach ($sLine in $sLines) { Write-Host "[V2] GIT_ATTR_SYSTEM=$sLine" }
   $sysFallback = $false
-  if ($sysCode -eq 0) {
-    $sysPath = $sysText.Trim()
-    Write-Host "[V2] GIT_ATTR_SYSTEM=$sysPath"
-    if ($sysPath -match '^[A-Za-z]:[\\/]') {
-      Write-Host "[V2] system checked=$sysPath"
-      if (Test-Path -LiteralPath $sysPath) {
-        Write-Host '[V2] system attributes file exists'
-        echo STOP
-        $stop = $true
-      }
-    } else {
-      Write-Host '[V2] GIT_ATTR_SYSTEM is not an absolute drive path; using Test-Path fallback'
-      $sysFallback = $true
+  if ($svar.Code -eq 0 -and $sLines.Count -eq 1 -and [string]::IsNullOrEmpty($svar.Err) -and $sLines[0] -match '^[A-Za-z]:[\\/][^\r\n]*$') {
+    Write-Host "[V2] system checked=$($sLines[0])"
+    if (Test-Path -LiteralPath $sLines[0]) {
+      Write-Host '[V2] system attributes file exists'
+      echo STOP
+      $stop = $true
     }
-  } elseif ($sysUnsupported) {
-    Write-Host '[V2] GIT_ATTR_SYSTEM not supported; Test-Path fallback from exec-path'
+  } elseif ($svar.Code -eq 1 -or ($svar.Code -eq 129 -and $svar.Err -match '^usage: git var')) {
+    Write-Host '[V2] GIT_ATTR_SYSTEM fallback'
     $sysFallback = $true
   } else {
+    Write-Host "[V2] GIT_ATTR_SYSTEM rejected code=$($svar.Code)"
     echo STOP
     $stop = $true
   }
