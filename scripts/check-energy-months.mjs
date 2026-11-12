@@ -459,6 +459,63 @@ ok("W1", scripts.indexOf("energy-months.js") === scripts.indexOf("dht-stats.js")
 ok("W1", html.includes("<title>Magneto \u2014 v1.66</title>") && html.includes("<h1>Magneto \u2014 v1.66</h1>") && html.includes("desktop v1.66)") && conf.includes('"title": "Magneto \u2014 v1.66"'), "titles v1.66");
 ok("W1", !/updateGroupCollapse[\s\S]{0,800}mystique-energy-months/.test(main), "not wired into the group summary");
 
+// W4 value-label style. A painted kWh mark is one decimal place, five characters at most ("242.7", "471.7").
+// Fail when any style rule that selects .em-mark:
+//   - sets overflow to hidden or clip,
+//   - sets text-overflow to ellipsis, or
+//   - sets width or max-width to a fixed length narrower than 5ch.
+// ch lengths are compared as numbers. px, rem, and em convert at a 16px root, with 1ch = 0.5em of that
+// rule's font-size (the narrow end of a tabular digit; em is resolved against 16px when the parent size is not in the rule).
+// auto, none, max-content, min-content, and fit-content are not fixed widths. Any other width (%, vw, …) fails closed.
+(function () {
+  const style = (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || "";
+  const css = style.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [];
+  const re = /([^{}@]*\.em-mark[^{]*)\{([^}]*)\}/g;
+  let m;
+  while ((m = re.exec(css))) {
+    const parts = m[1].split(",").map((s) => s.trim()).filter((s) => /(^|[^\w-])\.em-mark(?![-\w])/.test(s));
+    if (parts.length) rules.push({ sel: parts.join(", "), body: m[2] });
+  }
+  ok("W4", rules.length >= 1, "a style rule selects .em-mark");
+  const openWidth = new Set(["auto", "none", "max-content", "min-content", "fit-content", "unset", "initial", "inherit", "revert"]);
+  function fontPx(list) {
+    const fs = list.find((d) => d[0] === "font-size");
+    if (!fs) return 16;
+    const fm = fs[1].match(/^([0-9]*\.?[0-9]+)(px|rem|em)$/);
+    if (!fm) return 16;
+    const n = parseFloat(fm[1]);
+    return fm[2] === "px" ? n : n * 16;
+  }
+  function narrowerThan5ch(value, fontPx) {
+    const v = value.replace(/!important/g, "").trim();
+    if (openWidth.has(v)) return false;
+    const lm = v.match(/^([0-9]*\.?[0-9]+)(px|rem|em|ch)$/);
+    if (!lm) return true;
+    const n = parseFloat(lm[1]);
+    if (lm[2] === "ch") return n < 5;
+    const px = lm[2] === "px" ? n : lm[2] === "rem" ? n * 16 : n * fontPx;
+    return px < 5 * (0.5 * fontPx);
+  }
+  for (const rule of rules) {
+    const list = rule.body.split(";").map((part) => {
+      const i = part.indexOf(":");
+      if (i < 0) return null;
+      return [part.slice(0, i).trim().toLowerCase(), part.slice(i + 1).trim().toLowerCase()];
+    }).filter(Boolean);
+    const px = fontPx(list);
+    for (const [prop, value] of list) {
+      if (prop === "overflow") {
+        ok("W4", !/\b(hidden|clip)\b/.test(value), rule.sel + " overflow is not hidden or clip (" + value + ")");
+      } else if (prop === "text-overflow") {
+        ok("W4", !/\bellipsis\b/.test(value), rule.sel + " text-overflow is not ellipsis (" + value + ")");
+      } else if (prop === "width" || prop === "max-width") {
+        ok("W4", !narrowerThan5ch(value, px), rule.sel + " " + prop + " is not a fixed length under 5ch (" + value + ")");
+      }
+    }
+  }
+})();
+
 const stripped = stripComments(emSrc || "");
 ok("W2", !/€|\bEUR\b|eurh|eur_per|price/.test(stripped), "no euro wording");
 ok("W2", !stripped.includes(".reduce("), "no reduce");

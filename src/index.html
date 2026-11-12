@@ -230,8 +230,9 @@
       #mystique-energy-months .em-slot.em-progress .em-fill { background: transparent; outline: 1px solid #7dd3fc; }
       #mystique-energy-months .em-cap { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #f0d78c; }
       #mystique-energy-months .em-dash { display: block; width: 100%; text-align: center; color: #6b7280; font-size: 0.75rem; }
-      #mystique-energy-months .em-mark,
-      #mystique-energy-months .em-tick { display: block; text-align: center; font-size: 0.62rem; line-height: 1.2; color: #9ca3af; overflow: hidden; }
+      /* Value is a 5-character one-decimal mark ("242.7"). Size the label to the text, not the bar, at 0.5rem so it stays clear of the next value. The tick reserves two lines so a wrapped "Jan 26" does not push that value up into the bar. */
+      #mystique-energy-months .em-mark { display: block; flex: 0 0 auto; align-self: center; width: max-content; max-width: none; text-align: center; font-size: 0.5rem; line-height: 1.2; color: #9ca3af; white-space: nowrap; }
+      #mystique-energy-months .em-tick { display: block; flex: 0 0 auto; height: 2.4em; text-align: center; font-size: 0.62rem; line-height: 1.2; color: #9ca3af; overflow: hidden; }
       #mystique-energy-months.stale-snap { opacity: 0.45; }
     </style>
   </head>
