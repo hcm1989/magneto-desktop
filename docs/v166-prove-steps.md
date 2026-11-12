@@ -76,10 +76,11 @@ function Get-Port8765State {
 }
 ```
 
-[V0] Pin. Paste the 40-hex PR head once into $PR_HEAD and the PR number once into $PR_NUM.
+[V0] Pin. Paste the 40-hex PR head once into $PR_HEAD and the PR number once into $PR_NUM. [V0] resets V1Ok, so [V1] must be rerun after any re-pin.
 
 ```powershell
 . {
+$V1Ok = $false
 $PR_HEAD = 'PASTE_PR_HEAD_FULL_SHA_HERE'
 $PR_NUM = 'PASTE_PR_NUMBER_HERE'
 if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -eq 'PASTE_PR_HEAD_FULL_SHA_HERE' -or $PR_HEAD -notmatch '^[0-9a-f]{40}$') {
