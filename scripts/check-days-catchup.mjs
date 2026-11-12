@@ -302,10 +302,10 @@ await check("V1 titles v1.52 (title, h1, sub line, window); versions 0.15.0", ()
   const why = [];
   const html = read("src/index.html");
   const conf = read("src-tauri/tauri.conf.json");
-  need(why, html.includes("<title>Magneto — v1.60</title>"), "<title>");
-  need(why, html.includes("<h1>Magneto — v1.60</h1>"), "<h1>");
-  need(why, html.includes("web v1.51 · desktop v1.60)"), "sub line web v1.51 · desktop v1.60");
-  need(why, conf.includes('"title": "Magneto — v1.60"'), "window title");
+  need(why, html.includes("<title>Magneto — v1.63</title>"), "<title>");
+  need(why, html.includes("<h1>Magneto — v1.63</h1>"), "<h1>");
+  need(why, html.includes("web v1.51 · desktop v1.63)"), "sub line web v1.51 · desktop v1.63");
+  need(why, conf.includes('"title": "Magneto — v1.63"'), "window title");
   need(why, !/v1\.40/.test(html + conf), "v1.40 left in index.html / tauri.conf.json");
   want(why, JSON.parse(read("package.json") || "{}").version, "0.15.0", "package.json");
   want(why, JSON.parse(conf || "{}").version, "0.15.0", "tauri.conf.json");
@@ -319,7 +319,7 @@ await check("C1 CI runs check-days-catchup.mjs; cargo days_range 3 passed + unfi
   need(why, ci.includes("node scripts/check-days-catchup.mjs"), "ci.yml does not run check-days-catchup.mjs");
   need(why, ci.includes("node scripts/check-days-range.mjs"), "check-days-range.mjs dropped");
   need(why, /cargo test --locked days_range 2>&1\)[\s\S]{0,120}grep -q '3 passed'/.test(ci), "days_range 3 passed step");
-  need(why, ci.includes("test result: ok. 84 passed; 0 failed"), "unfiltered 70 pin (v1.52)");
+  need(why, ci.includes("test result: ok. 92 passed; 0 failed"), "unfiltered 70 pin (v1.52)");
   return why;
 });
 await check("S1 no new deps / lockfile / CSP / capability; days.js no raw HTML, listeners or timers", () => {

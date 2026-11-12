@@ -31,7 +31,7 @@ const main = read("src/main.js");
 const lib = read("src/nearlimit.js");
 const rs = read("src-tauri/src/lib.rs");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(html.includes("<title>Magneto — v1.60</title>") && conf.includes('"title": "Magneto — v1.60"'), "titles v1.52");
+assert(html.includes("<title>Magneto — v1.63</title>") && conf.includes('"title": "Magneto — v1.63"'), "titles v1.52");
 assert(pkg.version === "0.15.0", "package version unchanged 0.15.0");
 assert(lib.length > 0, "src/nearlimit.js exists");
 assert(/<script src="nearlimit\.js"><\/script>\s*(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?(?:<script src="relays\.js"><\/script>\s*)?(?:<script src="link-health\.js"><\/script>\s*)?(?:<script src="leaves-age\.js"><\/script>\s*)?(?:<script src="dht-stats\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "nearlimit.js loaded before main.js");
@@ -161,7 +161,7 @@ if (h) {
   assert(h.count("fetch_mystique_snapshot") === powerAt0 + 1, "one Mystique snapshot invoke per 12 s load (v1.14)");
   assert(h.count("fetch_mystique_power") + h.count("fetch_mystique_voltage") + h.count("fetch_mystique_current") === 0, "no V / I / power single invokes (v1.14), none for near-limit");
   assert(!h.calls.some((c) => /near/.test(c.cmd)), "no near-limit invoke");
-  assert(h.calls.every((c) => known.has(c.cmd) || !/mystique_power|voltage|current/.test(c.cmd) || c.cmd === "fetch_mystique_power_peak"), "only existing commands");
+  assert(h.calls.every((c) => known.has(c.cmd) || !/mystique_power|voltage|current/.test(c.cmd) || c.cmd === "fetch_mystique_power_peak" || c.cmd === "fetch_mystique_power_stats"), "only existing commands");
   mode = "stale";
   await h.advance(12_000);
   assert(txt() === "", "stale power on the next 12 s load → line gone (never warn on stale)");
