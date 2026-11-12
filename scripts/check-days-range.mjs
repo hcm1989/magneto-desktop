@@ -270,22 +270,22 @@ await group("T7", () => {
   const h4 = render(fn("buildDayBarModel")(null, { message: "days unavailable" }));
   eq(J(visible(h4)), J({ caption: "Last 7 days", max: null, axis: [], isoTop: ["days unavailable"] }), "T7 W4 7 d error shows the toggle (Q2)");
   const html = read("src/index.html");
-  assert(html.includes("<title>Magneto — v1.63</title>"), "T7 html <title> v1.52");
-  assert(html.includes("<h1>Magneto — v1.63</h1>"), "T7 html <h1> v1.52");
-  assert(html.includes("web v1.51 · desktop v1.63)"), "T7 sub line web v1.51 · desktop v1.63");
+  assert(html.includes("<title>Magneto — v1.66</title>"), "T7 html <title> v1.52");
+  assert(html.includes("<h1>Magneto — v1.66</h1>"), "T7 html <h1> v1.52");
+  assert(html.includes("web v1.51 · desktop v1.66)"), "T7 sub line web v1.51 · desktop v1.66");
   const conf = read("src-tauri/tauri.conf.json");
-  assert(conf.includes('"title": "Magneto — v1.63"'), "T7 tauri window title v1.52");
+  assert(conf.includes('"title": "Magneto — v1.66"'), "T7 tauri window title v1.52");
   assert(/\.days-toggle:focus-visible/.test(html), "T7 .days-toggle focus ring");
   const pkg = JSON.parse(read("package.json") || "{}");
   const cj = JSON.parse(conf || "{}");
-  eq(pkg.version, "0.15.0", "T7 package 0.15.0");
-  eq(cj.version, "0.15.0", "T7 tauri.conf 0.15.0");
-  assert(/(^|\n)\[package\][\s\S]*?\nversion = "0\.15\.0"/.test(read("src-tauri/Cargo.toml")), "T7 Cargo.toml 0.15.0");
+  eq(pkg.version, "0.16.0", "T7 package 0.16.0");
+  eq(cj.version, "0.16.0", "T7 tauri.conf 0.16.0");
+  assert(/(^|\n)\[package\][\s\S]*?\nversion = "0\.16\.0"/.test(read("src-tauri/Cargo.toml")), "T7 Cargo.toml 0.16.0");
   // pinned against main b13518d (no new deps, CSP + capability unchanged)
   eq(sha(J({ d: pkg.dependencies || null, dd: pkg.devDependencies || null })), "0cad88c74d3e2af0947218dc6c87116bda881e58534e09f7e25afaaecb0baf69", "T7 package.json deps unchanged");
   const cdeps = (read("src-tauri/Cargo.toml").match(/\n\[dependencies\][\s\S]*?(?=\n\[|$)/) || [""])[0];
   eq(sha(cdeps), "ccd456b6808d6a937ccaac3c13f3cf67e93021231f401c86a0c2a7c18912fce1", "T7 Cargo.toml [dependencies] unchanged");
-  eq(sha(read("src-tauri/Cargo.lock")), "5003625f9bc1882a0e597fd91b3ca65b09ca43ce2c21be23d66b12b5c29bd2b4", "T7 Cargo.lock unchanged");
+  eq(sha(read("src-tauri/Cargo.lock")), "7bc73f2954bcc6e3beed40c63b252cdf70db052e5fd00b0086e25c02e6de1a80", "T7 Cargo.lock unchanged");
   eq(sha(J((cj.app || {}).security)), "371e6968204be1e0e34a66ab527f1a7f3c4108a69b9e3b7b52122afaf01a61e1", "T7 CSP / security unchanged");
   eq(sha(read("src-tauri/capabilities/default.json")), "c1ba4ac93812a93ff9880baa2eadb805b15d42d284a46b6435b8c62d55028141", "T7 capability unchanged");
   // storage only inside try; no raw-HTML sinks
@@ -323,7 +323,7 @@ await group("T3", () => {
   const ci = read(".github/workflows/ci.yml");
   assert(ci.includes("node scripts/check-days-range.mjs"), "T3 ci runs check-days-range.mjs");
   assert(/cargo test --locked days_range 2>&1\)[\s\S]{0,120}grep -q '3 passed'/.test(ci), "T3 ci days_range step greps 3 passed");
-  assert(ci.includes("test result: ok. 92 passed; 0 failed"), "T3 ci unfiltered pin 70 (v1.52)");
+  assert(ci.includes("test result: ok. 100 passed; 0 failed"), "T3 ci unfiltered pin 70 (v1.52)");
 });
 
 // ================= T2 wiring (REAL main.js) =================

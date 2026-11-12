@@ -34,8 +34,8 @@ assert(
   "days after hours before ingest",
 );
 assert(html.includes("days.js"), "days.js script");
-assert(html.includes("Magneto — v1.63"), "html title v1.52");
-assert(conf.includes('"title": "Magneto — v1.63"'), "tauri window title v1.52");
+assert(html.includes("Magneto — v1.66"), "html title v1.52");
+assert(conf.includes('"title": "Magneto — v1.66"'), "tauri window title v1.52");
 assert(main.includes("fetch_mystique_energy_days"), "invoke days");
 assert(main.includes("loadEnergyDays"), "loadEnergyDays");
 assert(main.includes("scheduleEnergyDays"), "scheduleEnergyDays");
@@ -53,7 +53,7 @@ assert(lib.includes("as_f64()"), "as_f64 present");
 assert(lib.includes("mod energy_days_parse_tests"), "cargo days tests module");
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-assert(pkg.version === "0.15.0", "package 0.15.0");
+assert(pkg.version === "0.16.0", "package 0.16.0");
 
 const daysPath = path.join(root, "src/days.js");
 assert(fs.existsSync(daysPath), "src/days.js present");

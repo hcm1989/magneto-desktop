@@ -35,7 +35,7 @@ assert(iBanner > iRefresh && iRefresh > 0, "banner below the Refresh toolbar");
 assert(iBanner > 0 && iBanner < iCards, "banner before #cockpit-cards (outside dim + silent filters)");
 assert(iBanner < iGroup, "banner outside every device group");
 assert(/id="energy-days"><\/div>\s*<p id="ingest-health">/.test(html), "old in-card spot removed: ingest line alone");
-assert(html.includes("<title>Magneto — v1.63</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.63"'), "titles v1.52");
+assert(html.includes("<title>Magneto — v1.66</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.66"'), "titles v1.52");
 
 // --- Silent / dim CSS: nothing targets the banner; filters scoped to .mission / #cockpit-cards ---
 const style = (html.match(/<style>[\s\S]*?<\/style>/) || [""])[0];
@@ -107,7 +107,7 @@ const s503 = run([ok(ages(5, 200), null), ok(ages(5, 230), null)]);
 assert(s503.sabretooth.offline && !run([ok(ages(5, 10), null)], s503).sabretooth.offline, "v0.87.1: st-null clear fix");
 
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.15.0" && /^version = "0\.15\.0"$/m.test(read("src-tauri/Cargo.toml")), "versions stay 0.15.0");
+assert(pkg.version === "0.16.0" && /^version = "0\.16\.0"$/m.test(read("src-tauri/Cargo.toml")), "versions stay 0.16.0");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-banner-top.mjs"), "CI runs check-banner-top");
 
 if (fails.length) {
