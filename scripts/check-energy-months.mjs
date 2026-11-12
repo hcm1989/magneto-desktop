@@ -444,7 +444,7 @@ ok("W1", (lib.match(/fetch_mystique_energy_months,/g) || []).length === 1, "one 
 const w0 = main.indexOf("// v1.66 energy-months wiring begin");
 const w1 = main.indexOf("// v1.66 energy-months wiring end");
 const wiring = w0 >= 0 && w1 > w0 ? main.slice(w0, w1) : "";
-ok("W1", !!wiring && wiring.includes('invoke("fetch_mystique_energy_months")') && !/\btimer\b/.test(wiring) && !wiring.includes("clearTimeout") && !wiring.includes("setTimeout"), "wiring invoke only, no timer");
+ok("W1", !!wiring && wiring.includes('invoke("fetch_mystique_energy_months")') && (wiring.match(/invoke\(/g) || []).length === 1 && !/\btimer\b/.test(wiring) && !wiring.includes("clearTimeout") && !wiring.includes("setTimeout"), "wiring has exactly one invoke( and no timer");
 ok("W1", (main.match(/setTimeout\(/g) || []).length === 8, "main.js setTimeout( count is still 8");
 const refreshAt = main.indexOf('getElementById("refresh")');
 const refreshEnd = main.indexOf("});", refreshAt);

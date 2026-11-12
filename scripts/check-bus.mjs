@@ -34,7 +34,7 @@ const pkg = JSON.parse(read("package.json") || "{}");
 assert(html.includes("<title>Magneto — v1.66</title>") && conf.includes('"title": "Magneto — v1.66"'), "titles v1.52");
 assert(pkg.version === "0.16.0", "package version unchanged 0.16.0");
 assert(lib.length > 0, "src/bus.js exists");
-assert(/<script src="bus\.js"><\/script>\s*(?:<script src="relays\.js"><\/script>\s*)?(?:<script src="link-health\.js"><\/script>\s*)?(?:<script src="leaves-age\.js"><\/script>\s*)?(?:<script src="dht-stats\.js"><\/script>\s*)?(?:<script src="energy-months.js"><\/script>\s*)?<script src="main\.js">/.test(html), "bus.js loaded before main.js");
+assert(/<script src="bus\.js"><\/script>\s*(?:<script src="relays\.js"><\/script>\s*)?(?:<script src="link-health\.js"><\/script>\s*)?(?:<script src="leaves-age\.js"><\/script>\s*)?(?:<script src="dht-stats\.js"><\/script>\s*)?(?:<script src="energy-months\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "bus.js loaded before main.js");
 assert(/<p id="ingest-health"><\/p>\s*(?:<!--[\s\S]*?-->\s*)?<p id="bus-health" data-bus-health="1" aria-label="Mystique bus health"[^>]*>Bus …<\/p>/.test(html), "#bus-health directly under the v0.83 ingest line");
 const mb = main.slice(main.indexOf("function startBusHealth"), main.indexOf("// v0.52: auto-refresh"));
 assert(/invoke\("fetch_mystique_ingest"\)/.test(mb) && (mb.match(/invoke\(/g) || []).length === 1, "reuses the existing fetch_mystique_ingest command only");

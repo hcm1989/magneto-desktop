@@ -8,7 +8,7 @@ V2x adaptations from V2x-final.ps1, sha256 22df4e4e81a3c38f44560acedd6d3c5a1555c
 - The header comment says v1.66.
 - Get-Content of the system attributes file passes -Encoding UTF8. V2x did not. This is C2.
 - Test-DotenvAncestors returns missing when Resolve-Path fails. V2x did not. This is C4.
-- The paste is one & { } scriptblock. This is C5.
+- Shared function pastes, [V0], and [V1] are dot-sourced with `. { }` so the functions and $PR_HEAD, $PR_NUM, $V1Head, and $V1Branch stay in the session. A STOP inside those blocks is echo STOP then return. Other pastes stay a child `& { }`.
 The sha256 compare, the 22 non-empty lines, the -cmatch test for diff=astextplain, the read-error STOP, and the } elseif on the brace line are the V2x text.
 
 Rules for every block. These are C4, C5, and R21.
@@ -17,7 +17,7 @@ Rules for every block. These are C4, C5, and R21.
 - No native argument contains an embedded double quote.
 - $LASTEXITCODE is read after every native call.
 - A native call whose output is parsed and that uses 2>&1 runs with ErrorActionPreference Continue, restored in finally. The gate is $LASTEXITCODE only.
-- Every paste is one & { } scriptblock.
+- Shared function pastes, [V0], and [V1] use `. { }`. Every other paste is one `& { }` scriptblock. [V8] runs in Window 1, the same session as [V0] and [V1].
 - Test-DotenvAncestors returns missing when Resolve-Path fails, and missing is STOP.
 - Every Set-Location is guarded, and the guard wraps the rest of that block.
 - Before [V3], Test-Path -LiteralPath of the worktree must be True.
@@ -27,10 +27,10 @@ C6. The Window C probe only shows that 127.0.0.1:8765 is open. Listener identity
 
 C7. The power-stats rail wording does not apply to this card and is not used here.
 
-Shared dotenv guard. Test-Path only. Never read the file. .env.example is not a target.
+Shared dotenv guard. Test-Path only. Never read the file. .env.example is not a target. This paste is dot-sourced so the function remains in the session.
 
 ```powershell
-& {
+. {
 function Test-DotenvAncestors([string]$Start) {
   $resolved = $null
   try { $resolved = Resolve-Path -LiteralPath $Start -ErrorAction Stop } catch { return 'missing' }
@@ -52,7 +52,7 @@ function Test-DotenvAncestors([string]$Start) {
 Port probe, three-state. Paste it into every window and block that calls it. open only when Connected. refused only for ConnectionRefused on the inner SocketException. Anything else is error. A closed gate requires refused. An open gate requires open.
 
 ```powershell
-& {
+. {
 function Get-Port8765State {
   $state = 'error'
   $c = New-Object System.Net.Sockets.TcpClient
@@ -79,37 +79,44 @@ function Get-Port8765State {
 [V0] Pin. Paste the 40-hex PR head once into $PR_HEAD and the PR number once into $PR_NUM.
 
 ```powershell
-& {
+. {
 $PR_HEAD = 'PASTE_PR_HEAD_FULL_SHA_HERE'
 $PR_NUM = 'PASTE_PR_NUMBER_HERE'
 if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -eq 'PASTE_PR_HEAD_FULL_SHA_HERE' -or $PR_HEAD -notmatch '^[0-9a-f]{40}$') {
   echo STOP
+  return
 } elseif ([string]::IsNullOrWhiteSpace($PR_NUM) -or $PR_NUM -eq 'PASTE_PR_NUMBER_HERE' -or $PR_NUM -notmatch '^[0-9]+$') {
   echo STOP
+  return
 } else { Write-Host "[V0] PR_HEAD=$PR_HEAD PR_NUM=$PR_NUM" }
 }
 ```
 
-[V1] Main clone preserved. Read-only. No pull and no checkout. Status uses GIT_OPTIONAL_LOCKS=0. .env is a boolean only.
+[V1] Main clone preserved. Read-only. No pull and no checkout. Status uses GIT_OPTIONAL_LOCKS=0. .env is a boolean only. This block is dot-sourced in Window 1 so $V1Head and $V1Branch remain for [V8].
 
 ```powershell
-& {
+. {
 $main = 'D:\JetBrains\RiderProjects\magneto-desktop'
 $hooks = 'D:\JetBrains\RiderProjects\v166-nohooks-DO-NOT-CREATE'
 if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -notmatch '^[0-9a-f]{40}$' -or $PR_NUM -notmatch '^[0-9]+$') {
   echo STOP
+  return
 } elseif (-not (Test-Path -LiteralPath (Join-Path $main '.git'))) {
   echo STOP
+  return
 } elseif (Test-Path -LiteralPath $hooks) {
   echo STOP
+  return
 } else {
   $V1Head = (git -c core.fsmonitor=false -C $main rev-parse HEAD).Trim()
   if ($LASTEXITCODE -ne 0) {
     echo STOP
+    return
   } else {
     $V1Branch = (git -c core.fsmonitor=false -C $main rev-parse --abbrev-ref HEAD).Trim()
     if ($LASTEXITCODE -ne 0) {
       echo STOP
+      return
     } else {
       $prevLocks = [Environment]::GetEnvironmentVariable('GIT_OPTIONAL_LOCKS', 'Process')
       $porc = $null
@@ -123,6 +130,7 @@ if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -notmatch '^[0-9a-f]{40}
       }
       if ($porcCode -ne 0) {
         echo STOP
+        return
       } else {
         if ($null -eq $porc) {
           $V1Count = 0
@@ -142,16 +150,20 @@ if ([string]::IsNullOrWhiteSpace($PR_HEAD) -or $PR_HEAD -notmatch '^[0-9a-f]{40}
         git -c core.fsmonitor=false -c "core.hooksPath=$hooks" -c gc.auto=0 -c maintenance.auto=false -C $main fetch --no-tags origin "refs/pull/$PR_NUM/head"
         if ($LASTEXITCODE -ne 0) {
           echo STOP
+          return
         } else {
           if (Test-Path -LiteralPath $hooks) {
             echo STOP
+            return
           } else {
             $fetched = (git -c core.fsmonitor=false -C $main rev-parse FETCH_HEAD).Trim()
             if ($LASTEXITCODE -ne 0) {
               echo STOP
+              return
             } elseif ($fetched -cne $PR_HEAD) {
               Write-Host "[V1] FETCH_HEAD=$fetched"
               echo STOP
+              return
             } else {
               Write-Host "[V1] OK FETCH_HEAD matches. Disclosed writes: objects, FETCH_HEAD, and in [V2] a worktree entry. No branch, ref, or config in the main clone moves."
             }
@@ -477,8 +489,16 @@ if (-not (Test-Path -LiteralPath $wt)) {
             if ($LASTEXITCODE -ne 0) {
               echo STOP
             } else {
-              cargo test --locked --manifest-path src-tauri/Cargo.toml
-              if ($LASTEXITCODE -ne 0) {
+              $prevEap = $ErrorActionPreference
+              $ErrorActionPreference = 'Continue'
+              try {
+                $unf = @(& cargo test --locked --manifest-path src-tauri/Cargo.toml 2>&1)
+                $unfCode = $LASTEXITCODE
+              } finally { $ErrorActionPreference = $prevEap }
+              $unfText = @($unf | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ }) -join "`n"
+              if ($unfCode -ne 0) {
+                echo STOP
+              } elseif ($unfText -notlike '*100 passed*') {
                 echo STOP
               } else {
                 $prevEap = $ErrorActionPreference
@@ -689,13 +709,15 @@ $html = Get-Content -LiteralPath (Join-Path $wt 'src\index.html') -Raw -Encoding
 $conf = Get-Content -LiteralPath (Join-Path $wt 'src-tauri\tauri.conf.json') -Raw -Encoding UTF8
 $title = 'Magneto ' + $dash + ' v1.66'
 $q = [char]34
-if ($html.Contains('<title>' + $title + '</title>') -and $html.Contains('<h1>' + $title + '</h1>') -and $html.Contains('desktop v1.66)') -and $conf.Contains($q + 'title' + $q + ': ' + $q + $title + $q)) {
+if ($null -eq $html -or $null -eq $conf) {
+  echo STOP
+} elseif ($html.Contains('<title>' + $title + '</title>') -and $html.Contains('<h1>' + $title + '</h1>') -and $html.Contains('desktop v1.66)') -and $conf.Contains($q + 'title' + $q + ': ' + $q + $title + $q)) {
   Write-Host '[V7] OK titles. Confirm the window title by eye.'
 } else { echo STOP }
 }
 ```
 
-[V8] Teardown. Ctrl+C in Window B and in Window A. Those are the windows for this prove. Paste the port function into the window that runs this block. The port state must be refused. Then the [V1] head and branch must still match, and the worktree status must be empty or exactly ?? src-tauri/gen/. The hooks path must still not exist.
+[V8] Teardown. This block runs in Window 1, the same session as [V0] and [V1]. Ctrl+C in Window B and in Window A first. Those are the windows for this prove. Paste this block in Window 1. The port state must be refused, dotenv ancestors must be clear (a missing path returns missing, and missing is STOP), and the hooks path must be absent. Any of those stops the block before OK. Then the [V1] head and branch must still match, and the worktree status must be empty or exactly ?? src-tauri/gen/.
 
 ```powershell
 & {
@@ -738,14 +760,17 @@ $main = 'D:\JetBrains\RiderProjects\magneto-desktop'
 $wt = 'D:\JetBrains\RiderProjects\magneto-desktop-lf-desk-v166-' + $PR_HEAD.Substring(0, 4)
 $hooks = 'D:\JetBrains\RiderProjects\v166-nohooks-DO-NOT-CREATE'
 $p = Get-Port8765State
-if ($p -ceq 'refused') {
-  Write-Host '[V8] 8765 refused'
-} elseif ($p -ceq 'open') {
-  echo 'STOP [V8] 8765 already open'
-} else { echo 'STOP [V8] 8765 probe error' }
 $dot = Test-DotenvAncestors $wt
-if ($dot -cne 'clear') { echo STOP }
-if (Test-Path -LiteralPath $hooks) { echo STOP }
+if ($p -ceq 'open') {
+  echo 'STOP [V8] 8765 already open'
+} elseif ($p -cne 'refused') {
+  echo 'STOP [V8] 8765 probe error'
+} elseif ($dot -cne 'clear') {
+  echo STOP
+} elseif (Test-Path -LiteralPath $hooks) {
+  echo STOP
+} else {
+Write-Host '[V8] 8765 refused'
 $prevLocks = [Environment]::GetEnvironmentVariable('GIT_OPTIONAL_LOCKS', 'Process')
 $prevEap = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
@@ -772,6 +797,7 @@ if ($hcode -ne 0 -or $bcode -ne 0 -or $scode -ne 0 -or $wcode -ne 0) {
   } elseif ($wtext -ne '' -and $wtext -ne '?? src-tauri/gen/') {
     echo STOP
   } else { Write-Host '[V8] OK main clone compared and worktree clean or gen only' }
+}
 }
 }
 ```
@@ -1039,7 +1065,6 @@ try {
   $hit = $null
   $Matches = $null
 }
-```
 }
 ```
 
@@ -1049,7 +1074,8 @@ Check A, Helder only:
 
 ```powershell
 & {
-curl.exe --noproxy '*' -s -o NUL -w '%{http_code}' --max-time 5 'http://192.168.68.109:8000/telemetry/mystique/energy/months?months=3' 
+curl.exe --noproxy '*' -s -o NUL -w '%{http_code}' --max-time 5 'http://192.168.68.109:8000/telemetry/mystique/energy/months?months=3'
+if ($LASTEXITCODE -ne 0) { echo STOP }
 }
 ```
 

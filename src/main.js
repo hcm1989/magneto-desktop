@@ -2069,7 +2069,7 @@ function startSentinelLoadshedSummary() {
 // v1.66 energy-months wiring begin
 // Own scheduler. Boot waits for DOMContentLoaded inside the scheduler.
 const energyMonths = window.EnergyMonths.createEnergyMonthsScheduler({
-  invoke() {
+  invoke: function () {
     return invoke("fetch_mystique_energy_months");
   },
 });

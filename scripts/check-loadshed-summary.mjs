@@ -38,7 +38,7 @@ assert(pkg.version === "0.16.0" && !pkg.dependencies && Object.keys(pkg.devDepen
 assert(lib.length > 0, "src/loadshed-summary.js exists");
 assert(/<p id="sentinel-loadshed" data-sentinel-loadshed="1"[^>]*>Load-shed \(dry run\) …<\/p>\s*<p id="sentinel-loadshed-summary" data-sentinel-loadshed-summary="1"[^>]*>Load-shed summary \(dry run\) …<\/p>/.test(html), "placement: directly under the v0.99 dry-run line");
 assert(/<script src="loadshed\.js"><\/script>\s*<script src="loadshed-summary\.js"><\/script>/.test(html), "loadshed-summary.js loaded after loadshed.js");
-const fn = main.includes("function startSentinelLoadshedSummary") ? main.slice(main.indexOf("function startSentinelLoadshedSummary")).replace(/\n\/\/ v1\.66 energy-months wiring begin[\s\S]*$/, "") : "";
+const fn = main.includes("function startSentinelLoadshedSummary") ? main.slice(main.indexOf("function startSentinelLoadshedSummary")).replace(/\n\/\/ v1\.66 energy-months wiring begin[\s\S]*?\/\/ v1\.66 energy-months wiring end\r?\n?/, "") : "";
 assert(/invoke\("fetch_loadshed_summary"\)/.test(fn), "main.js runs the controller on fetch_loadshed_summary");
 assert(/startSentinelLoadshed\(\);\s*startSentinelLoadshedSummary\(\);/.test(main), "started on DOMContentLoaded");
 assert(fn.length > 0 && (main.replace(fn, "").match(/summaryCtrl/g) || []).length === 1, "never hooked into the Refresh / 12 s tick (magneto-refresh)");
