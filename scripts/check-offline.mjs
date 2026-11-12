@@ -29,9 +29,9 @@ const html = read("src/index.html");
 const main = read("src/main.js");
 const lib = read("src-tauri/src/lib.rs");
 assert(/id="energy-days"><\/div>\s*<p id="ingest-health">/.test(html) && (html.match(/id="offline-banner"/g) || []).length === 1, "v0.88: in-card spot removed (ingest line alone), one banner host");
-assert(/<script src="ingest\.js"><\/script>\s*<script src="offline\.js"><\/script>\s*(?:<script src="peak\.js"><\/script>\s*)?(?:<script src="nearlimit\.js"><\/script>\s*)?(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?(?:<script src="relays\.js"><\/script>\s*)?(?:<script src="link-health\.js"><\/script>\s*)?(?:<script src="leaves-age\.js"><\/script>\s*)?(?:<script src="dht-stats\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "offline.js loaded before main.js");
+assert(/<script src="ingest\.js"><\/script>\s*<script src="offline\.js"><\/script>\s*(?:<script src="peak\.js"><\/script>\s*)?(?:<script src="nearlimit\.js"><\/script>\s*)?(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?(?:<script src="relays\.js"><\/script>\s*)?(?:<script src="link-health\.js"><\/script>\s*)?(?:<script src="leaves-age\.js"><\/script>\s*)?(?:<script src="dht-stats\.js"><\/script>\s*)?(?:<script src="energy-months.js"><\/script>\s*)?<script src="main\.js">/.test(html), "offline.js loaded before main.js");
 assert(!html.includes("data-offline-alert"), "v0.88: card-level silent opt-out removed");
-assert(html.includes("<title>Magneto — v1.63</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.63"'), "titles v1.52");
+assert(html.includes("<title>Magneto — v1.66</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v1.66"'), "titles v1.52");
 assert(/async fn fetch_offline_status\(\)/.test(lib) && /fetch_mystique_ingest,\s*(?:fetch_mystique_power_peak,\s*)?fetch_offline_status,/.test(lib), "Tauri command fetch_offline_status registered");
 const rs = lib.slice(lib.indexOf("pub fn parse_offline_status"), lib.indexOf("async fn fetch_offline_status"));
 assert(rs.includes(".as_f64()") && rs.includes("is_finite()"), "Rust ages via as_f64 + finite check");
@@ -42,7 +42,7 @@ assert(lib.includes("mod offline_status_parse_tests"), "cargo offline tests modu
 const ci = read(".github/workflows/ci.yml");
 assert(ci.includes("node scripts/check-offline.mjs") && ci.includes("offline_status_parse"), "CI runs check-offline + cargo offline tests");
 const pkg = JSON.parse(read("package.json") || "{}");
-assert(pkg.version === "0.15.0" && /^version = "0\.15\.0"$/m.test(read("src-tauri/Cargo.toml")), "versions stay 0.15.0");
+assert(pkg.version === "0.16.0" && /^version = "0\.16\.0"$/m.test(read("src-tauri/Cargo.toml")), "versions stay 0.16.0");
 assert(JSON.stringify(pkg.devDependencies) === JSON.stringify({ "@tauri-apps/cli": "^2.0.0" }) && !pkg.dependencies, "no new JS deps");
 
 // --- Model (real src/offline.js) ---

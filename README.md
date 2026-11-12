@@ -45,6 +45,7 @@ Architecture: [`asteroid-m@ceabf2b`](https://github.com/hcm1989/asteroid-m/blob/
 | Sentinel id1 | `GET …/telemetry/sabretooth/sentinel/id1` → `id1` ON (green) \| OFF (red) |
 | Apocalypse status | `GET …/telemetry/apocalypse/status` → `status` online (green) \| offline (red) |
 | Mystique power stats | `GET …/telemetry/mystique/power/stats?window_s=900` or `3600` (read-only; own 30 s scheduler; v1.63) |
+| Mystique energy by month | `GET …/telemetry/mystique/energy/months?months=12` (read-only; own 300 s scheduler; v1.66) |
 
 Fetches run in **Rust** (reqwest) so the webview has no CORS dependency. Token never enters git or the webview. Error handling mirrors existing bearer commands (power / status / dht) and magneto-web: 503 → friendly “no sentinel … yet”; 401 → check token; invalid payload errors.
 
@@ -69,6 +70,17 @@ npm run dev
 ```
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
+
+## v1.66 — Mystique energy by month (read-only)
+
+Desktop port of the v1.65 web energy-months card (magneto-web main `91306f30`, `lib/energy-months.mjs` blob `3613130692e33c50c8064c71e2b07908304a18a5`). A read-only card in the Mystique group, after bill check (`src/index.html` `#mystique-energy-months`). Rust command `fetch_mystique_energy_months` does `GET {MAGNETO_API_BASE_URL}/telemetry/mystique/energy/months?months=12` (magneto-api 0.117.0, schema_version 1). The path is a constant. The token stays in Rust. Version is **0.16.0**.
+
+- The card has its own scheduler: one request at a time, one 300 s timer, paused while hidden or offline. It is not on the 12 s tick and it does not feed the group summary or the mission strip. There is no keep-last-good. There is no months toggle and no cross-month kWh sum and no euros.
+- Caption: `Calendar-month kWh from the API's Lisbon-midnight energy_wh snapshots. The current month runs to the last midnight, not live. No totals, no euros.` A snapshot with no newer accepted reply and no error for 600 s (monotonic) dims and shows `snapshot older than 600 s (monotonic, this app)`.
+- Text nodes only (`replaceChildren`, no `innerHTML`). Titles `Magneto — v1.66`. Package, Cargo and Tauri versions are 0.16.0.
+- The Mystique group can auto-collapse while this card is red. That limitation is recorded and not wired.
+- On-bar value labels from web `lib/energy-months-labels.mjs` are not in this slice (r3 scope).
+- Teca r1.1 nits carried in the prove doc: the web checker block difference is 42 of 43 lines; `generate_handler!` includes `fetch_mystique_power_stats,`; branch protection on magneto-desktop main was `protected=false` when Teca read it (doc text only).
 
 ## v1.63 — Mystique power stats (read-only)
 

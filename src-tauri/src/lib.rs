@@ -1524,6 +1524,67 @@ async fn fetch_mystique_power_stats(window_s: i64) -> Result<serde_json::Value, 
     Ok(body)
 }
 
+/// v1.66: Mystique calendar-month energy. The 12 is a constant. No caller input.
+const ENERGY_MONTHS_PATH: &str = "/telemetry/mystique/energy/months?months=12";
+
+fn energy_months_503(detail: Option<&str>) -> String {
+    match detail {
+        Some("no energy snapshots yet") => "no energy snapshots yet (FastAPI 503)".to_string(),
+        _ => "energy months unavailable (HTTP 503)".to_string(),
+    }
+}
+
+/// schema_version 1 is ok. Any other number is the fixed unsupported-schema string.
+/// A missing schema_version is a bad payload (the card shows no numbers either way).
+fn energy_months_schema(body: &serde_json::Value) -> Result<(), String> {
+    match body.get("schema_version").and_then(|v| v.as_i64()) {
+        Some(1) => Ok(()),
+        Some(_) => Err("energy months: unsupported schema".to_string()),
+        None => Err("energy months unavailable (bad payload)".to_string()),
+    }
+}
+
+/// Bearer header redacted from Debug. An invalid value is the fixed unavailable string.
+fn energy_months_bearer(tok: &str) -> Result<reqwest::header::HeaderValue, String> {
+    let mut value = reqwest::header::HeaderValue::from_str(&format!("Bearer {tok}"))
+        .map_err(|_| "energy months unavailable".to_string())?;
+    value.set_sensitive(true);
+    Ok(value)
+}
+
+#[tauri::command]
+async fn fetch_mystique_energy_months() -> Result<serde_json::Value, String> {
+    load_env();
+    let tok = token()?;
+    let auth = energy_months_bearer(&tok)?;
+    let base = base_url();
+    let res = http()?
+        .get(format!("{base}{ENERGY_MONTHS_PATH}"))
+        .header(reqwest::header::AUTHORIZATION, auth)
+        .send()
+        .await
+        .map_err(|e| net_err("energy months", "fetch failed", e))?;
+    let status = res.status();
+    if status.as_u16() == 503 {
+        let detail = res
+            .json::<serde_json::Value>()
+            .await
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(|s| s.to_string()));
+        return Err(energy_months_503(detail.as_deref()));
+    }
+    // 504 is http_text (red). The body is not read for a stale detail.
+    if !status.is_success() {
+        return Err(http_text("energy months", status.as_u16()));
+    }
+    let body: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|e| net_err("energy months", "JSON", e))?;
+    energy_months_schema(&body)?;
+    Ok(body)
+}
+
 // v1.29 (R1-desktop): read-only relay state for the Relays card (GET /telemetry/sabretooth/relays,
 // magneto-api 0.107.0). Always Ok: {"code": u16|null, "body": json|null, "timeout": bool}. All mapping and
 // wording live in src/relays.js (pinned to magneto-web lib/relays.mjs by the shared golden). GET only —
@@ -1980,6 +2041,7 @@ pub fn run() {
             fetch_mystique_energy_cost,
             fetch_mystique_power_continuity,
             fetch_mystique_power_stats,
+            fetch_mystique_energy_months,
             fetch_sentinel_snapshot,
             fetch_sabretooth_relays,
             fetch_sabretooth_link_health,
@@ -4593,6 +4655,249 @@ mod power_stats_tests {
         assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""));
         let n = log.lock().unwrap().len();
         let err = rt().block_on(fetch_mystique_power_stats(3600)).unwrap_err();
+        assert_eq!(err, "MAGNETO_API_TOKEN is not set");
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert_eq!(log.lock().unwrap().len(), n, "empty token sends nothing");
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+    }
+}
+
+#[cfg(test)]
+mod energy_months_tests {
+    // v1.66: GET /telemetry/mystique/energy/months?months=12.
+    // Dummy token only. 127.0.0.1 before any fetch. Empty token is set with set_var, never cleared.
+    use super::*;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    const DUMMY: &str = "dummy-v166-not-a-token";
+
+    type Log = Arc<Mutex<Vec<(String, bool)>>>;
+
+    fn fixture(name: &str) -> String {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../scripts/fixtures/energy-months-bodies")
+            .join(name);
+        std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("fixture {name}: {e}"))
+    }
+
+    fn auth_ok(req: &str) -> bool {
+        let want = format!("Bearer {DUMMY}");
+        req.lines().any(|h| {
+            let mut parts = h.splitn(2, ':');
+            let name = parts.next().unwrap_or("").trim();
+            let val = parts.next().unwrap_or("").trim();
+            name.eq_ignore_ascii_case("authorization") && val == want
+        })
+    }
+
+    /// 127.0.0.1 only. The log stores the request line and whether the dummy bearer matched.
+    /// The header value is never stored.
+    fn serve(code: u16, body: String) -> (String, Log) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 8192];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => buf.extend_from_slice(&b[..n]),
+                    }
+                }
+                let req = String::from_utf8_lossy(&buf).to_string();
+                let line = req.lines().next().unwrap_or("").to_string();
+                let ok = auth_ok(&req);
+                lg.lock().unwrap().push((line, ok));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn arm(base: &str) {
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        assert!(base.starts_with("http://127.0.0.1:"), "{base}");
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(DUMMY));
+    }
+
+    fn months_re(s: &str) -> bool {
+        matches!(
+            s,
+            "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "11" | "12" | "13"
+        )
+    }
+
+    #[test]
+    fn path_constant() {
+        assert_eq!(
+            ENERGY_MONTHS_PATH,
+            "/telemetry/mystique/energy/months?months=12"
+        );
+        let months = ENERGY_MONTHS_PATH.rsplit('=').next().unwrap();
+        assert!(months_re(months), "{months}");
+        assert!(!months_re("0") && !months_re("14") && !months_re("012"));
+    }
+
+    #[test]
+    fn path_and_dummy_auth() {
+        let _g = env_lock();
+        let (base, log) = serve(200, fixture("ok.json"));
+        arm(&base);
+        let _ = rt().block_on(fetch_mystique_energy_months()).unwrap();
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(
+            got[0].0,
+            "GET /telemetry/mystique/energy/months?months=12 HTTP/1.1"
+        );
+        assert!(got[0].1, "authorization matched the dummy bearer");
+        let dumped = format!("{got:?}");
+        assert!(!dumped.contains(DUMMY), "header value is not stored");
+        assert!(!dumped.contains("Bearer"), "header value is not stored");
+    }
+
+    #[test]
+    fn schema_1_returns_body() {
+        let _g = env_lock();
+        let raw = fixture("ok.json");
+        let (base, _) = serve(200, raw.clone());
+        arm(&base);
+        let got = rt().block_on(fetch_mystique_energy_months()).unwrap();
+        let want: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(got, want);
+        assert_eq!(got["schema_version"], 1);
+        assert_eq!(got["months"].as_array().map(|a| a.len()), Some(12));
+    }
+
+    #[test]
+    fn schema_2_missing_bad_json() {
+        let _g = env_lock();
+        let mut v: serde_json::Value = serde_json::from_str(&fixture("ok.json")).unwrap();
+        v["schema_version"] = serde_json::json!(2);
+        let (base, _) = serve(200, v.to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_energy_months()).unwrap_err();
+        assert_eq!(err, "energy months: unsupported schema");
+        let (base, _) = serve(200, "{\"source\":\"x\"}".to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_energy_months()).unwrap_err();
+        assert_eq!(err, "energy months unavailable (bad payload)");
+        let (base, _) = serve(200, "{not json".to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_energy_months()).unwrap_err();
+        assert_eq!(err, "energy months unavailable (bad payload)");
+    }
+
+    #[test]
+    fn http_map() {
+        let _g = env_lock();
+        for body in [
+            "{\"detail\":\"Missing or invalid Authorization header\"}",
+            "{\"detail\":\"Invalid token\"}",
+        ] {
+            let (base, _) = serve(401, body.to_string());
+            arm(&base);
+            assert_eq!(
+                rt().block_on(fetch_mystique_energy_months()).unwrap_err(),
+                "unauthorized (check MAGNETO_API_TOKEN)"
+            );
+        }
+        for (code, want) in [
+            (404u16, "energy months unavailable (HTTP 404)"),
+            (422, "energy months unavailable (HTTP 422)"),
+            (500, "energy months unavailable (HTTP 500)"),
+        ] {
+            let (base, _) = serve(code, "{\"detail\":\"x\"}".to_string());
+            arm(&base);
+            assert_eq!(rt().block_on(fetch_mystique_energy_months()).unwrap_err(), want);
+        }
+        let (base, _) = serve(503, "{\"detail\":\"timezone unavailable\"}".to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_energy_months()).unwrap_err();
+        assert_eq!(err, "energy months unavailable (HTTP 503)");
+        assert!(!err.contains("timezone"));
+        let (base, _) = serve(503, "{\"detail\":\"no energy snapshots yet\"}".to_string());
+        arm(&base);
+        assert_eq!(
+            rt().block_on(fetch_mystique_energy_months()).unwrap_err(),
+            "no energy snapshots yet (FastAPI 503)"
+        );
+        let (base, _) = serve(503, "{\"detail\":\"other\"}".to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_energy_months()).unwrap_err();
+        assert_eq!(err, "energy months unavailable (HTTP 503)");
+        assert!(!err.contains("other"));
+        let (base, _) = serve(503, "{not json".to_string());
+        arm(&base);
+        assert_eq!(
+            rt().block_on(fetch_mystique_energy_months()).unwrap_err(),
+            "energy months unavailable (HTTP 503)"
+        );
+    }
+
+    #[test]
+    fn no_504_special_case() {
+        let _g = env_lock();
+        let (base, _) = serve(504, "{\"detail\":\"held\"}".to_string());
+        arm(&base);
+        let err = rt().block_on(fetch_mystique_energy_months()).unwrap_err();
+        assert_eq!(err, "energy months unavailable (HTTP 504)");
+        assert!(!err.contains("held"));
+    }
+
+    #[test]
+    fn timeout_and_unreachable() {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let closed = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        arm(&closed);
+        assert_eq!(
+            rt().block_on(fetch_mystique_energy_months()).unwrap_err(),
+            "energy months unreachable"
+        );
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let hang = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for s in l.incoming().flatten() {
+                held.push(s);
+            }
+        });
+        arm(&hang);
+        let t0 = std::time::Instant::now();
+        let err = rt().block_on(fetch_mystique_energy_months()).unwrap_err();
+        assert_eq!(err, "energy months timeout");
+        assert!(t0.elapsed() >= std::time::Duration::from_secs(4));
+        assert!(t0.elapsed() < std::time::Duration::from_secs(8));
+    }
+
+    #[test]
+    fn empty_token_sends_nothing() {
+        let _g = env_lock();
+        let (base, log) = serve(200, fixture("ok.json"));
+        arm(&base);
+        let _ = rt().block_on(fetch_mystique_energy_months()).unwrap();
+        assert!(log.lock().unwrap()[0].1, "dummy bearer accepted");
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(""));
+        let n = log.lock().unwrap().len();
+        let err = rt().block_on(fetch_mystique_energy_months()).unwrap_err();
         assert_eq!(err, "MAGNETO_API_TOKEN is not set");
         std::thread::sleep(std::time::Duration::from_millis(200));
         assert_eq!(log.lock().unwrap().len(), n, "empty token sends nothing");

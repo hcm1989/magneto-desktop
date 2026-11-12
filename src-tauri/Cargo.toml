@@ -1,6 +1,6 @@
 [package]
 name = "magneto-desktop"
-version = "0.15.0"
+version = "0.16.0"
 description = "QE CyberHome Tauri hello — FastAPI client on Windows"
 authors = ["QE CyberHome"]
 edition = "2021"

@@ -1922,6 +1922,7 @@ document.getElementById("refresh").addEventListener("click", () => {
   loadPowerPeak().then(schedulePowerPeak);  // v0.93: Refresh also fetches the inputs line now (its chain resets)
   if (inputsCtrl) void inputsCtrl.refresh();
   if (busCtrl) void busCtrl.refresh(); // v0.94: Refresh also fetches the bus line now (its chain resets)
+  if (window.energyMonths) window.energyMonths.refresh();
 });
 window.addEventListener("DOMContentLoaded", () => {
   wireStripClicks(); // v0.63: strip → force-open group + scroll
@@ -2064,3 +2065,13 @@ function startSentinelLoadshedSummary() {
   });
   void summaryCtrl.start();
 }
+
+// v1.66 energy-months wiring begin
+// Own scheduler. Boot waits for DOMContentLoaded inside the scheduler.
+const energyMonths = window.EnergyMonths.createEnergyMonthsScheduler({
+  invoke() {
+    return invoke("fetch_mystique_energy_months");
+  },
+});
+window.energyMonths = energyMonths;
+// v1.66 energy-months wiring end

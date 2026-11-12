@@ -1,0 +1,13 @@
+name	scenario	filter	months	as_of_t	sha256	note
+ok	clean_13m	-	12	1794225600.0	14c1afb53fd49805a56fe311790c6efc6529b7d2f5c5e6a8b64fd6bc07e5cdda	recorded body
+partial	late_oct1	-	12	1794225600.0	306435aebfbaf1a3ffa81b134fd5f381a35efb27ef88e3525d11883af0b5c78e	recorded body
+missing	gap_jun1	-	12	1794225600.0	96185a11ffb1a9cf6e5c0a336b3956f1e54793cc8ca6218aef91daa9c2811027	recorded body
+decreased	reset_mar1	-	12	1794225600.0	ec8ae68822f76d2753a7850485c4ef4789d1a1fd50438f684334df663e8004dc	recorded body
+pending	pending_1st	-	12	1793491205.0	df8db1651863b47e4382e3314616ea5c7813ff86210e5df2a43a129de5a5159d	recorded body
+cur-missing	nov_start_missing	-	12	1794225600.0	2969ba0751d14186868da284e7f4cd9c2df74b9d91ca9039d2ac79661d19d244	recorded body
+first-after-snap	first_after_snap	-	12	1793493000.0	75d58e47c1eac921dca475ade49d006054a927f97a41cba730a969705bb57627	recorded body
+whole-kwh	whole_kwh	-	12	1794225600.0	83ba9999769fbd1c067c1bd0e40fe4e53cd826697abf49a43611fbe7592fd9ab	recorded body
+today-missing	today_missing	-	12	1794225600.0	5b1a388a7103d247d8992b56f3975873e12386016c8e508578d418d6913c5b57	recorded body; days_covered 6
+dst	dst_months	-	12	1794225600.0	14c1afb53fd49805a56fe311790c6efc6529b7d2f5c5e6a8b64fd6bc07e5cdda	duplicate of ok.json on purpose: dst_months snaps equal clean_13m snaps
+young	clean_13m	2026-10-15	12	1794225600.0	1deefb33db1b6b8ca6f12ebd7ae4bbdb1fb1094df42f155a15564771490861c5	recorded body; keys from 2026-10-15
+len13	clean_13m	-	13	1794225600.0	17f7346ec2e9a66d910f8edb6b73f3e48dca6eede44e03ae4fc5eda4324aff9e	negative fixture only; the fake never serves it
