@@ -114,7 +114,7 @@ try { cap = JSON.parse(rd("src-tauri/capabilities/default.json")); } catch {}
 ok(J(caps) === J(["default.json"]) && J(cap.windows) === J(["main"]) && J(cap.permissions) === J(["core:default"]) && !cap.remote, "K1 one capability: window main, core:default only, no remote URLs");
 
 // ---- S ----
-ok(html.includes("<title>Magneto — v1.66</title>") && html.includes("<h1>Magneto — v1.66</h1>") && html.includes("desktop v1.66)") && confRaw.includes('"title": "Magneto — v1.66"'), "S1 titles v1.52");
+ok(html.includes("<title>Magneto — v1.69</title>") && html.includes("<h1>Magneto — v1.69</h1>") && html.includes("desktop v1.69)") && confRaw.includes('"title": "Magneto — v1.69"'), "S1 titles v1.52");
 let pkg = {}; try { pkg = JSON.parse(rd("package.json")); } catch {}
 ok(pkg.version === "0.16.0" && conf.version === "0.16.0" && J(Object.keys(pkg.dependencies || {})) === "[]" && J(Object.keys(pkg.devDependencies || {})) === J(["@tauri-apps/cli"]), "S2 package 0.16.0, no new deps");
 
