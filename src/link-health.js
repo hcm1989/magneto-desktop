@@ -2,15 +2,16 @@
  * v1.46 — read-only Sabretooth link-health card (window.LinkHealth). Display only: no button, link, input,
  * tabindex or click handler. GET /telemetry/sabretooth/link-health runs in Rust (fetch_sabretooth_link_health,
  * src-tauri/src/lib.rs); the token never reaches the webview.
- * (a) MODEL: magneto-web lib/link-health.mjs lines 8-285 @ 0910773 (file sha256 f8961b4e…4e2e), copied line for
+ * (a) MODEL: magneto-web lib/link-health.mjs lines 9-368 @ 80244f7f (file sha256 a1170ffb…912e), copied line for
  *     line with two spaces of indent. scripts/check-link-health.mjs pins the de-indented block (P, sha256
- *     d1c88d50…2d62) and replays the shared golden scripts/fixtures/link-health-golden.json (G).
- * (b) fromInvoke: the Rust {code, body, timeout} → the web /api/link-health result (web lib/magneto.ts:979-995).
+ *     ceea5a7c…e5a4) and replays the shared golden scripts/fixtures/link-health-golden.json (G).
+ * (b) fromInvoke: the Rust {code, body, timeout} → the web /api/link-health result (web lib/magneto.ts:1106–1123 @ 80244f7f).
  * (c) renderLinkHealthCard: createElement / textContent only; texts from web app/sabretooth-link-health-card.tsx
  *     @ 0910773; colours are CSS classes in index.html's one <style>.
  */
 (function (global) {
   "use strict";
+  var TOKEN_UNSET = "MAGNETO_API_TOKEN is not set";
   // ---- MODEL (verbatim web lib/link-health.mjs) ----
   var LINK_HEALTH_POLL_MS = 30000; // own setTimeout chain: never the 12 s tick, never magneto-refresh
   var KEEP_FAILS = 3; // failed polls: keep the last good card dimmed for up to 3 polls (90 s), then the error only
@@ -34,10 +35,18 @@
   var TOOLTIP_A = "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. " +
     "A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay).";
   var TOOLTIP_B = "Baselines (retained or first message after an API reconnect) are never counted.";
+  var TOOLTIP_T = "Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API " +
+    "started and while its broker link was down. API link down usually overlaps unknown and is not added.";
   var TOOLTIP = TOOLTIP_A + " " + TOOLTIP_B;
   var STATES = ["online", "offline", "stale", "unknown"];
   var REASONS = ["never_seen", "api_mqtt_link_down", "not_seen_since_reconnect"];
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var LH_SUM_TOL_S = 0.1; // = lib/continuity.mjs SUM_TOLERANCE_S (one 1-dp display step)
+  var LH_SUM_EPS = 1e-9; // = lib/continuity.mjs SUM_EPS
+  var SUM_NOTE_T = "sum check: online + offline + unknown differs from the window";
+  var TIME_KEYS = [["online_s", "onS"], ["offline_s", "offS"], ["unknown_s", "unkS"], ["api_link_down_s", "downS"]];
+  var SES_MAX_S = 315360000; // 3650 days: a session is <= API uptime (memory only); above this is a bad payload, never exponent text
+  var BAD = {}; // sentinel: present but invalid
   var ISO_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
 
   function fin(v) { return typeof v === "number" && Number.isFinite(v); }
@@ -66,6 +75,23 @@
     return a && a.date !== t.date ? t.day + " " + t.hm : t.hm;
   }
 
+  /** v1.68: seconds -> "0m" | "under 1m" | "Nm" | "Nh Nm", floored to the minute, no days; else "—". */
+  function fmtSpan(s) {
+    if (!fin(s) || s < 0) return DASH;
+    if (s === 0) return "0m";
+    if (s < 60) return "under 1m"; // not "<1m": X1 (check-link-health.mjs:217) bans "<" and ">" in the card model
+    var m = Math.floor(s / 60), h = Math.floor(m / 60), mi = m - h * 60;
+    return h === 0 ? mi + "m" : h + "h " + mi + "m";
+  }
+  function fmtSpanSpoken(s) {
+    if (!fin(s) || s < 0) return "no data";
+    if (s === 0) return "0 minutes";
+    if (s < 60) return "less than 1 minute";
+    var m = Math.floor(s / 60), h = Math.floor(m / 60), mi = m - h * 60;
+    var u = function (k, w) { return k + " " + w + (k === 1 ? "" : "s"); };
+    return h === 0 ? u(mi, "minute") : u(h, "hour") + " " + u(mi, "minute");
+  }
+
   function plural(nm, one, many) { return nm + " " + (nm === 1 ? one : many); }
 
   function fmtDur(s) {
@@ -77,14 +103,43 @@
     return h + " h" + (mi ? " " + (mi < 10 ? "0" : "") + mi + " min" : "");
   }
 
+  /** v1.68: absent key -> null; present: finite, >= 0 and (when cap given) <= cap, else BAD. -0 counts as 0. */
+  function durAt(o, k, cap) {
+    if (!(k in o)) return null;
+    var v = o[k];
+    if (!fin(v) || v < 0 || (cap !== null && v > cap)) return BAD;
+    return v === 0 ? 0 : v;
+  }
+  /** v1.68: sessions value. null -> null; absent -> null (last_s/min_s) or BAD (median_s/max_s, required since v1.45);
+   * present: finite, >= 0 and <= SES_MAX_S, else BAD. */
+  function sesAt(o, k, required) {
+    if (!(k in o)) return required ? BAD : null;
+    var v = o[k];
+    if (v === null) return null;
+    return fin(v) && v >= 0 && v <= SES_MAX_S ? (v === 0 ? 0 : v) : BAD;
+  }
+
   function normWindow(w, withSessions) {
     if (!obj(w) || !cnt(w.window_s) || !fin(w.covered_s) || typeof w.complete !== "boolean" ||
       !cnt(w.online_to_offline) || !cnt(w.offline_to_online)) return null;
+    // N-G1 (Teca r2): pin 1h to 3600 and 24h to 86400. The 12 recorded fixtures already use those values.
+    if (w.window_s !== (withSessions ? 86400 : 3600)) return null;
     var out = { windowS: w.window_s, coveredS: w.covered_s, complete: w.complete, o2f: w.online_to_offline, f2o: w.offline_to_online };
+    var cap = w.window_s + LH_SUM_TOL_S + LH_SUM_EPS, time = {};
+    for (var i = 0; i < TIME_KEYS.length; i++) {
+      var v = durAt(w, TIME_KEYS[i][0], cap);
+      if (v === BAD) return null;
+      time[TIME_KEYS[i][1]] = v;
+    }
+    time.sumNote = time.onS !== null && time.offS !== null && time.unkS !== null &&
+      Math.abs(time.onS + time.offS + time.unkS - w.window_s) > LH_SUM_TOL_S + LH_SUM_EPS ? SUM_NOTE_T : null;
+    out.time = time;
     if (withSessions) {
       var se = w.sessions;
-      if (!obj(se) || !cnt(se.complete) || !finOrNull(se.median_s) || !finOrNull(se.max_s)) return null;
-      out.sessions = { complete: se.complete, medianS: se.median_s, maxS: se.max_s };
+      if (!obj(se) || !cnt(se.complete)) return null;
+      var md = sesAt(se, "median_s", true), mx = sesAt(se, "max_s", true), ls = sesAt(se, "last_s", false), mn = sesAt(se, "min_s", false);
+      if (md === BAD || mx === BAD || ls === BAD || mn === BAD) return null;
+      out.sessions = { complete: se.complete, medianS: md, maxS: mx, lastS: ls, minS: mn };
     }
     return out;
   }
@@ -131,11 +186,14 @@
 
   /** The consumed fields of a raw API body, in the API's own shape (the server sends only these to the browser,
    * and the client re-validates them with normalizeLinkHealth). */
+  function copyIf(o, x, keys) { for (var i = 0; i < keys.length; i++) if (keys[i] in x) o[keys[i]] = x[keys[i]]; }
   function pickLinkHealth(body) {
     var w = body.windows, c = body.counter, t = body.totals, a = body.api_mqtt, r = body.ring;
     var win = function (x, withSessions) {
       var o = { window_s: x.window_s, covered_s: x.covered_s, complete: x.complete, online_to_offline: x.online_to_offline, offline_to_online: x.offline_to_online };
-      if (withSessions) o.sessions = { complete: x.sessions.complete, median_s: x.sessions.median_s, max_s: x.sessions.max_s };
+      copyIf(o, x, ["online_s", "offline_s", "unknown_s", "api_link_down_s"]); // v1.68: absent stays absent (normalize shows "—")
+      if (withSessions) { o.sessions = { complete: x.sessions.complete, median_s: x.sessions.median_s, max_s: x.sessions.max_s };
+        copyIf(o.sessions, x.sessions, ["last_s", "min_s"]); }
       return o;
     };
     return {
@@ -149,12 +207,22 @@
     };
   }
 
+  /** v1.54 (paper §5 F6): the server fetcher's catch (lib/magneto.ts) → a fixed text, in this order: timeout, then
+   * bad payload when a response had arrived (responded), then the missing-token text, then unreachable.
+   * Never the thrown message. */
+  function catchLinkHealth(e, responded) {
+    if (isTimeout(e)) return E_TIMEOUT;
+    if (responded === true) return E_BAD;
+    if (isTokenUnset(e)) return TOKEN_UNSET;
+    return E_UNREACH;
+  }
+
   /** Error texts the card may show: fixed strings only (a proxy body can never inject text). */
   function safeError(input) {
     var code = input && fin(input.code) ? input.code : 0;
     if (code === 401) return UNAUTH;
     var e = input && typeof input.error === "string" ? input.error : "";
-    if (e === E_OLD_API || e === E_BAD || e === E_SCHEMA || e === E_TIMEOUT || e === E_UNREACH) return e;
+    if (e === E_OLD_API || e === E_BAD || e === E_SCHEMA || e === E_TIMEOUT || e === E_UNREACH || e === TOKEN_UNSET) return e; // v1.54: + TOKEN_UNSET
     if (/^link health unavailable \(HTTP [1-5]\d\d\)$/.test(e)) return e;
     return E_UNREACH;
   }
@@ -174,6 +242,17 @@
       return { data: fails > KEEP_FAILS ? null : p.data, error: safeError(input), code: input && fin(input.code) ? input.code : 0, fails: fails, seen: true };
     }
     return { data: input, error: null, code: 200, fails: 0, seen: true };
+  }
+
+  function timeRow(label, w) {
+    var t = w.time;
+    return { label: label, text: "online " + fmtSpan(t.onS) + SEP + "offline " + fmtSpan(t.offS) + SEP + "unknown " + fmtSpan(t.unkS) + SEP +
+      "API link down " + fmtSpan(t.downS), note: t.sumNote };
+  }
+  function timeSpoken(name, w) {
+    var t = w.time;
+    return "time " + name + " online " + fmtSpanSpoken(t.onS) + ", offline " + fmtSpanSpoken(t.offS) + ", unknown " + fmtSpanSpoken(t.unkS) +
+      ", API link down " + fmtSpanSpoken(t.downS);
   }
 
   function windowRow(label, w, d) {
@@ -228,25 +307,29 @@
       ariaState = "unknown, " + sub;
     }
     var r1 = windowRow("1 h", d.w1, d), r24 = windowRow("24 h", d.w24, d);
+    var t1 = timeRow("Time 1 h", d.w1), t24 = timeRow("Time 24 h", d.w24);
     var se = d.w24.sessions;
     var sessions = se.complete === 0 ? "none complete yet"
-      : se.complete + " complete" + SEP + "median " + fmtDur(se.medianS) + SEP + "max " + fmtDur(se.maxS);
+      : se.complete + " complete" + SEP + "min " + fmtSpan(se.minS) + SEP + "median " + fmtSpan(se.medianS) + SEP + "max " + fmtSpan(se.maxS) + SEP + "last " + fmtSpan(se.lastS);
+    var sessionsSpoken = se.complete === 0 ? "none complete yet"
+      : se.complete + " complete, min " + fmtSpanSpoken(se.minS) + ", median " + fmtSpanSpoken(se.medianS) + ", max " + fmtSpanSpoken(se.maxS) + ", last " + fmtSpanSpoken(se.lastS);
     var d24 = (d.truncated ? "at least " : "") + plural(d.disc24, "disconnect", "disconnects") + " in 24 h" + (d.truncated ? " (memory cap reached)" : "");
     var api = (d.linkDown ? "down" + (d.downForS !== null ? " " + fmtDur(d.downForS) : "") : "up") + SEP + d24 + SEP + d.discTotal + " since API start";
     var gap = d.gap > 0 ? "changed across an API gap: at least " + d.gap : null;
     var footer = (d.memoryOnly ? "memory only" + SEP : "") + "since " + fmtTime(d.start, d.asOf);
     var off = (parseIso(d.since) || parseIso(d.observedSince) || parseIso(d.start) || parseIso(d.asOf) || {}).off;
-    var tooltip = TOOLTIP_A + " Times: API clock, UTC" + (off || DASH) + " (offset from the API string). " + TOOLTIP_B +
+    var tooltip = TOOLTIP_A + " Times: API clock, UTC" + (off || DASH) + " (offset from the API string). " + TOOLTIP_B + " " + TOOLTIP_T +
       " Baselines so far: " + d.baselines + "." +
       (d.kept !== null && d.cap !== null ? " Memory ring: " + d.kept + "/" + d.cap + "." : "");
     var error = s.error ? s.error + SEP + "last update " + fmtTime(d.asOf, null) : null;
     function ariaWin(name, w, row) {
       return name + " " + plural(w.o2f, "drop", "drops") + " and " + plural(w.f2o, "return", "returns") + (row.note ? ", " + row.note : "");
     }
-    var aria = TITLE + " " + ariaState + "; " + ariaWin("last hour", d.w1, r1) + "; " + ariaWin("last 24 hours", d.w24, r24) +
-      "; sessions " + sessions + "; API broker link " + api + (gap ? "; " + gap : "") + (error ? "; " + error : "");
+    // v1.68 Q4 = B (Helder 18:08 WET): the time rows come first, in rows and in aria, then the count rows
+    var aria = TITLE + " " + ariaState + "; " + timeSpoken("last hour", d.w1) + "; " + timeSpoken("last 24 hours", d.w24) + "; " +
+      ariaWin("last hour", d.w1, r1) + "; " + ariaWin("last 24 hours", d.w24, r24) + "; sessions " + sessionsSpoken + "; API broker link " + api + (gap ? "; " + gap : "") + (error ? "; " + error : "");
     return { title: TITLE, empty: false, greyed: !!s.error, stateKey: d.state, word: word, tone: tone, sub: sub,
-      rows: [r1, r24], sessions: sessions, api: api, apiDown: d.linkDown, gap: gap, footer: footer, error: error,
+      rows: [t1, t24, r1, r24], sessions: sessions, api: api, apiDown: d.linkDown, gap: gap, footer: footer, error: error,
       loading: false, tooltip: tooltip, aria: aria };
   }
 
@@ -391,7 +474,7 @@
     LINK_HEALTH_POLL_MS: LINK_HEALTH_POLL_MS, KEEP_FAILS: KEEP_FAILS, C_ONLINE: C_ONLINE, C_OFFLINE: C_OFFLINE, C_NUM: C_NUM,
     C_MUTED: C_MUTED, C_GREY: C_GREY, C_ACCENT: C_ACCENT, OPACITY_STALE: OPACITY_STALE, TITLE: TITLE, UNAUTH: UNAUTH,
     E_OLD_API: E_OLD_API, E_BAD: E_BAD, E_SCHEMA: E_SCHEMA, E_TIMEOUT: E_TIMEOUT, E_UNREACH: E_UNREACH, TOOLTIP: TOOLTIP,
-    parseIso: parseIso, fmtTime: fmtTime, fmtDur: fmtDur, normalizeLinkHealth: normalizeLinkHealth, pickLinkHealth: pickLinkHealth,
+    parseIso: parseIso, fmtTime: fmtTime, fmtDur: fmtDur, fmtSpan: fmtSpan, fmtSpanSpoken: fmtSpanSpoken, LH_SUM_TOL_S: LH_SUM_TOL_S, LH_SUM_EPS: LH_SUM_EPS, SUM_NOTE_T: SUM_NOTE_T, SES_MAX_S: SES_MAX_S, normalizeLinkHealth: normalizeLinkHealth, pickLinkHealth: pickLinkHealth,
     safeError: safeError, createLinkHealthState: createLinkHealthState, stepLinkHealth: stepLinkHealth,
     buildLinkHealthCard: buildLinkHealthCard, wordColor: wordColor, createLinkHealthController: createLinkHealthController,
     fromInvoke: fromInvoke, renderLinkHealthCard: renderLinkHealthCard,

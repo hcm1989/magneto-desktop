@@ -71,6 +71,15 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.69 — Sabretooth link-health time rows (read-only)
+
+Desktop port of the web v1.68 link-health time rows (magneto-web `80244f7f`, `lib/link-health.mjs` lines 9–368). The Sabretooth link card (`src/index.html` `#sabretooth-link`) is still the one Rust command `fetch_sabretooth_link_health`. No API, web, MQTT, or Rust change. Package, Cargo and Tauri versions stay **0.16.0**.
+
+- The MODEL block in `src/link-health.js` is a verbatim, de-indented copy of that web range, with one shim line before the marker defining `TOKEN_UNSET`. Rows are `Time 1 h`, `Time 24 h`, `1 h`, `24 h`, then Sessions (min, median, max, last) and the API broker link. A sum that misses the window by more than `0.1 + 1e-9` adds the sum-check note. A bad time field or a window other than 3600 / 86400 is `link health unavailable (bad payload)`.
+- Titles are `Magneto — v1.69`. The subtitle cite `web v1.51` stays. When the token is unset the card still says `link health unreachable`.
+- Text nodes only (`createElement` / `textContent`, no `innerHTML`). No screenshots are committed. Helder's Windows prove is `docs/v169-prove-steps.md`. The loopback fake `scripts/fake-magneto-api-v169.mjs` is not in CI.
+- The v1.46 section below is the record of the original card and stays.
+
 ## v1.66 — Mystique energy by month (read-only)
 
 Desktop port of the v1.65 web energy-months card (magneto-web main `91306f30`, `lib/energy-months.mjs` blob `3613130692e33c50c8064c71e2b07908304a18a5`). A read-only card in the Mystique group, after bill check (`src/index.html` `#mystique-energy-months`). Rust command `fetch_mystique_energy_months` does `GET {MAGNETO_API_BASE_URL}/telemetry/mystique/energy/months?months=12` (magneto-api 0.117.0, schema_version 1). The path is a constant. The token stays in Rust. Version is **0.16.0**.

@@ -1,5 +1,5 @@
 {
- "web_sha": "f8961b4e92539586c5848eb31bf0ead8ff19e5eb6acb02043e7952cd54504e2e",
+ "web_sha": "a1170ffb094f3a861a51921a61cd0b6e463a7682b5c3b5de69646258b9f9912e",
  "constants": {
   "LINK_HEALTH_POLL_MS": 30000,
   "KEEP_FAILS": 3,
@@ -55,7 +55,14 @@
      "coveredS": 40,
      "complete": false,
      "o2f": 0,
-     "f2o": 0
+     "f2o": 0,
+     "time": {
+      "onS": 0,
+      "offS": 0,
+      "unkS": 3600,
+      "downS": 40,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -63,10 +70,19 @@
      "complete": false,
      "o2f": 0,
      "f2o": 0,
+     "time": {
+      "onS": 0,
+      "offS": 0,
+      "unkS": 86400,
+      "downS": 40,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 0,
       "medianS": null,
-      "maxS": null
+      "maxS": null,
+      "lastS": null,
+      "minS": null
      }
     },
     "baselines": 0,
@@ -93,7 +109,11 @@
       "covered_s": 40,
       "complete": false,
       "online_to_offline": 0,
-      "offline_to_online": 0
+      "offline_to_online": 0,
+      "online_s": 0,
+      "offline_s": 0,
+      "unknown_s": 3600,
+      "api_link_down_s": 40
      },
      "24h": {
       "window_s": 86400,
@@ -101,10 +121,16 @@
       "complete": false,
       "online_to_offline": 0,
       "offline_to_online": 0,
+      "online_s": 0,
+      "offline_s": 0,
+      "unknown_s": 86400,
+      "api_link_down_s": 40,
       "sessions": {
        "complete": 0,
        "median_s": null,
-       "max_s": null
+       "max_s": null,
+       "last_s": null,
+       "min_s": null
       }
      }
     },
@@ -138,6 +164,16 @@
     "sub": "no status seen since API start 23:40",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 0m · offline 0m · unknown 1h 0m · API link down under 1m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 0m · offline 0m · unknown 24h 0m · API link down under 1m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 0 · off→on 0",
       "note": "since 23:40, building 1 h"
@@ -155,8 +191,8 @@
     "footer": "memory only · since 23:40",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 0. Memory ring: 0/8192.",
-    "aria": "Sabretooth link unknown, no status seen since API start 23:40; last hour 0 drops and 0 returns, since 23:40, building 1 h; last 24 hours 0 drops and 0 returns, since 23:40, building 24 h; sessions none complete yet; API broker link down 40 s · 0 disconnects in 24 h · 0 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 0. Memory ring: 0/8192.",
+    "aria": "Sabretooth link unknown, no status seen since API start 23:40; time last hour online 0 minutes, offline 0 minutes, unknown 1 hour 0 minutes, API link down less than 1 minute; time last 24 hours online 0 minutes, offline 0 minutes, unknown 24 hours 0 minutes, API link down less than 1 minute; last hour 0 drops and 0 returns, since 23:40, building 1 h; last 24 hours 0 drops and 0 returns, since 23:40, building 24 h; sessions none complete yet; API broker link down 40 s · 0 disconnects in 24 h · 0 since API start"
    }
   },
   "gap-lower-bound": {
@@ -175,7 +211,14 @@
      "coveredS": 2460,
      "complete": false,
      "o2f": 1,
-     "f2o": 1
+     "f2o": 1,
+     "time": {
+      "onS": 1737,
+      "offS": 599,
+      "unkS": 1264,
+      "downS": 121,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -183,10 +226,19 @@
      "complete": false,
      "o2f": 1,
      "f2o": 1,
+     "time": {
+      "onS": 1737,
+      "offS": 599,
+      "unkS": 84064,
+      "downS": 121,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 0,
       "medianS": null,
-      "maxS": null
+      "maxS": null,
+      "lastS": null,
+      "minS": null
      }
     },
     "baselines": 3,
@@ -213,7 +265,11 @@
       "covered_s": 2460,
       "complete": false,
       "online_to_offline": 1,
-      "offline_to_online": 1
+      "offline_to_online": 1,
+      "online_s": 1737,
+      "offline_s": 599,
+      "unknown_s": 1264,
+      "api_link_down_s": 121
      },
      "24h": {
       "window_s": 86400,
@@ -221,10 +277,16 @@
       "complete": false,
       "online_to_offline": 1,
       "offline_to_online": 1,
+      "online_s": 1737,
+      "offline_s": 599,
+      "unknown_s": 84064,
+      "api_link_down_s": 121,
       "sessions": {
        "complete": 0,
        "median_s": null,
-       "max_s": null
+       "max_s": null,
+       "last_s": null,
+       "min_s": null
       }
      }
     },
@@ -258,6 +320,16 @@
     "sub": "since 23:31",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 28m · offline 9m · unknown 21m · API link down 2m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 28m · offline 9m · unknown 23h 21m · API link down 2m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 1 · off→on 1",
       "note": "since 23:00, building 1 h"
@@ -275,8 +347,8 @@
     "footer": "memory only · since 23:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 3. Memory ring: 10/8192.",
-    "aria": "Sabretooth link online since 23:31; last hour 1 drop and 1 return, since 23:00, building 1 h; last 24 hours 1 drop and 1 return, since 23:00, building 24 h; sessions none complete yet; API broker link up · 2 disconnects in 24 h · 2 since API start; changed across an API gap: at least 2"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 3. Memory ring: 10/8192.",
+    "aria": "Sabretooth link online since 23:31; time last hour online 28 minutes, offline 9 minutes, unknown 21 minutes, API link down 2 minutes; time last 24 hours online 28 minutes, offline 9 minutes, unknown 23 hours 21 minutes, API link down 2 minutes; last hour 1 drop and 1 return, since 23:00, building 1 h; last 24 hours 1 drop and 1 return, since 23:00, building 24 h; sessions none complete yet; API broker link up · 2 disconnects in 24 h · 2 since API start; changed across an API gap: at least 2"
    }
   },
   "offline": {
@@ -295,7 +367,14 @@
      "coveredS": 2460,
      "complete": false,
      "o2f": 1,
-     "f2o": 0
+     "f2o": 0,
+     "time": {
+      "onS": 1798,
+      "offS": 660,
+      "unkS": 1142,
+      "downS": 1,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -303,10 +382,19 @@
      "complete": false,
      "o2f": 1,
      "f2o": 0,
+     "time": {
+      "onS": 1798,
+      "offS": 660,
+      "unkS": 83942,
+      "downS": 1,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 0,
       "medianS": null,
-      "maxS": null
+      "maxS": null,
+      "lastS": null,
+      "minS": null
      }
     },
     "baselines": 1,
@@ -333,7 +421,11 @@
       "covered_s": 2460,
       "complete": false,
       "online_to_offline": 1,
-      "offline_to_online": 0
+      "offline_to_online": 0,
+      "online_s": 1798,
+      "offline_s": 660,
+      "unknown_s": 1142,
+      "api_link_down_s": 1
      },
      "24h": {
       "window_s": 86400,
@@ -341,10 +433,16 @@
       "complete": false,
       "online_to_offline": 1,
       "offline_to_online": 0,
+      "online_s": 1798,
+      "offline_s": 660,
+      "unknown_s": 83942,
+      "api_link_down_s": 1,
       "sessions": {
        "complete": 0,
        "median_s": null,
-       "max_s": null
+       "max_s": null,
+       "last_s": null,
+       "min_s": null
       }
      }
     },
@@ -378,6 +476,16 @@
     "sub": "since 23:30",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 29m · offline 11m · unknown 19m · API link down under 1m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 29m · offline 11m · unknown 23h 19m · API link down under 1m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 1 · off→on 0",
       "note": "since 23:00, building 1 h"
@@ -395,8 +503,8 @@
     "footer": "memory only · since 23:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 3/8192.",
-    "aria": "Sabretooth link offline since 23:30; last hour 1 drop and 0 returns, since 23:00, building 1 h; last 24 hours 1 drop and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 3/8192.",
+    "aria": "Sabretooth link offline since 23:30; time last hour online 29 minutes, offline 11 minutes, unknown 19 minutes, API link down less than 1 minute; time last 24 hours online 29 minutes, offline 11 minutes, unknown 23 hours 19 minutes, API link down less than 1 minute; last hour 1 drop and 0 returns, since 23:00, building 1 h; last 24 hours 1 drop and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
    }
   },
   "online-baseline": {
@@ -415,7 +523,14 @@
      "coveredS": 2460,
      "complete": false,
      "o2f": 0,
-     "f2o": 0
+     "f2o": 0,
+     "time": {
+      "onS": 2458,
+      "offS": 0,
+      "unkS": 1142,
+      "downS": 1,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -423,10 +538,19 @@
      "complete": false,
      "o2f": 0,
      "f2o": 0,
+     "time": {
+      "onS": 2458,
+      "offS": 0,
+      "unkS": 83942,
+      "downS": 1,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 0,
       "medianS": null,
-      "maxS": null
+      "maxS": null,
+      "lastS": null,
+      "minS": null
      }
     },
     "baselines": 1,
@@ -453,7 +577,11 @@
       "covered_s": 2460,
       "complete": false,
       "online_to_offline": 0,
-      "offline_to_online": 0
+      "offline_to_online": 0,
+      "online_s": 2458,
+      "offline_s": 0,
+      "unknown_s": 1142,
+      "api_link_down_s": 1
      },
      "24h": {
       "window_s": 86400,
@@ -461,10 +589,16 @@
       "complete": false,
       "online_to_offline": 0,
       "offline_to_online": 0,
+      "online_s": 2458,
+      "offline_s": 0,
+      "unknown_s": 83942,
+      "api_link_down_s": 1,
       "sessions": {
        "complete": 0,
        "median_s": null,
-       "max_s": null
+       "max_s": null,
+       "last_s": null,
+       "min_s": null
       }
      }
     },
@@ -498,6 +632,16 @@
     "sub": "seen since 23:00 · start not known",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 40m · offline 0m · unknown 19m · API link down under 1m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 40m · offline 0m · unknown 23h 19m · API link down under 1m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 0 · off→on 0",
       "note": "since 23:00, building 1 h"
@@ -515,8 +659,8 @@
     "footer": "memory only · since 23:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 2/8192.",
-    "aria": "Sabretooth link online seen since 23:00 · start not known; last hour 0 drops and 0 returns, since 23:00, building 1 h; last 24 hours 0 drops and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 2/8192.",
+    "aria": "Sabretooth link online seen since 23:00 · start not known; time last hour online 40 minutes, offline 0 minutes, unknown 19 minutes, API link down less than 1 minute; time last 24 hours online 40 minutes, offline 0 minutes, unknown 23 hours 19 minutes, API link down less than 1 minute; last hour 0 drops and 0 returns, since 23:00, building 1 h; last 24 hours 0 drops and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
    }
   },
   "online-building": {
@@ -535,7 +679,14 @@
      "coveredS": 2460,
      "complete": false,
      "o2f": 3,
-     "f2o": 3
+     "f2o": 3,
+     "time": {
+      "onS": 2278,
+      "offS": 180,
+      "unkS": 1142,
+      "downS": 1,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -543,10 +694,19 @@
      "complete": false,
      "o2f": 3,
      "f2o": 3,
+     "time": {
+      "onS": 2278,
+      "offS": 180,
+      "unkS": 83942,
+      "downS": 1,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 2,
       "medianS": 600,
-      "maxS": 720
+      "maxS": 720,
+      "lastS": 720,
+      "minS": 480
      }
     },
     "baselines": 1,
@@ -573,7 +733,11 @@
       "covered_s": 2460,
       "complete": false,
       "online_to_offline": 3,
-      "offline_to_online": 3
+      "offline_to_online": 3,
+      "online_s": 2278,
+      "offline_s": 180,
+      "unknown_s": 1142,
+      "api_link_down_s": 1
      },
      "24h": {
       "window_s": 86400,
@@ -581,10 +745,16 @@
       "complete": false,
       "online_to_offline": 3,
       "offline_to_online": 3,
+      "online_s": 2278,
+      "offline_s": 180,
+      "unknown_s": 83942,
+      "api_link_down_s": 1,
       "sessions": {
        "complete": 2,
        "median_s": 600,
-       "max_s": 720
+       "max_s": 720,
+       "last_s": 720,
+       "min_s": 480
       }
      }
     },
@@ -618,6 +788,16 @@
     "sub": "since 23:26",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 37m · offline 3m · unknown 19m · API link down under 1m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 37m · offline 3m · unknown 23h 19m · API link down under 1m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 3 · off→on 3",
       "note": "since 23:00, building 1 h"
@@ -628,15 +808,15 @@
       "note": "since 23:00, building 24 h"
      }
     ],
-    "sessions": "2 complete · median 10 min · max 12 min",
+    "sessions": "2 complete · min 8m · median 10m · max 12m · last 12m",
     "api": "up · 0 disconnects in 24 h · 0 since API start",
     "apiDown": false,
     "gap": null,
     "footer": "memory only · since 23:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-    "aria": "Sabretooth link online since 23:26; last hour 3 drops and 3 returns, since 23:00, building 1 h; last 24 hours 3 drops and 3 returns, since 23:00, building 24 h; sessions 2 complete · median 10 min · max 12 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+    "aria": "Sabretooth link online since 23:26; time last hour online 37 minutes, offline 3 minutes, unknown 19 minutes, API link down less than 1 minute; time last 24 hours online 37 minutes, offline 3 minutes, unknown 23 hours 19 minutes, API link down less than 1 minute; last hour 3 drops and 3 returns, since 23:00, building 1 h; last 24 hours 3 drops and 3 returns, since 23:00, building 24 h; sessions 2 complete, min 8 minutes, median 10 minutes, max 12 minutes, last 12 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start"
    }
   },
   "online-complete": {
@@ -655,7 +835,14 @@
      "coveredS": 3600,
      "complete": true,
      "o2f": 1,
-     "f2o": 1
+     "f2o": 1,
+     "time": {
+      "onS": 3480,
+      "offS": 120,
+      "unkS": 0,
+      "downS": 0,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -663,10 +850,19 @@
      "complete": true,
      "o2f": 4,
      "f2o": 4,
+     "time": {
+      "onS": 86100,
+      "offS": 300,
+      "unkS": 0,
+      "downS": 0,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 3,
       "medianS": 840,
-      "maxS": 45840
+      "maxS": 45840,
+      "lastS": 45840,
+      "minS": 540
      }
     },
     "baselines": 1,
@@ -693,7 +889,11 @@
       "covered_s": 3600,
       "complete": true,
       "online_to_offline": 1,
-      "offline_to_online": 1
+      "offline_to_online": 1,
+      "online_s": 3480,
+      "offline_s": 120,
+      "unknown_s": 0,
+      "api_link_down_s": 0
      },
      "24h": {
       "window_s": 86400,
@@ -701,10 +901,16 @@
       "complete": true,
       "online_to_offline": 4,
       "offline_to_online": 4,
+      "online_s": 86100,
+      "offline_s": 300,
+      "unknown_s": 0,
+      "api_link_down_s": 0,
       "sessions": {
        "complete": 3,
        "median_s": 840,
-       "max_s": 45840
+       "max_s": 45840,
+       "last_s": 45840,
+       "min_s": 540
       }
      }
     },
@@ -738,6 +944,16 @@
     "sub": "since 23:12",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 1 · off→on 1",
       "note": null
@@ -748,15 +964,15 @@
       "note": null
      }
     ],
-    "sessions": "3 complete · median 14 min · max 12 h 44 min",
+    "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
     "api": "up · 0 disconnects in 24 h · 0 since API start",
     "apiDown": false,
     "gap": null,
     "footer": "memory only · since 25 Oct 22:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-    "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+    "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start"
    }
   },
   "online-grace-down": {
@@ -775,7 +991,14 @@
      "coveredS": 2460,
      "complete": false,
      "o2f": 1,
-     "f2o": 1
+     "f2o": 1,
+     "time": {
+      "onS": 2330,
+      "offS": 120,
+      "unkS": 1150,
+      "downS": 9,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -783,10 +1006,19 @@
      "complete": false,
      "o2f": 1,
      "f2o": 1,
+     "time": {
+      "onS": 2330,
+      "offS": 120,
+      "unkS": 83950,
+      "downS": 9,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 0,
       "medianS": null,
-      "maxS": null
+      "maxS": null,
+      "lastS": null,
+      "minS": null
      }
     },
     "baselines": 1,
@@ -813,7 +1045,11 @@
       "covered_s": 2460,
       "complete": false,
       "online_to_offline": 1,
-      "offline_to_online": 1
+      "offline_to_online": 1,
+      "online_s": 2330,
+      "offline_s": 120,
+      "unknown_s": 1150,
+      "api_link_down_s": 9
      },
      "24h": {
       "window_s": 86400,
@@ -821,10 +1057,16 @@
       "complete": false,
       "online_to_offline": 1,
       "offline_to_online": 1,
+      "online_s": 2330,
+      "offline_s": 120,
+      "unknown_s": 83950,
+      "api_link_down_s": 9,
       "sessions": {
        "complete": 0,
        "median_s": null,
-       "max_s": null
+       "max_s": null,
+       "last_s": null,
+       "min_s": null
       }
      }
     },
@@ -858,6 +1100,16 @@
     "sub": "since 23:12",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 38m · offline 2m · unknown 19m · API link down under 1m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 38m · offline 2m · unknown 23h 19m · API link down under 1m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 1 · off→on 1",
       "note": "since 23:00, building 1 h"
@@ -875,8 +1127,8 @@
     "footer": "memory only · since 23:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 5/8192.",
-    "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return, since 23:00, building 1 h; last 24 hours 1 drop and 1 return, since 23:00, building 24 h; sessions none complete yet; API broker link down 8 s · 1 disconnect in 24 h · 1 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 5/8192.",
+    "aria": "Sabretooth link online since 23:12; time last hour online 38 minutes, offline 2 minutes, unknown 19 minutes, API link down less than 1 minute; time last 24 hours online 38 minutes, offline 2 minutes, unknown 23 hours 19 minutes, API link down less than 1 minute; last hour 1 drop and 1 return, since 23:00, building 1 h; last 24 hours 1 drop and 1 return, since 23:00, building 24 h; sessions none complete yet; API broker link down 8 s · 1 disconnect in 24 h · 1 since API start"
    }
   },
   "stale-link-down": {
@@ -895,7 +1147,14 @@
      "coveredS": 2460,
      "complete": false,
      "o2f": 1,
-     "f2o": 1
+     "f2o": 1,
+     "time": {
+      "onS": 2358,
+      "offS": 60,
+      "unkS": 1182,
+      "downS": 41,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -903,10 +1162,19 @@
      "complete": false,
      "o2f": 1,
      "f2o": 1,
+     "time": {
+      "onS": 2358,
+      "offS": 60,
+      "unkS": 83982,
+      "downS": 41,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 0,
       "medianS": null,
-      "maxS": null
+      "maxS": null,
+      "lastS": null,
+      "minS": null
      }
     },
     "baselines": 1,
@@ -933,7 +1201,11 @@
       "covered_s": 2460,
       "complete": false,
       "online_to_offline": 1,
-      "offline_to_online": 1
+      "offline_to_online": 1,
+      "online_s": 2358,
+      "offline_s": 60,
+      "unknown_s": 1182,
+      "api_link_down_s": 41
      },
      "24h": {
       "window_s": 86400,
@@ -941,10 +1213,16 @@
       "complete": false,
       "online_to_offline": 1,
       "offline_to_online": 1,
+      "online_s": 2358,
+      "offline_s": 60,
+      "unknown_s": 83982,
+      "api_link_down_s": 41,
       "sessions": {
        "complete": 0,
        "median_s": null,
-       "max_s": null
+       "max_s": null,
+       "last_s": null,
+       "min_s": null
       }
      }
     },
@@ -978,6 +1256,16 @@
     "sub": "API broker link down 40 s · last known online",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 39m · offline 1m · unknown 19m · API link down under 1m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 39m · offline 1m · unknown 23h 19m · API link down under 1m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 1 · off→on 1",
       "note": "since 23:00, building 1 h"
@@ -995,8 +1283,8 @@
     "footer": "memory only · since 23:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 5/8192.",
-    "aria": "Sabretooth link stale, API broker link down 40 s · last known online; last hour 1 drop and 1 return, since 23:00, building 1 h; last 24 hours 1 drop and 1 return, since 23:00, building 24 h; sessions none complete yet; API broker link down 40 s · 1 disconnect in 24 h · 1 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 5/8192.",
+    "aria": "Sabretooth link stale, API broker link down 40 s · last known online; time last hour online 39 minutes, offline 1 minute, unknown 19 minutes, API link down less than 1 minute; time last 24 hours online 39 minutes, offline 1 minute, unknown 23 hours 19 minutes, API link down less than 1 minute; last hour 1 drop and 1 return, since 23:00, building 1 h; last 24 hours 1 drop and 1 return, since 23:00, building 24 h; sessions none complete yet; API broker link down 40 s · 1 disconnect in 24 h · 1 since API start"
    }
   },
   "stale-not-seen": {
@@ -1015,7 +1303,14 @@
      "coveredS": 2460,
      "complete": false,
      "o2f": 0,
-     "f2o": 0
+     "f2o": 0,
+     "time": {
+      "onS": 2398,
+      "offS": 0,
+      "unkS": 1202,
+      "downS": 51,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -1023,10 +1318,19 @@
      "complete": false,
      "o2f": 0,
      "f2o": 0,
+     "time": {
+      "onS": 2398,
+      "offS": 0,
+      "unkS": 84002,
+      "downS": 51,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 0,
       "medianS": null,
-      "maxS": null
+      "maxS": null,
+      "lastS": null,
+      "minS": null
      }
     },
     "baselines": 1,
@@ -1053,7 +1357,11 @@
       "covered_s": 2460,
       "complete": false,
       "online_to_offline": 0,
-      "offline_to_online": 0
+      "offline_to_online": 0,
+      "online_s": 2398,
+      "offline_s": 0,
+      "unknown_s": 1202,
+      "api_link_down_s": 51
      },
      "24h": {
       "window_s": 86400,
@@ -1061,10 +1369,16 @@
       "complete": false,
       "online_to_offline": 0,
       "offline_to_online": 0,
+      "online_s": 2398,
+      "offline_s": 0,
+      "unknown_s": 84002,
+      "api_link_down_s": 51,
       "sessions": {
        "complete": 0,
        "median_s": null,
-       "max_s": null
+       "max_s": null,
+       "last_s": null,
+       "min_s": null
       }
      }
     },
@@ -1098,6 +1412,16 @@
     "sub": "waiting for first status after API reconnect · last known online",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 39m · offline 0m · unknown 20m · API link down under 1m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 39m · offline 0m · unknown 23h 20m · API link down under 1m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 0 · off→on 0",
       "note": "since 23:00, building 1 h"
@@ -1115,8 +1439,8 @@
     "footer": "memory only · since 23:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 4/8192.",
-    "aria": "Sabretooth link stale, waiting for first status after API reconnect · last known online; last hour 0 drops and 0 returns, since 23:00, building 1 h; last 24 hours 0 drops and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 1 disconnect in 24 h · 1 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 4/8192.",
+    "aria": "Sabretooth link stale, waiting for first status after API reconnect · last known online; time last hour online 39 minutes, offline 0 minutes, unknown 20 minutes, API link down less than 1 minute; time last 24 hours online 39 minutes, offline 0 minutes, unknown 23 hours 20 minutes, API link down less than 1 minute; last hour 0 drops and 0 returns, since 23:00, building 1 h; last 24 hours 0 drops and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 1 disconnect in 24 h · 1 since API start"
    }
   },
   "truncated": {
@@ -1135,7 +1459,14 @@
      "coveredS": 3600,
      "complete": true,
      "o2f": 1,
-     "f2o": 1
+     "f2o": 1,
+     "time": {
+      "onS": 3420,
+      "offS": 60,
+      "unkS": 120,
+      "downS": 90,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -1143,10 +1474,19 @@
      "complete": false,
      "o2f": 3,
      "f2o": 4,
+     "time": {
+      "onS": 3780,
+      "offS": 82500,
+      "unkS": 120,
+      "downS": 90,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 11,
       "medianS": 180,
-      "maxS": 180
+      "maxS": 180,
+      "lastS": 180,
+      "minS": 180
      }
     },
     "baselines": 4,
@@ -1173,7 +1513,11 @@
       "covered_s": 3600,
       "complete": true,
       "online_to_offline": 1,
-      "offline_to_online": 1
+      "offline_to_online": 1,
+      "online_s": 3420,
+      "offline_s": 60,
+      "unknown_s": 120,
+      "api_link_down_s": 90
      },
      "24h": {
       "window_s": 86400,
@@ -1181,10 +1525,16 @@
       "complete": false,
       "online_to_offline": 3,
       "offline_to_online": 4,
+      "online_s": 3780,
+      "offline_s": 82500,
+      "unknown_s": 120,
+      "api_link_down_s": 90,
       "sessions": {
        "complete": 11,
        "median_s": 180,
-       "max_s": 180
+       "max_s": 180,
+       "last_s": 180,
+       "min_s": 180
       }
      }
     },
@@ -1218,6 +1568,16 @@
     "sub": "seen since 23:10 · start not known",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 57m · offline 1m · unknown 2m · API link down 1m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 1h 3m · offline 22h 55m · unknown 2m · API link down 1m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 1 · off→on 1",
       "note": null
@@ -1228,15 +1588,15 @@
       "note": "at least (memory cap reached)"
      }
     ],
-    "sessions": "11 complete · median 3 min · max 3 min",
+    "sessions": "11 complete · min 3m · median 3m · max 3m · last 3m",
     "api": "up · at least 3 disconnects in 24 h (memory cap reached) · 3 since API start",
     "apiDown": false,
     "gap": null,
     "footer": "memory only · since 25 Oct 22:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 4. Memory ring: 16/16.",
-    "aria": "Sabretooth link online seen since 23:10 · start not known; last hour 1 drop and 1 return; last 24 hours 3 drops and 4 returns, at least (memory cap reached); sessions 11 complete · median 3 min · max 3 min; API broker link up · at least 3 disconnects in 24 h (memory cap reached) · 3 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 4. Memory ring: 16/16.",
+    "aria": "Sabretooth link online seen since 23:10 · start not known; time last hour online 57 minutes, offline 1 minute, unknown 2 minutes, API link down 1 minute; time last 24 hours online 1 hour 3 minutes, offline 22 hours 55 minutes, unknown 2 minutes, API link down 1 minute; last hour 1 drop and 1 return; last 24 hours 3 drops and 4 returns, at least (memory cap reached); sessions 11 complete, min 3 minutes, median 3 minutes, max 3 minutes, last 3 minutes; API broker link up · at least 3 disconnects in 24 h (memory cap reached) · 3 since API start"
    }
   },
   "truncated-building": {
@@ -1255,7 +1615,14 @@
      "coveredS": 3600,
      "complete": true,
      "o2f": 1,
-     "f2o": 1
+     "f2o": 1,
+     "time": {
+      "onS": 3540,
+      "offS": 60,
+      "unkS": 0,
+      "downS": 0,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -1263,10 +1630,19 @@
      "complete": false,
      "o2f": 8,
      "f2o": 8,
+     "time": {
+      "onS": 12780,
+      "offS": 480,
+      "unkS": 73140,
+      "downS": 0,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 11,
       "medianS": 180,
-      "maxS": 180
+      "maxS": 180,
+      "lastS": 180,
+      "minS": 180
      }
     },
     "baselines": 1,
@@ -1293,7 +1669,11 @@
       "covered_s": 3600,
       "complete": true,
       "online_to_offline": 1,
-      "offline_to_online": 1
+      "offline_to_online": 1,
+      "online_s": 3540,
+      "offline_s": 60,
+      "unknown_s": 0,
+      "api_link_down_s": 0
      },
      "24h": {
       "window_s": 86400,
@@ -1301,10 +1681,16 @@
       "complete": false,
       "online_to_offline": 8,
       "offline_to_online": 8,
+      "online_s": 12780,
+      "offline_s": 480,
+      "unknown_s": 73140,
+      "api_link_down_s": 0,
       "sessions": {
        "complete": 11,
        "median_s": 180,
-       "max_s": 180
+       "max_s": 180,
+       "last_s": 180,
+       "min_s": 180
       }
      }
     },
@@ -1338,6 +1724,16 @@
     "sub": "since 22:45",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 59m · offline 1m · unknown 0m · API link down 0m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 3h 33m · offline 8m · unknown 20h 19m · API link down 0m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 1 · off→on 1",
       "note": null
@@ -1348,15 +1744,15 @@
       "note": "at least (memory cap reached)"
      }
     ],
-    "sessions": "11 complete · median 3 min · max 3 min",
+    "sessions": "11 complete · min 3m · median 3m · max 3m · last 3m",
     "api": "up · at least 0 disconnects in 24 h (memory cap reached) · 0 since API start",
     "apiDown": false,
     "gap": null,
     "footer": "memory only · since 20:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 16/16.",
-    "aria": "Sabretooth link online since 22:45; last hour 1 drop and 1 return; last 24 hours 8 drops and 8 returns, at least (memory cap reached); sessions 11 complete · median 3 min · max 3 min; API broker link up · at least 0 disconnects in 24 h (memory cap reached) · 0 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 16/16.",
+    "aria": "Sabretooth link online since 22:45; time last hour online 59 minutes, offline 1 minute, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 3 hours 33 minutes, offline 8 minutes, unknown 20 hours 19 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 8 drops and 8 returns, at least (memory cap reached); sessions 11 complete, min 3 minutes, median 3 minutes, max 3 minutes, last 3 minutes; API broker link up · at least 0 disconnects in 24 h (memory cap reached) · 0 since API start"
    }
   },
   "unknown-never-seen": {
@@ -1375,7 +1771,14 @@
      "coveredS": 2460,
      "complete": false,
      "o2f": 0,
-     "f2o": 0
+     "f2o": 0,
+     "time": {
+      "onS": 0,
+      "offS": 0,
+      "unkS": 3600,
+      "downS": 1,
+      "sumNote": null
+     }
     },
     "w24": {
      "windowS": 86400,
@@ -1383,10 +1786,19 @@
      "complete": false,
      "o2f": 0,
      "f2o": 0,
+     "time": {
+      "onS": 0,
+      "offS": 0,
+      "unkS": 86400,
+      "downS": 1,
+      "sumNote": null
+     },
      "sessions": {
       "complete": 0,
       "medianS": null,
-      "maxS": null
+      "maxS": null,
+      "lastS": null,
+      "minS": null
      }
     },
     "baselines": 0,
@@ -1413,7 +1825,11 @@
       "covered_s": 2460,
       "complete": false,
       "online_to_offline": 0,
-      "offline_to_online": 0
+      "offline_to_online": 0,
+      "online_s": 0,
+      "offline_s": 0,
+      "unknown_s": 3600,
+      "api_link_down_s": 1
      },
      "24h": {
       "window_s": 86400,
@@ -1421,10 +1837,16 @@
       "complete": false,
       "online_to_offline": 0,
       "offline_to_online": 0,
+      "online_s": 0,
+      "offline_s": 0,
+      "unknown_s": 86400,
+      "api_link_down_s": 1,
       "sessions": {
        "complete": 0,
        "median_s": null,
-       "max_s": null
+       "max_s": null,
+       "last_s": null,
+       "min_s": null
       }
      }
     },
@@ -1458,6 +1880,16 @@
     "sub": "no status seen since API start 23:00",
     "rows": [
      {
+      "label": "Time 1 h",
+      "text": "online 0m · offline 0m · unknown 1h 0m · API link down under 1m",
+      "note": null
+     },
+     {
+      "label": "Time 24 h",
+      "text": "online 0m · offline 0m · unknown 24h 0m · API link down under 1m",
+      "note": null
+     },
+     {
       "label": "1 h",
       "text": "on→off 0 · off→on 0",
       "note": "since 23:00, building 1 h"
@@ -1475,8 +1907,8 @@
     "footer": "memory only · since 23:00",
     "error": null,
     "loading": false,
-    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 0. Memory ring: 1/8192.",
-    "aria": "Sabretooth link unknown, no status seen since API start 23:00; last hour 0 drops and 0 returns, since 23:00, building 1 h; last 24 hours 0 drops and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
+    "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 0. Memory ring: 1/8192.",
+    "aria": "Sabretooth link unknown, no status seen since API start 23:00; time last hour online 0 minutes, offline 0 minutes, unknown 1 hour 0 minutes, API link down less than 1 minute; time last 24 hours online 0 minutes, offline 0 minutes, unknown 24 hours 0 minutes, API link down less than 1 minute; last hour 0 drops and 0 returns, since 23:00, building 1 h; last 24 hours 0 drops and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
    }
   }
  },
@@ -1499,7 +1931,11 @@
         "covered_s": 3600,
         "complete": true,
         "online_to_offline": 1,
-        "offline_to_online": 1
+        "offline_to_online": 1,
+        "online_s": 3480,
+        "offline_s": 120,
+        "unknown_s": 0,
+        "api_link_down_s": 0
        },
        "24h": {
         "window_s": 86400,
@@ -1507,10 +1943,16 @@
         "complete": true,
         "online_to_offline": 4,
         "offline_to_online": 4,
+        "online_s": 86100,
+        "offline_s": 300,
+        "unknown_s": 0,
+        "api_link_down_s": 0,
         "sessions": {
          "complete": 3,
          "median_s": 840,
-         "max_s": 45840
+         "max_s": 45840,
+         "last_s": 45840,
+         "min_s": 540
         }
        }
       },
@@ -1567,6 +2009,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -1577,15 +2029,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": null,
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start"
     },
     {
      "title": "Sabretooth link",
@@ -1597,6 +2049,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -1607,15 +2069,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": "link health unreachable · last update 23:41",
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
     },
     {
      "title": "Sabretooth link",
@@ -1627,6 +2089,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -1637,15 +2109,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": "link health timeout · last update 23:41",
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health timeout · last update 23:41"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start; link health timeout · last update 23:41"
     },
     {
      "title": "Sabretooth link",
@@ -1657,6 +2129,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -1667,15 +2149,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": "link health unavailable (HTTP 500) · last update 23:41",
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unavailable (HTTP 500) · last update 23:41"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unavailable (HTTP 500) · last update 23:41"
     },
     {
      "title": "Sabretooth link",
@@ -1834,7 +2316,11 @@
         "covered_s": 3600,
         "complete": true,
         "online_to_offline": 1,
-        "offline_to_online": 1
+        "offline_to_online": 1,
+        "online_s": 3480,
+        "offline_s": 120,
+        "unknown_s": 0,
+        "api_link_down_s": 0
        },
        "24h": {
         "window_s": 86400,
@@ -1842,10 +2328,16 @@
         "complete": true,
         "online_to_offline": 4,
         "offline_to_online": 4,
+        "online_s": 86100,
+        "offline_s": 300,
+        "unknown_s": 0,
+        "api_link_down_s": 0,
         "sessions": {
          "complete": 3,
          "median_s": 840,
-         "max_s": 45840
+         "max_s": 45840,
+         "last_s": 45840,
+         "min_s": 540
         }
        }
       },
@@ -1891,7 +2383,11 @@
         "covered_s": 2460,
         "complete": false,
         "online_to_offline": 1,
-        "offline_to_online": 0
+        "offline_to_online": 0,
+        "online_s": 1798,
+        "offline_s": 660,
+        "unknown_s": 1142,
+        "api_link_down_s": 1
        },
        "24h": {
         "window_s": 86400,
@@ -1899,10 +2395,16 @@
         "complete": false,
         "online_to_offline": 1,
         "offline_to_online": 0,
+        "online_s": 1798,
+        "offline_s": 660,
+        "unknown_s": 83942,
+        "api_link_down_s": 1,
         "sessions": {
          "complete": 0,
          "median_s": null,
-         "max_s": null
+         "max_s": null,
+         "last_s": null,
+         "min_s": null
         }
        }
       },
@@ -1939,6 +2441,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -1949,15 +2461,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": null,
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start"
     },
     {
      "title": "Sabretooth link",
@@ -1969,6 +2481,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -1979,15 +2501,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": "link health unreachable · last update 23:41",
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
     },
     {
      "title": "Sabretooth link",
@@ -1998,6 +2520,16 @@
      "tone": "offline",
      "sub": "since 23:30",
      "rows": [
+      {
+       "label": "Time 1 h",
+       "text": "online 29m · offline 11m · unknown 19m · API link down under 1m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 29m · offline 11m · unknown 23h 19m · API link down under 1m",
+       "note": null
+      },
       {
        "label": "1 h",
        "text": "on→off 1 · off→on 0",
@@ -2016,8 +2548,8 @@
      "footer": "memory only · since 23:00",
      "error": null,
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 3/8192.",
-     "aria": "Sabretooth link offline since 23:30; last hour 1 drop and 0 returns, since 23:00, building 1 h; last 24 hours 1 drop and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 3/8192.",
+     "aria": "Sabretooth link offline since 23:30; time last hour online 29 minutes, offline 11 minutes, unknown 19 minutes, API link down less than 1 minute; time last 24 hours online 29 minutes, offline 11 minutes, unknown 23 hours 19 minutes, API link down less than 1 minute; last hour 1 drop and 0 returns, since 23:00, building 1 h; last 24 hours 1 drop and 0 returns, since 23:00, building 24 h; sessions none complete yet; API broker link up · 0 disconnects in 24 h · 0 since API start"
     }
    ],
    "state": {
@@ -2036,7 +2568,14 @@
       "coveredS": 2460,
       "complete": false,
       "o2f": 1,
-      "f2o": 0
+      "f2o": 0,
+      "time": {
+       "onS": 1798,
+       "offS": 660,
+       "unkS": 1142,
+       "downS": 1,
+       "sumNote": null
+      }
      },
      "w24": {
       "windowS": 86400,
@@ -2044,10 +2583,19 @@
       "complete": false,
       "o2f": 1,
       "f2o": 0,
+      "time": {
+       "onS": 1798,
+       "offS": 660,
+       "unkS": 83942,
+       "downS": 1,
+       "sumNote": null
+      },
       "sessions": {
        "complete": 0,
        "medianS": null,
-       "maxS": null
+       "maxS": null,
+       "lastS": null,
+       "minS": null
       }
      },
      "baselines": 1,
@@ -2084,7 +2632,11 @@
         "covered_s": 3600,
         "complete": true,
         "online_to_offline": 1,
-        "offline_to_online": 1
+        "offline_to_online": 1,
+        "online_s": 3480,
+        "offline_s": 120,
+        "unknown_s": 0,
+        "api_link_down_s": 0
        },
        "24h": {
         "window_s": 86400,
@@ -2092,10 +2644,16 @@
         "complete": true,
         "online_to_offline": 4,
         "offline_to_online": 4,
+        "online_s": 86100,
+        "offline_s": 300,
+        "unknown_s": 0,
+        "api_link_down_s": 0,
         "sessions": {
          "complete": 3,
          "median_s": 840,
-         "max_s": 45840
+         "max_s": 45840,
+         "last_s": 45840,
+         "min_s": 540
         }
        }
       },
@@ -2156,7 +2714,11 @@
         "covered_s": 2460,
         "complete": false,
         "online_to_offline": 3,
-        "offline_to_online": 3
+        "offline_to_online": 3,
+        "online_s": 2278,
+        "offline_s": 180,
+        "unknown_s": 1142,
+        "api_link_down_s": 1
        },
        "24h": {
         "window_s": 86400,
@@ -2164,10 +2726,16 @@
         "complete": false,
         "online_to_offline": 3,
         "offline_to_online": 3,
+        "online_s": 2278,
+        "offline_s": 180,
+        "unknown_s": 83942,
+        "api_link_down_s": 1,
         "sessions": {
          "complete": 2,
          "median_s": 600,
-         "max_s": 720
+         "max_s": 720,
+         "last_s": 720,
+         "min_s": 480
         }
        }
       },
@@ -2204,6 +2772,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -2214,15 +2792,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": null,
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start"
     },
     {
      "title": "Sabretooth link",
@@ -2234,6 +2812,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -2244,15 +2832,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": "link health unreachable · last update 23:41",
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
     },
     {
      "title": "Sabretooth link",
@@ -2264,6 +2852,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -2274,15 +2872,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": "link health unreachable · last update 23:41",
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
     },
     {
      "title": "Sabretooth link",
@@ -2294,6 +2892,16 @@
      "sub": "since 23:12",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 58m · offline 2m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 23h 55m · offline 5m · unknown 0m · API link down 0m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 1 · off→on 1",
        "note": null
@@ -2304,15 +2912,15 @@
        "note": null
       }
      ],
-     "sessions": "3 complete · median 14 min · max 12 h 44 min",
+     "sessions": "3 complete · min 9m · median 14m · max 12h 44m · last 12h 44m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 25 Oct 22:00",
      "error": "link health unreachable · last update 23:41",
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:12; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete · median 14 min · max 12 h 44 min; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:12; time last hour online 58 minutes, offline 2 minutes, unknown 0 minutes, API link down 0 minutes; time last 24 hours online 23 hours 55 minutes, offline 5 minutes, unknown 0 minutes, API link down 0 minutes; last hour 1 drop and 1 return; last 24 hours 4 drops and 4 returns; sessions 3 complete, min 9 minutes, median 14 minutes, max 12 hours 44 minutes, last 12 hours 44 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start; link health unreachable · last update 23:41"
     },
     {
      "title": "Sabretooth link",
@@ -2343,6 +2951,16 @@
      "sub": "since 23:26",
      "rows": [
       {
+       "label": "Time 1 h",
+       "text": "online 37m · offline 3m · unknown 19m · API link down under 1m",
+       "note": null
+      },
+      {
+       "label": "Time 24 h",
+       "text": "online 37m · offline 3m · unknown 23h 19m · API link down under 1m",
+       "note": null
+      },
+      {
        "label": "1 h",
        "text": "on→off 3 · off→on 3",
        "note": "since 23:00, building 1 h"
@@ -2353,15 +2971,15 @@
        "note": "since 23:00, building 24 h"
       }
      ],
-     "sessions": "2 complete · median 10 min · max 12 min",
+     "sessions": "2 complete · min 8m · median 10m · max 12m · last 12m",
      "api": "up · 0 disconnects in 24 h · 0 since API start",
      "apiDown": false,
      "gap": null,
      "footer": "memory only · since 23:00",
      "error": null,
      "loading": false,
-     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Baselines so far: 1. Memory ring: 8/8192.",
-     "aria": "Sabretooth link online since 23:26; last hour 3 drops and 3 returns, since 23:00, building 1 h; last 24 hours 3 drops and 3 returns, since 23:00, building 24 h; sessions 2 complete · median 10 min · max 12 min; API broker link up · 0 disconnects in 24 h · 0 since API start"
+     "tooltip": "Sabretooth link health from the API's memory (read-only). Counts reset when the API restarts. A lost link can take about 75 s to show (MQTT LWT about 45 s, plus up to 30 s poll delay). Times: API clock, UTC+00:00 (offset from the API string). Baselines (retained or first message after an API reconnect) are never counted. Time rows: online + offline + unknown = the window, each rounded down to the minute; unknown includes time before the API started and while its broker link was down. API link down usually overlaps unknown and is not added. Baselines so far: 1. Memory ring: 8/8192.",
+     "aria": "Sabretooth link online since 23:26; time last hour online 37 minutes, offline 3 minutes, unknown 19 minutes, API link down less than 1 minute; time last 24 hours online 37 minutes, offline 3 minutes, unknown 23 hours 19 minutes, API link down less than 1 minute; last hour 3 drops and 3 returns, since 23:00, building 1 h; last 24 hours 3 drops and 3 returns, since 23:00, building 24 h; sessions 2 complete, min 8 minutes, median 10 minutes, max 12 minutes, last 12 minutes; API broker link up · 0 disconnects in 24 h · 0 since API start"
     }
    ],
    "state": {
@@ -2380,7 +2998,14 @@
       "coveredS": 2460,
       "complete": false,
       "o2f": 3,
-      "f2o": 3
+      "f2o": 3,
+      "time": {
+       "onS": 2278,
+       "offS": 180,
+       "unkS": 1142,
+       "downS": 1,
+       "sumNote": null
+      }
      },
      "w24": {
       "windowS": 86400,
@@ -2388,10 +3013,19 @@
       "complete": false,
       "o2f": 3,
       "f2o": 3,
+      "time": {
+       "onS": 2278,
+       "offS": 180,
+       "unkS": 83942,
+       "downS": 1,
+       "sumNote": null
+      },
       "sessions": {
        "complete": 2,
        "medianS": 600,
-       "maxS": 720
+       "maxS": 720,
+       "lastS": 720,
+       "minS": 480
       }
      },
      "baselines": 1,
@@ -2498,7 +3132,11 @@
         "covered_s": 3600,
         "complete": true,
         "online_to_offline": 1,
-        "offline_to_online": 1
+        "offline_to_online": 1,
+        "online_s": 3480,
+        "offline_s": 120,
+        "unknown_s": 0,
+        "api_link_down_s": 0
        },
        "24h": {
         "window_s": 86400,
@@ -2506,10 +3144,16 @@
         "complete": true,
         "online_to_offline": 4,
         "offline_to_online": 4,
+        "online_s": 86100,
+        "offline_s": 300,
+        "unknown_s": 0,
+        "api_link_down_s": 0,
         "sessions": {
          "complete": 3,
          "median_s": 840,
-         "max_s": 45840
+         "max_s": 45840,
+         "last_s": 45840,
+         "min_s": 540
         }
        }
       },

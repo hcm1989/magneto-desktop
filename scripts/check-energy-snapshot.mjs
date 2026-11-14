@@ -129,7 +129,7 @@ eq(sha(read("scripts/fixtures/energy-singles.json")), "7d3e357e9c1bc9db0c6a5f1e2
 eq(sha(read("scripts/fixtures/energy-dom.json")), "c430c29e3367f9f2f65d0fe4696d4e70ba2f46f6bd88a02c1c1b97639d1176df", "G3 energy-dom.json pinned (recorded on main be2ad7b)");
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.66</title>") && html.includes("<h1>Magneto — v1.66</h1>") && html.includes("web v1.51 · desktop v1.66") && conf.includes('"title": "Magneto — v1.66"'), "G3 titles v1.52");
+assert(html.includes("<title>Magneto — v1.69</title>") && html.includes("<h1>Magneto — v1.69</h1>") && html.includes("web v1.51 · desktop v1.69") && conf.includes('"title": "Magneto — v1.69"'), "G3 titles v1.52");
 eq(JSON.parse(read("package.json") || "{}").version, "0.16.0", "G3 package 0.16.0");
 assert(/^version = "0\.16\.0"$/m.test(read("src-tauri/Cargo.toml")) && JSON.parse(conf || "{}").version === "0.16.0", "G3 Cargo + tauri.conf 0.16.0");
 
