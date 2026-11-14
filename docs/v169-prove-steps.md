@@ -837,7 +837,7 @@ if ($dot -cne 'clear') { echo 'STOP [V9] dotenv ancestors' } else {
     'docs/v169-prove-steps.md:649',
     'docs/v169-prove-steps.md:807',
     'scripts/fake-magneto-api-v169.mjs:22',
-    'scripts/fake-magneto-api-v169.mjs:5',
+    'scripts/fake-magneto-api-v169.mjs:5'
   )
   $got = @($hitLocs | Sort-Object)
   foreach ($h in $got) { Write-Host ('[V9] hit ' + $h) }
