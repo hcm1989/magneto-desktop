@@ -28,9 +28,15 @@ The PowerShell blocks are the accepted paper's section 7 (P0 through P7n). This 
 | M5 | W7 | P5chk | P6pre OK just before. 39 node checks, `node --check src/main.js`, cargo `integrity_tests` 11 passed, unfiltered cargo 111 passed. |
 | M6 | F, A, L | one mode at a time | P5F, then P5A dummy, then P5L, then the shot. |
 | M6t | F, A, L | token unset | P5F ok, P5A unset. Card says `MAGNETO_API_TOKEN is not set`. The fake logs no request. |
-| M7 | F, A, L | keep-last-good | ok mode, `title.png` and `ok.png`, Ctrl+C the fake, `klg.png` within 30 s (dimmed last good), then about 2 min, `down.png` says `ingest integrity unreachable`. |
+| M7 | F, A, L | keep-last-good | ok mode, `title.png` and `ok.png`, then Ctrl+C F. Then the three steps below. |
 | M8 | W7 | P6pre, then P6 | Worktree removed only in this W7. |
 | M9 | W7 | P7 | Main clone unchanged versus P1. |
+
+M7 keep-last-good, after Ctrl+C F:
+
+- keep the app window in front (not minimized; a hidden webview pauses the poll);
+- take `klg.png` once the card shows the dimmed numbers **and** `ingest integrity unreachable` under them, from 35 s up to about 80 s after Ctrl+C F;
+- take `down.png` once the card shows only `ingest integrity unreachable` (no numbers), about 2.5 min after Ctrl+C F, or later.
 
 ## Card text by mode
 
