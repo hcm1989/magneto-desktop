@@ -75,6 +75,7 @@ jobs:
       - run: node scripts/check-continuity.mjs
       - run: node scripts/check-power-stats.mjs
       - run: node scripts/check-energy-months.mjs
+      - run: node scripts/check-integrity-card.mjs
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
@@ -214,9 +215,15 @@ jobs:
           echo "$out"
           echo "$out" | grep -q 'energy_months_tests::' || { echo "FAIL: no energy_months_tests:: tests"; exit 1; }
           echo "$out" | grep -E 'test result: ok\. [1-9][0-9]* passed' >/dev/null || { echo "FAIL: energy_months_tests passed count is 0"; exit 1; }
+      - name: cargo test --locked (integrity card, v1.73)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked integrity_tests 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 11 passed; 0 failed' || { echo "FAIL: expected 11 passed in integrity_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 100 passed; 0 failed' || { echo "FAIL: expected 100 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 111 passed; 0 failed' || { echo "FAIL: expected 111 passed; 0 failed in the unfiltered run"; exit 1; }

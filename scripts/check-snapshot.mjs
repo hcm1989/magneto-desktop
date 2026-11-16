@@ -142,7 +142,7 @@ for (const k of KEYS) {
 }
 const html = read("src/index.html");
 const conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v1.69</title>") && html.includes("<h1>Magneto — v1.69</h1>") && conf.includes('"title": "Magneto — v1.69"'), "G3 titles v1.52");
+assert(html.includes("<title>Magneto — v1.73</title>") && html.includes("<h1>Magneto — v1.73</h1>") && conf.includes('"title": "Magneto — v1.73"'), "G3 titles v1.52");
 eq(JSON.parse(read("package.json") || "{}").version, "0.16.0", "G3 package 0.16.0");
 const inp = rs.slice(rs.indexOf("const INPUTS_BATCH_PATH"), rs.indexOf("#[tauri::command]", rs.indexOf("async fn fetch_sentinel_inputs")));
 eq(crypto.createHash("sha256").update(inp).digest("hex"), "162cb6a6c9bc70f9af948f8801098c4b6a14cf0a9a18fc690ad6f0a888c2cefd", "G3 /inputs Rust code sha256 === main f0e7ef9");

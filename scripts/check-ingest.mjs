@@ -23,10 +23,10 @@ const conf = fs.readFileSync(path.join(root, "src-tauri/tauri.conf.json"), "utf8
 
 assert(html.includes('id="ingest-health"'), "ingest-health host");
 assert(/id="energy-hours"[\s\S]*?id="ingest-health"/.test(html), "line under hours");
-assert(html.includes("Magneto — v1.69"), "html title v1.52");
+assert(html.includes("Magneto — v1.73"), "html title v1.52");
 assert(!html.includes("Magneto — v0.81"), "no v0.81 html title");
 assert(!conf.includes("v0.81"), "no v0.81 in tauri.conf");
-assert(conf.includes('"title": "Magneto — v1.69"'), "tauri title v1.52");
+assert(conf.includes('"title": "Magneto — v1.73"'), "tauri title v1.52");
 assert(html.includes("ingest.js"), "ingest.js script");
 assert(main.includes("fetch_mystique_ingest"), "invoke ingest");
 assert(main.includes("loadIngestHealth"), "loadIngestHealth");

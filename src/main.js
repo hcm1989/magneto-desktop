@@ -1946,6 +1946,7 @@ window.addEventListener("DOMContentLoaded", () => {
   startBusHealth();
   startRelayState();
   startLinkHealth();
+  startIntegrityCard();
   startLeavesAge();
   startDhtStats();
 });
@@ -1996,6 +1997,28 @@ function startLinkHealth() {
     doc: document,
   });
   void linkHealthCtrl.start();
+}
+
+// v1.73: read-only Mystique energy integrity card — own 30 s chain (never the 12 s tick, never the
+// Refresh button), paused while hidden. GET /telemetry/mystique/ingest via fetch_mystique_integrity.
+let integrityCtrl = null;
+function startIntegrityCard() {
+  const host = document.getElementById("mystique-integrity");
+  if (!host || !window.IntegrityCard || integrityCtrl) return;
+  const IC = window.IntegrityCard;
+  IC.renderIntegrityCard(host, IC.buildIntegrityCard(IC.createIntegrityState()));
+  integrityCtrl = IC.createIntegrityController({
+    fetchFn: async () => {
+      try {
+        return await invoke("fetch_mystique_integrity");
+      } catch (e) {
+        return null;
+      }
+    },
+    onCard: (card) => IC.renderIntegrityCard(host, card),
+    doc: document,
+  });
+  void integrityCtrl.start();
 }
 
 // v1.52: read-only leaf-age card (Health group) — own 30 s chain (never the 12 s tick, never the Refresh
