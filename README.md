@@ -71,6 +71,16 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.73 — Mystique energy integrity card (read-only)
+
+Desktop mirror of the v1.72 web card. Contract: v172 paper r3c, sha256 a871b43d8c626536161f9f1b54f8bcd98a519a545050768c047a7ef29aa34c6a. The card is its own section after Mystique energy Today (`src/index.html`, `aria-label="Mystique energy integrity"`). Its only data path is `invoke("fetch_mystique_integrity")`, a read-only GET of `/telemetry/mystique/ingest`. The command returns `{code, body, reason}`. `reason` is one of `token_unset`, `timeout`, `unreachable`, `unauthorized`, `not_found`, `http_error`, `bad_json`, `bad_payload`, or null when the body is a 200 object with numeric `uptime_s`. The existing `fetch_mystique_ingest` command and `parse_ingest_health_body` are unchanged. No API, web, or MQTT change.
+
+- v1.72 web merge: 2ee61c140701e5ec561b71028bd6e14e3d25563d
+- Version 0.16.0 unchanged (Q-4); the title identifies the build.
+- Own 30 s chain, paused while hidden, one fetch when shown again. Not on the 12 s tick and not on Refresh. Last good card stays dimmed for 3 failed polls, then the error only. Text nodes only (`createElement` / `textContent`).
+- Titles are `Magneto — v1.73`. The subtitle cite `web v1.51` stays.
+- Helder's Windows prove is `docs/v173-prove-steps.md`. The loopback fake `scripts/fake-magneto-api-v173.mjs` is not in CI. No screenshots are committed.
+
 ## v1.69 — Sabretooth link-health time rows (read-only)
 
 Desktop port of the web v1.68 link-health time rows (magneto-web `80244f7f`, `lib/link-health.mjs` lines 9–368). The Sabretooth link card (`src/index.html` `#sabretooth-link`) is still the one Rust command `fetch_sabretooth_link_health`. No API, web, MQTT, or Rust change. Package, Cargo and Tauri versions stay **0.16.0**.

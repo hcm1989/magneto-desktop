@@ -2016,6 +2016,79 @@ async fn fetch_mystique_energy_snapshot() -> Result<serde_json::Value, String> {
     }
 }
 
+// v1.73: read-only Mystique energy integrity (GET /telemetry/mystique/ingest).
+// Always Ok({code, body, reason}). `reason` is null only for a 200 object whose uptime_s is a
+// finite number; the body is that JSON, unparsed. Every other path sets one of the 8 closed
+// reasons and no Err string. The strict parse_ingest_health_body parser is not used.
+const INTEGRITY_PATH: &str = "/telemetry/mystique/ingest";
+
+enum IntegrityOutcome {
+    NoToken,
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn integrity_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+fn integrity_result(outcome: IntegrityOutcome) -> serde_json::Value {
+    match outcome {
+        IntegrityOutcome::NoToken => integrity_pack(None, None, Some("token_unset")),
+        IntegrityOutcome::ClientBuild => integrity_pack(None, None, Some("unreachable")),
+        IntegrityOutcome::Send { timeout: true } => integrity_pack(None, None, Some("timeout")),
+        IntegrityOutcome::Send { timeout: false } => integrity_pack(None, None, Some("unreachable")),
+        IntegrityOutcome::Status(401) => integrity_pack(Some(401), None, Some("unauthorized")),
+        IntegrityOutcome::Status(404) => integrity_pack(Some(404), None, Some("not_found")),
+        IntegrityOutcome::Status(code) => integrity_pack(Some(code), None, Some("http_error")),
+        IntegrityOutcome::BodyRead { timeout: true } => integrity_pack(None, None, Some("timeout")),
+        IntegrityOutcome::BodyRead { timeout: false } => integrity_pack(Some(200), None, Some("bad_json")),
+        IntegrityOutcome::Json(body) => {
+            let ok = body
+                .as_object()
+                .and_then(|o| o.get("uptime_s"))
+                .and_then(serde_json::Value::as_f64)
+                .is_some_and(|n| n.is_finite());
+            if ok {
+                integrity_pack(Some(200), Some(body), None)
+            } else {
+                integrity_pack(Some(200), None, Some("bad_payload"))
+            }
+        }
+    }
+}
+
+#[tauri::command]
+async fn fetch_mystique_integrity() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(integrity_result(IntegrityOutcome::NoToken));
+    };
+    let Ok(client) = http() else {
+        return Ok(integrity_result(IntegrityOutcome::ClientBuild));
+    };
+    let res = match client
+        .get(format!("{}{INTEGRITY_PATH}", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(integrity_result(IntegrityOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code != 200 {
+        return Ok(integrity_result(IntegrityOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(integrity_result(IntegrityOutcome::Json(body))),
+        Err(e) => Ok(integrity_result(IntegrityOutcome::BodyRead { timeout: e.is_timeout() })),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -2046,7 +2119,8 @@ pub fn run() {
             fetch_sabretooth_relays,
             fetch_sabretooth_link_health,
             fetch_leaves_age,
-            fetch_sabretooth_dht_stats
+            fetch_sabretooth_dht_stats,
+            fetch_mystique_integrity
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -4902,5 +4976,247 @@ mod energy_months_tests {
         std::thread::sleep(std::time::Duration::from_millis(200));
         assert_eq!(log.lock().unwrap().len(), n, "empty token sends nothing");
         std::env::set_var("MAGNETO_API_TOKEN", DUMMY);
+    }
+}
+
+#[cfg(test)]
+mod integrity_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    type Log = Arc<Mutex<Vec<String>>>;
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn serve(code: u16, body: &'static str) -> (String, Log) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 2048];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => buf.extend_from_slice(&b[..n]),
+                    }
+                }
+                let req = String::from_utf8_lossy(&buf);
+                lg.lock().unwrap().push(req.lines().next().unwrap_or("").to_string());
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_hang() -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for s in l.incoming().flatten() {
+                held.push(s);
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn serve_stall_body() -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for s in l.incoming().flatten() {
+                let mut s = s;
+                let mut buf = Vec::new();
+                let mut b = [0u8; 2048];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => buf.extend_from_slice(&b[..n]),
+                    }
+                }
+                let _ = s.write_all(
+                    b"HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 80\r\nconnection: close\r\n\r\n{\"uptime_s\":",
+                );
+                let _ = s.flush();
+                held.push(s);
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn call(base: &str, token: &str) -> serde_json::Value {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", token);
+        rt().block_on(fetch_mystique_integrity()).expect("integrity command returns Ok")
+    }
+
+    #[test]
+    fn i1_token_unset() {
+        assert_eq!(
+            integrity_result(IntegrityOutcome::NoToken),
+            json!({"code": null, "body": null, "reason": "token_unset"})
+        );
+        let _g = env_lock();
+        let (base, log) = serve(200, "{\"uptime_s\":1}");
+        for blank in ["", "   ", "\t"] {
+            let n = log.lock().unwrap().len();
+            let v = call(&base, blank);
+            assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
+        }
+    }
+
+    #[test]
+    fn i2_client_build_is_unreachable() {
+        assert_eq!(
+            integrity_result(IntegrityOutcome::ClientBuild),
+            json!({"code": null, "body": null, "reason": "unreachable"})
+        );
+    }
+
+    #[test]
+    fn i3_refused_is_unreachable() {
+        assert_eq!(
+            integrity_result(IntegrityOutcome::Send { timeout: false }),
+            json!({"code": null, "body": null, "reason": "unreachable"})
+        );
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        let _g = env_lock();
+        let v = call(&base, "t-integrity");
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "unreachable"}));
+    }
+
+    #[test]
+    fn i4_send_timeout() {
+        assert_eq!(
+            integrity_result(IntegrityOutcome::Send { timeout: true }),
+            json!({"code": null, "body": null, "reason": "timeout"})
+        );
+        let base = serve_hang();
+        let _g = env_lock();
+        let t0 = std::time::Instant::now();
+        let v = call(&base, "t-integrity");
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "timeout"}));
+        let elapsed = t0.elapsed();
+        assert!(elapsed >= std::time::Duration::from_secs(4), "send timeout waited {elapsed:?}");
+        assert!(elapsed < std::time::Duration::from_secs(8), "send timeout returned {elapsed:?}");
+    }
+
+    #[test]
+    fn i5_unauthorized() {
+        let _g = env_lock();
+        let (base, log) = serve(401, "{\"detail\":\"Invalid token\"}");
+        let v = call(&base, "t-integrity");
+        assert_eq!(v, json!({"code": 401, "body": null, "reason": "unauthorized"}));
+        assert!(!v.to_string().contains("Invalid token"), "401 body is not returned");
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got, vec!["GET /telemetry/mystique/ingest HTTP/1.1".to_string()]);
+    }
+
+    #[test]
+    fn i6_body_read_timeout() {
+        assert_eq!(
+            integrity_result(IntegrityOutcome::BodyRead { timeout: true }),
+            json!({"code": null, "body": null, "reason": "timeout"})
+        );
+        assert_eq!(
+            integrity_result(IntegrityOutcome::BodyRead { timeout: false }),
+            json!({"code": 200, "body": null, "reason": "bad_json"})
+        );
+        let base = serve_stall_body();
+        let _g = env_lock();
+        let t0 = std::time::Instant::now();
+        let v = call(&base, "t-integrity");
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "timeout"}));
+        let elapsed = t0.elapsed();
+        assert!(elapsed >= std::time::Duration::from_secs(4), "body timeout waited {elapsed:?}");
+        assert!(elapsed < std::time::Duration::from_secs(8), "body timeout returned {elapsed:?}");
+    }
+
+    #[test]
+    fn i7_not_found() {
+        let _g = env_lock();
+        let (base, _) = serve(404, "{\"detail\":\"Not Found\"}");
+        let v = call(&base, "t-integrity");
+        assert_eq!(v, json!({"code": 404, "body": null, "reason": "not_found"}));
+        assert!(!v.to_string().contains("Not Found"));
+    }
+
+    #[test]
+    fn i8_http_error() {
+        let _g = env_lock();
+        for (code, body) in [(201u16, ""), (204, ""), (500, ""), (502, "x"), (503, "<!DOCTYPE html><html><body>unavailable</body></html>")] {
+            let (base, _) = serve(code, body);
+            let v = call(&base, "t-integrity");
+            assert_eq!(v["code"], code);
+            assert_eq!(v["body"], json!(null));
+            assert_eq!(v["reason"], "http_error");
+            assert!(!v.to_string().contains("DOCTYPE"), "http_error does not return the body");
+        }
+    }
+
+    #[test]
+    fn i9_bad_json() {
+        let _g = env_lock();
+        let (base, _) = serve(200, "{\"boot_t\":");
+        let v = call(&base, "t-integrity");
+        assert_eq!(v, json!({"code": 200, "body": null, "reason": "bad_json"}));
+    }
+
+    #[test]
+    fn i10_bad_payload() {
+        assert_eq!(
+            integrity_result(IntegrityOutcome::Json(json!([]))),
+            json!({"code": 200, "body": null, "reason": "bad_payload"})
+        );
+        assert_eq!(
+            integrity_result(IntegrityOutcome::Json(json!({"uptime_s": "12"}))),
+            json!({"code": 200, "body": null, "reason": "bad_payload"})
+        );
+        assert_eq!(
+            integrity_result(IntegrityOutcome::Json(json!({"uptime_s": null}))),
+            json!({"code": 200, "body": null, "reason": "bad_payload"})
+        );
+        let _g = env_lock();
+        let (base, _) = serve(200, "{\"boot_t\":1}");
+        let v = call(&base, "t-integrity");
+        assert_eq!(v, json!({"code": 200, "body": null, "reason": "bad_payload"}));
+    }
+
+    #[test]
+    fn i11_ok_body_passed_through() {
+        let raw = "{\"uptime_s\":42,\"note\":\"RAW_SHOULD_NOT_SHOW\",\"coarse_hold\":null}";
+        let parsed: serde_json::Value = serde_json::from_str(raw).unwrap();
+        assert!(parse_ingest_health_body(&parsed).is_err(), "strict parser still rejects a partial body");
+        assert_eq!(
+            integrity_result(IntegrityOutcome::Json(parsed.clone())),
+            json!({"code": 200, "body": parsed, "reason": null})
+        );
+        let _g = env_lock();
+        let (base, log) = serve(200, raw);
+        let v = call(&base, "t-integrity");
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        assert_eq!(v["body"]["uptime_s"], 42);
+        assert_eq!(v["body"]["note"], "RAW_SHOULD_NOT_SHOW");
+        assert!(v["body"]["coarse_hold"].is_null());
+        assert_eq!(v.as_object().unwrap().len(), 3);
+        assert_eq!(log.lock().unwrap().clone(), vec!["GET /telemetry/mystique/ingest HTTP/1.1".to_string()]);
     }
 }
