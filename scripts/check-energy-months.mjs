@@ -15,7 +15,7 @@ import { loadRealMain } from "./main-harness.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(process.argv[2] || path.join(HERE, ".."));
 const FX = path.join(HERE, "fixtures", "energy-months-bodies");
-const CONTINUITY_SHA = "4a537b60b80fce0f8ebeaa83d55798874425a861dea2d01f1b4ba5d2689d3c86";
+const CONTINUITY_SHA = "5a057be5a72bae1be95a7b72f92f55d740f01a0ee93eeb5156ba7d51217a7e5f";
 const ENERGY_COST_SHA = "56b75801f72c960f666efb9a66bd2ad203c6ee7c469b875fc28d04e7f2e3e796";
 const ENERGY_BLOCK_SHA = "b7552e777359ed78b9e415829200d088012abd9b31394364b10f221befa30ec6";
 const CONTINUITY_BLOCK_SHA = "4348db667d30493cd60bbd77c9bf2380ba81808a54cb5c8ab397364a4269ca97";

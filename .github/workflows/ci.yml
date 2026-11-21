@@ -76,6 +76,11 @@ jobs:
       - run: node scripts/check-power-stats.mjs
       - run: node scripts/check-energy-months.mjs
       - run: node scripts/check-integrity-card.mjs
+      - run: node scripts/check-continuity-sessions.mjs
+      - name: check-continuity-sessions --base (fail-on-main, v1.75)
+        env:
+          CONT_SES_BASE: 7e60f08ef1ef8cb029663cfd527f2788781377fc
+        run: node scripts/check-continuity-sessions.mjs --base
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
