@@ -22,7 +22,7 @@
     "coverage_start": 1793976060.0,
     "covered_s": 3600.0,
     "complete": true,
-    "samples": 301,
+    "samples": 1800,
     "online_s": 3600.0,
     "gap_s": 0.0,
     "api_gaps": 0,
@@ -36,11 +36,11 @@
       "median_s": null,
       "max_s": null
     },
-    "max_gap_s": 12.0
+    "max_gap_s": 2.0
   },
   "ring": {
     "cap": 1800,
-    "kept": 301,
+    "kept": 1800,
     "history_window_s": 3600,
     "truncated": false
   }
