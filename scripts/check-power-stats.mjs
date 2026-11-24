@@ -670,7 +670,7 @@ if (!PS) {
   ok("W", secA >= 0 && secB > secA && html.indexOf('id="mystique-power-stats"', secB + 1) < 0, "W1 one power-stats section after continuity");
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
   ok("W", scripts.indexOf("continuity.js") >= 0 && scripts.indexOf("power-stats.js") === scripts.indexOf("continuity.js") + 1, "W1 script order");
-  ok("W", html.includes("<title>Magneto — v1.73</title>") && html.includes("<h1>Magneto — v1.73</h1>") && html.includes("desktop v1.73)") && conf.includes('"title": "Magneto — v1.73"'), "W1 titles v1.66");
+  ok("W", html.includes("<title>Magneto — v0.16.0</title>") && html.includes("<h1>Magneto — v0.16.0</h1>") && html.includes("desktop v0.16.0)") && conf.includes('"title": "Magneto — v0.16.0"'), "W1 titles v1.66");
   ok("W", !/updateGroupCollapse[\s\S]{0,400}mystique-power-stats/.test(main) && !main.includes('id="mystique-power-stats"'), "W1 not wired into the group summary");
 
   try {

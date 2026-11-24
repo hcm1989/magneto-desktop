@@ -71,6 +71,15 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.76 — header follows the package version
+
+The tab title, the h1 and the window title read the `package.json` version, `Magneto — v0.16.0`, instead of the old slice label `Magneto — v1.73`. The subtitle is `Tauri → FastAPI only (desktop v0.16.0)`. The api and web labels and the freeze cites are no longer in the header. `scripts/check-title-version.mjs` keeps `src/index.html` (title, h1, subtitle), `src-tauri/tauri.conf.json` (window title and version), `src-tauri/Cargo.toml` and the `magneto-desktop` entry of `src-tauri/Cargo.lock` equal to `package.json`. Its `--base` step must fail on desktop main b3181397.
+
+- Package, Tauri and Cargo versions stay 0.16.0. The title no longer moves per slice; the slice number lives in this section and in the PR.
+- The earlier "Titles are" lines in older sections are their slices' record and stay as written.
+- 34 check scripts now assert `Magneto — v0.16.0`. `scripts/check-continuity-sessions.mjs` re-pins only `BASE_CI_SHA` (:32) and the `src/index.html` sha256 (:40).
+- Desktop only: no API, web, MQTT, or firmware change. Helder's Windows prove is `docs/v176-prove-steps.md`. No screenshots are committed.
+
 ## v1.73 — Mystique energy integrity card (read-only)
 
 Desktop mirror of the v1.72 web card. Contract: v172 paper r3c, sha256 a871b43d8c626536161f9f1b54f8bcd98a519a545050768c047a7ef29aa34c6a. The card is its own section after Mystique energy Today (`src/index.html`, `aria-label="Mystique energy integrity"`). Its only data path is `invoke("fetch_mystique_integrity")`, a read-only GET of `/telemetry/mystique/ingest`. The command returns `{code, body, reason}`. `reason` is one of `token_unset`, `timeout`, `unreachable`, `unauthorized`, `not_found`, `http_error`, `bad_json`, `bad_payload`, or null when the body is a 200 object with numeric `uptime_s`. The existing `fetch_mystique_ingest` command and `parse_ingest_health_body` are unchanged. No API, web, or MQTT change.
