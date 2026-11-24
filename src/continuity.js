@@ -28,6 +28,12 @@
   var C_GREY = "#6b7280";
   var C_RED = "#f0a8a8";
   var DOT = " \u00b7 ";
+  // v1.75: session stats row (same rules and texts as magneto-web v1.74 lib/continuity.mjs).
+  var SES_LABEL = "Sessions";
+  var SES_NONE = "none ended in this window";
+  var SES_BAD = "session stats unavailable (bad payload)";
+  var SES_NOTE = "Ended = closed by a receive disconnect inside this window; the open session (footer) and a run cut by an API-side gap or a stale tail are not counted.";
+  var SES_KEYS = ["min_s", "median_s", "max_s", "last_s"];
 
   function fin(v) {
     return typeof v === "number" && Number.isFinite(v);
@@ -48,6 +54,40 @@
   /** API number at the precision JSON.parse already holds. */
   function apiNum(n) {
     return JSON.stringify(n);
+  }
+
+  /** v1.75: < 60 s -> API number + " s"; else floored "<m>m <ss>s"; no hours (3600 -> "60m 00s"). */
+  function fmtSessionS(s) {
+    if (s < 60) return apiNum(s) + " s";
+    var t = Math.floor(s), m = Math.floor(t / 60), sec = t - m * 60;
+    return m + "m " + (sec < 10 ? "0" : "") + sec + "s";
+  }
+
+  function has(o, k) {
+    return Object.prototype.hasOwnProperty.call(o, k);
+  }
+
+  /** v1.75: API window.sessions -> {state ok|none|bad}. A bad shape never fails the card. */
+  function normalizeSessions(ses, coveredS) {
+    if (!obj(ses) || !count(ses.complete)) return { state: "bad" };
+    for (var i = 0; i < SES_KEYS.length; i++) if (!has(ses, SES_KEYS[i])) return { state: "bad" };
+    if (ses.complete === 0) {
+      for (var j = 0; j < SES_KEYS.length; j++) if (ses[SES_KEYS[j]] !== null) return { state: "bad" };
+      return { state: "none", complete: 0 };
+    }
+    var cap = coveredS + SUM_TOLERANCE_S + SUM_EPS;
+    for (var k = 0; k < SES_KEYS.length; k++) {
+      var x = ses[SES_KEYS[k]];
+      if (!fin(x) || x < 0 || x > cap || Math.round(x * 10) / 10 !== x) return { state: "bad" };
+    }
+    if (!(ses.min_s <= ses.median_s && ses.median_s <= ses.max_s && ses.min_s <= ses.last_s && ses.last_s <= ses.max_s)) return { state: "bad" };
+    return { state: "ok", complete: ses.complete, min_s: ses.min_s, median_s: ses.median_s, max_s: ses.max_s, last_s: ses.last_s };
+  }
+
+  function sessionsText(v) {
+    if (!v || v.state === "bad") return SES_BAD;
+    if (v.state === "none") return SES_NONE;
+    return v.complete + " ended" + DOT + "min " + fmtSessionS(v.min_s) + DOT + "median " + fmtSessionS(v.median_s) + DOT + "max " + fmtSessionS(v.max_s) + DOT + "last " + fmtSessionS(v.last_s);
   }
 
   /**
@@ -98,6 +138,7 @@
         disconnects: w.disconnects,
         open: w.sessions.open,
       },
+      sessions: normalizeSessions(w.sessions, w.covered_s),
     };
   }
 
@@ -121,6 +162,9 @@
       sumNote: view.sumNote,
       truncated: view.truncated,
       complete: w.complete,
+      sessions: sessionsText(view.sessions),
+      sessionsState: view.sessions && view.sessions.state ? view.sessions.state : "bad",
+      sessionsNote: view.sessions && (view.sessions.state === "ok" || view.sessions.state === "none") ? SES_NOTE : null,
     };
   }
 
@@ -172,6 +216,8 @@
     addLine(host, d.coverage, "ct-line", null);
     addLine(host, d.disconnects, "ct-line", null);
     addLine(host, d.apiSide, "ct-line", null);
+    addLine(host, SES_LABEL + DOT + d.sessions, "ct-line ct-sessions ct-sessions-" + d.sessionsState, null);
+    if (d.sessionsNote) addLine(host, d.sessionsNote, "ct-muted ct-sessions-note", null);
     addLine(host, d.source, "ct-line", null);
     if (d.sumNote) addLine(host, d.sumNote, "ct-muted", "#9ca3af");
     addLine(host, d.footer, "ct-line", null);
@@ -207,5 +253,11 @@
     catchContinuity: catchContinuity,
     errorColor: errorColor,
     paintContinuity: paintContinuity,
+    SES_LABEL: SES_LABEL,
+    SES_NONE: SES_NONE,
+    SES_BAD: SES_BAD,
+    SES_NOTE: SES_NOTE,
+    fmtSessionS: fmtSessionS,
+    normalizeSessions: normalizeSessions,
   };
 })(typeof window !== "undefined" ? window : globalThis);
