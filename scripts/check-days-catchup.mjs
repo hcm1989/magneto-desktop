@@ -302,10 +302,10 @@ await check("V1 titles v1.52 (title, h1, sub line, window); versions 0.15.0", ()
   const why = [];
   const html = read("src/index.html");
   const conf = read("src-tauri/tauri.conf.json");
-  need(why, html.includes("<title>Magneto — v1.73</title>"), "<title>");
-  need(why, html.includes("<h1>Magneto — v1.73</h1>"), "<h1>");
-  need(why, html.includes("web v1.51 · desktop v1.73)"), "sub line web v1.51 · desktop v1.73");
-  need(why, conf.includes('"title": "Magneto — v1.73"'), "window title");
+  need(why, html.includes("<title>Magneto — v0.16.0</title>"), "<title>");
+  need(why, html.includes("<h1>Magneto — v0.16.0</h1>"), "<h1>");
+  need(why, html.includes("desktop v0.16.0)"), "sub line desktop v0.16.0");
+  need(why, conf.includes('"title": "Magneto — v0.16.0"'), "window title");
   need(why, !/v1\.40/.test(html + conf), "v1.40 left in index.html / tauri.conf.json");
   want(why, JSON.parse(read("package.json") || "{}").version, "0.16.0", "package.json");
   want(why, JSON.parse(conf || "{}").version, "0.16.0", "tauri.conf.json");

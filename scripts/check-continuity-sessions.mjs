@@ -29,7 +29,7 @@ const FOOTER_OK = "2026-11-06T15:41:00+00:00 \u00b7 12 \u00b7 open 1";
 const DOT = " \u00b7 ";
 
 const BASE_COMMIT = "7e60f08ef1ef8cb029663cfd527f2788781377fc";
-const BASE_CI_SHA = "75a7a1a219288ee4345a900876c5bcd5250f73e3f8e8c81fcb29dedcb71798aa";
+const BASE_CI_SHA = "a4ac23dd6c272b246a2b8f4609d659978d084d9dc98c1f974d05f26c08c240dc";
 const BASE_BLOBS = {
   "src/continuity.js": "4a537b60b80fce0f8ebeaa83d55798874425a861dea2d01f1b4ba5d2689d3c86",
   "src/errtext.js": "6118f15b93f767c36bab89a6928eb3aa06d2aebbcadb6e957d05df02a32c7d62",
@@ -37,7 +37,7 @@ const BASE_BLOBS = {
 const HEAD_BLOBS = {
   "src/main.js": "a4016ca802bd47fddcdcf296ae26f031e60b78a850538a21d0218b3502f2677e",
   "src-tauri/src/lib.rs": "1cb124f3f0fa571f2d4c303aa2ebc9ae45a18d027d9d5db2d1ab2668dc939394",
-  "src/index.html": "a496c9c730217efbe55c8d7c87c954314b0fa4ad1d1271e1f4fab514013f27cc",
+  "src/index.html": "ad3701dfd9e457ab57cdc7b42a2b5ac1894b89cc09de837467924bace1170ce5",
   "src/errtext.js": "6118f15b93f767c36bab89a6928eb3aa06d2aebbcadb6e957d05df02a32c7d62",
 };
 const CI_ANCHOR = "      - run: node scripts/check-integrity-card.mjs\n";

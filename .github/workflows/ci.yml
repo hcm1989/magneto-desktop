@@ -81,6 +81,11 @@ jobs:
         env:
           CONT_SES_BASE: 7e60f08ef1ef8cb029663cfd527f2788781377fc
         run: node scripts/check-continuity-sessions.mjs --base
+      - run: node scripts/check-title-version.mjs
+      - name: check-title-version --base (fail-on-main, v1.76)
+        env:
+          TITLE_VER_BASE: b3181397b7bc06bd843719d4294db247185abdd9
+        run: node scripts/check-title-version.mjs --base
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
