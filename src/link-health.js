@@ -2,9 +2,9 @@
  * v1.46 — read-only Sabretooth link-health card (window.LinkHealth). Display only: no button, link, input,
  * tabindex or click handler. GET /telemetry/sabretooth/link-health runs in Rust (fetch_sabretooth_link_health,
  * src-tauri/src/lib.rs); the token never reaches the webview.
- * (a) MODEL: magneto-web lib/link-health.mjs lines 9-368 @ 80244f7f (file sha256 a1170ffb…912e), copied line for
+ * (a) MODEL: magneto-web lib/link-health.mjs lines 9-375 @ 8230a63b (file sha256 a6ec72fa…5f98), copied line for
  *     line with two spaces of indent. scripts/check-link-health.mjs pins the de-indented block (P, sha256
- *     ceea5a7c…e5a4) and replays the shared golden scripts/fixtures/link-health-golden.json (G).
+ *     248bf3f3…6030) and replays the shared golden scripts/fixtures/link-health-golden.json (G).
  * (b) fromInvoke: the Rust {code, body, timeout} → the web /api/link-health result (web lib/magneto.ts:1106–1123 @ 80244f7f).
  * (c) renderLinkHealthCard: createElement / textContent only; texts from web app/sabretooth-link-health-card.tsx
  *     @ 0910773; colours are CSS classes in index.html's one <style>.
@@ -155,6 +155,7 @@
     var w1 = normWindow(w["1h"], false), w24 = normWindow(w["24h"], true);
     if (!w1 || !w24 || typeof c.start !== "string" || typeof c.memory_only !== "boolean" ||
       !cnt(t.baseline_messages) || !cnt(t.changed_across_api_gap) ||
+      ("rejected_payloads" in t && !cnt(t.rejected_payloads)) ||
       (a.link !== "up" && a.link !== "down") || !finOrNull(a.down_for_s) ||
       !cnt(a.disconnects_total) || !cnt(a.disconnects_24h) || typeof r.truncated_24h !== "boolean") {
       return { ok: false, code: 200, error: E_BAD };
@@ -174,6 +175,7 @@
       w24: w24,
       baselines: t.baseline_messages,
       gap: t.changed_across_api_gap,
+      rejected: "rejected_payloads" in t ? t.rejected_payloads : null, // v1.77: absent -> null; invalid already returned E_BAD
       linkDown: a.link === "down",
       downForS: a.down_for_s,
       discTotal: a.disconnects_total,
@@ -201,7 +203,11 @@
       last_known_state: body.last_known_state, since: body.since, observed_since: body.observed_since,
       windows: { "1h": win(w["1h"], false), "24h": win(w["24h"], true) },
       counter: { start: c.start, memory_only: c.memory_only },
-      totals: { baseline_messages: t.baseline_messages, changed_across_api_gap: t.changed_across_api_gap },
+      totals: (function () {
+        var o = { baseline_messages: t.baseline_messages, changed_across_api_gap: t.changed_across_api_gap };
+        copyIf(o, t, ["rejected_payloads"]); // v1.77: absent stays absent
+        return o;
+      })(),
       api_mqtt: { link: a.link, down_for_s: a.down_for_s, disconnects_total: a.disconnects_total, disconnects_24h: a.disconnects_24h },
       ring: { truncated_24h: r.truncated_24h, kept: r.kept, cap: r.cap },
     };
@@ -275,7 +281,7 @@
     var d = s.data;
     if (!d) {
       return { title: TITLE, empty: true, greyed: false, stateKey: "none", word: "", tone: "grey", sub: "",
-        rows: [], sessions: "", api: "", apiDown: false, gap: null, footer: "", error: s.seen ? (s.error || E_UNREACH) : null,
+        rows: [], sessions: "", api: "", apiDown: false, gap: null, rejected: null, footer: "", error: s.seen ? (s.error || E_UNREACH) : null,
         loading: !s.seen, tooltip: TOOLTIP, aria: TITLE + ": " + (s.seen ? (s.error || E_UNREACH) : "loading") };
     }
     var lk = d.lastKnown ? "last known " + d.lastKnown : null;
@@ -316,6 +322,7 @@
     var d24 = (d.truncated ? "at least " : "") + plural(d.disc24, "disconnect", "disconnects") + " in 24 h" + (d.truncated ? " (memory cap reached)" : "");
     var api = (d.linkDown ? "down" + (d.downForS !== null ? " " + fmtDur(d.downForS) : "") : "up") + SEP + d24 + SEP + d.discTotal + " since API start";
     var gap = d.gap > 0 ? "changed across an API gap: at least " + d.gap : null;
+    var rejected = d.rejected >= 1 ? "bad status payloads ignored: " + d.rejected + " since API start" : null;
     var footer = (d.memoryOnly ? "memory only" + SEP : "") + "since " + fmtTime(d.start, d.asOf);
     var off = (parseIso(d.since) || parseIso(d.observedSince) || parseIso(d.start) || parseIso(d.asOf) || {}).off;
     var tooltip = TOOLTIP_A + " Times: API clock, UTC" + (off || DASH) + " (offset from the API string). " + TOOLTIP_B + " " + TOOLTIP_T +
@@ -327,9 +334,9 @@
     }
     // v1.68 Q4 = B (Helder 18:08 WET): the time rows come first, in rows and in aria, then the count rows
     var aria = TITLE + " " + ariaState + "; " + timeSpoken("last hour", d.w1) + "; " + timeSpoken("last 24 hours", d.w24) + "; " +
-      ariaWin("last hour", d.w1, r1) + "; " + ariaWin("last 24 hours", d.w24, r24) + "; sessions " + sessionsSpoken + "; API broker link " + api + (gap ? "; " + gap : "") + (error ? "; " + error : "");
+      ariaWin("last hour", d.w1, r1) + "; " + ariaWin("last 24 hours", d.w24, r24) + "; sessions " + sessionsSpoken + "; API broker link " + api + (gap ? "; " + gap : "") + (rejected ? "; " + rejected : "") + (error ? "; " + error : "");
     return { title: TITLE, empty: false, greyed: !!s.error, stateKey: d.state, word: word, tone: tone, sub: sub,
-      rows: [t1, t24, r1, r24], sessions: sessions, api: api, apiDown: d.linkDown, gap: gap, footer: footer, error: error,
+      rows: [t1, t24, r1, r24], sessions: sessions, api: api, apiDown: d.linkDown, gap: gap, rejected: rejected, footer: footer, error: error,
       loading: false, tooltip: tooltip, aria: aria };
   }
 
@@ -459,6 +466,7 @@
       row(L_SESSIONS, "lh-val", card.sessions, null);
       row(L_API, card.apiDown ? "lh-val lh-down" : "lh-val", card.api, null);
       if (card.gap) data.appendChild(el(doc, "p", "lh-gap", card.gap));
+      if (card.rejected) { var rj = el(doc, "p", "lh-gap", card.rejected); rj.setAttribute("data-link-rejected", "1"); data.appendChild(rj); } // v1.78 (web v1.77)
       kids.push(data);
       if (card.error) {
         var er = el(doc, "p", "lh-err", card.error);
