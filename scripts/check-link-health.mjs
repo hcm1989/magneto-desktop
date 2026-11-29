@@ -1,9 +1,9 @@
 /**
  * CI: v1.69 read-only Sabretooth link-health card. No deps. Failures are collected
  * (FAIL lines), never a crash. --fail-on-main compares the id sets to the base-978166ad record.
- *  G  shared golden (sha-pinned, generated from the REAL magneto-web lib/link-health.mjs:9-368 @ 80244f7f by
+ *  G  shared golden (sha-pinned, generated from the REAL magneto-web lib/link-health.mjs:9-375 @ 8230a63b by
  *     scripts/gen-link-health-golden.mjs) replayed on src/link-health.js; 12 fixture bodies sha-pinned
- *  P  parity: the MODEL block, de-indented, is byte-identical with web lib/link-health.mjs:9-368 @ 80244f7f
+ *  P  parity: the MODEL block, de-indented, is byte-identical with web lib/link-health.mjs:9-375 @ 8230a63b
  *  F  fromInvoke: the Rust {code, body, timeout} → the web /api/link-health result (fixed texts only)
  *  C  fake-clock controller: own 30 s chain, paused while hidden, one fetch on visible, stale reply dropped
  *  H  REAL index.html scripts + main.js in scripts/main-harness.mjs: cadence, no 12 s tick / Refresh hook,
@@ -23,10 +23,10 @@ const FAIL_ON_MAIN = process.argv.includes("--fail-on-main");
 const ROOT_ARG = process.argv.slice(2).find((a) => a !== "--fail-on-main");
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(ROOT_ARG || path.join(HERE, ".."));
-const GOLDEN_SHA = "6dff8f1acf608db590a718047a67015cf1c6f97a7d93fc31c775a6d9bef9e616";
-const WEB_SHA = "a1170ffb094f3a861a51921a61cd0b6e463a7682b5c3b5de69646258b9f9912e"; // web lib/link-health.mjs @ 80244f7f
-const MODEL_SHA = "ceea5a7cabcd3451f00e56ca83dc43e50b4275a135e7c0f8c474905687fee5a4"; // web lib/link-health.mjs:9-368 @ 80244f7f
-const MODEL_LINES = 360;
+const GOLDEN_SHA = "ca0db922a016c4e245e6c1e122ab38c63c16a1fb50094378b0689943c05adb3b";
+const WEB_SHA = "a6ec72fa4ccc39b300bfdceea7ec8d2ba356962f4265ae4b633051237bb25f98"; // web lib/link-health.mjs @ 8230a63b (v1.78)
+const MODEL_SHA = "248bf3f31f56e91b8fdefadcd6e1c240d2b28e52ee86454c132b1e6ffa6c6030"; // web lib/link-health.mjs:9-375 @ 8230a63b (v1.78)
+const MODEL_LINES = 367;
 // = web scripts/check-link-health.mjs:29-40 @ 0910773 (LF-normalised sha256)
 const FIX = {
   "online-complete": "c355c1241b17f5a1e22af00c55d0eb30000f44a7015ada0f0c79dafadd105451",
@@ -74,7 +74,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const gRaw = (() => { try { return fs.readFileSync(path.join(HERE, "fixtures/link-health-golden.json")); } catch { return Buffer.from("{}"); } })();
 ok(sha(gRaw) === GOLDEN_SHA, "G0 golden sha pinned", "G0:sha");
 const G = tryRun(() => JSON.parse(gRaw)) || {};
-ok(G.web_sha === WEB_SHA, "G0 golden generated from web lib/link-health.mjs:9-368 @ 80244f7f", "G0:web");
+ok(G.web_sha === WEB_SHA, "G0 golden generated from web lib/link-health.mjs:9-375 @ 8230a63b", "G0:web");
 const B = {};
 for (const [k, h] of Object.entries(FIX)) {
   const raw = (() => { try { return fs.readFileSync(path.join(HERE, "fixtures/link-health-bodies", k + ".json"), "utf8"); } catch { return ""; } })();
@@ -128,7 +128,7 @@ if (hasL) {
   ok(blk.filter((l) => l === "").length === 19 && blk.every((l) => l === "" || /\S/.test(l)), "P2 19 truly empty lines, no whitespace-only line", "P2");
   const out = blk.map((l) => (l === "" ? "" : l.slice(2))).join("\n") + "\n";
   ok(blk.length === MODEL_LINES, "P3 MODEL block " + MODEL_LINES + " lines, got " + blk.length, "P3");
-  ok(sha(out) === MODEL_SHA, "P4 de-indented MODEL sha256 = web lib/link-health.mjs:9-368 @ 80244f7f, got " + sha(out), "P4");
+  ok(sha(out) === MODEL_SHA, "P4 de-indented MODEL sha256 = web lib/link-health.mjs:9-375 @ 8230a63b, got " + sha(out), "P4");
 })();
 
 // ---- F: fromInvoke (paper §3.2 table) ----

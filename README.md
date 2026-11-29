@@ -71,6 +71,7 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.78 — desktop link-health shows "bad status payloads ignored: N since API start", mirroring web v1.77, frontend only, version 0.16.0.
 ## v1.76 — header follows the package version
 
 The tab title, the h1 and the window title read the `package.json` version, `Magneto — v0.16.0`, instead of the old slice label `Magneto — v1.73`. The subtitle is `Tauri → FastAPI only (desktop v0.16.0)`. The api and web labels and the freeze cites are no longer in the header. `scripts/check-title-version.mjs` keeps `src/index.html` (title, h1, subtitle), `src-tauri/tauri.conf.json` (window title and version), `src-tauri/Cargo.toml` and the `magneto-desktop` entry of `src-tauri/Cargo.lock` equal to `package.json`. Its `--base` step must fail on desktop main b3181397.

@@ -1,6 +1,6 @@
 /**
  * v1.69: generator for scripts/fixtures/link-health-golden.json — runs the REAL magneto-web lib/link-health.mjs
- * @ 80244f7f (sha-pinned) over the 12 bodies in scripts/fixtures/link-health-bodies (copied byte for byte from
+ * @ 8230a63b (sha-pinned) over the 12 bodies in scripts/fixtures/link-health-bodies (copied byte for byte from
  * web scripts/fixtures/link-health-bodies @ 80244f7f).
  * Usage: node scripts/gen-link-health-golden.mjs <path-to-magneto-web-checkout>
  * Not run in CI (CI replays the committed, sha-pinned golden via scripts/check-link-health.mjs).
@@ -10,7 +10,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 
-const WEB_SHA = "a1170ffb094f3a861a51921a61cd0b6e463a7682b5c3b5de69646258b9f9912e"; // web lib/link-health.mjs @ 80244f7f
+const WEB_SHA = "a6ec72fa4ccc39b300bfdceea7ec8d2ba356962f4265ae4b633051237bb25f98"; // web lib/link-health.mjs @ 8230a63b (v1.78)
 const web = process.argv[2];
 if (!web) throw new Error("usage: gen-link-health-golden.mjs <magneto-web dir>");
 const LIB = path.resolve(web, "lib/link-health.mjs");

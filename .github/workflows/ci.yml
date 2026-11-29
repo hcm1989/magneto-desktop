@@ -86,6 +86,11 @@ jobs:
         env:
           TITLE_VER_BASE: b3181397b7bc06bd843719d4294db247185abdd9
         run: node scripts/check-title-version.mjs --base
+      - run: node scripts/check-link-rejected.mjs
+      - name: check-link-rejected --base (fail-on-main, v1.78)
+        env:
+          LINK_REJ_BASE: 53692e1ed8682717995a0fac10ba912678cfd0b5
+        run: node scripts/check-link-rejected.mjs --base
       - name: cargo check --locked
         working-directory: src-tauri
         run: cargo check --locked
