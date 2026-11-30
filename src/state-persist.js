@@ -324,7 +324,8 @@
 
   /**
    * Rust {code, body, reason}, or null when invoke rejected, -> the value stepStatePersist reads.
-   * Reason-first. An unknown shape stays null (unreachable, keepable).
+   * Reason-first. Success is only reason === null with a 200 object body.
+   * Any other reason, including a missing one, stays null (unreachable, keepable).
    */
   function fromInvoke(v) {
     if (v == null || typeof v !== "object" || Array.isArray(v)) return null;
@@ -339,7 +340,7 @@
       return { ok: false, code: n, error: "state saving unavailable (HTTP " + n + ")" };
     }
     if (reason === "bad_json" || reason === "bad_payload") return { ok: false, code: 200, error: E_BAD };
-    if ((reason === null || reason === undefined) && v.code === 200 && obj(v.body)) return { ok: true, body: v.body };
+    if (reason === null && v.code === 200 && obj(v.body)) return { ok: true, body: v.body };
     return null;
   }
 

@@ -81,6 +81,10 @@ function dsp1(SP) {
     [{ code: 200, body: null, reason: "bad_json" }, { ok: false, code: 200, error: SP.E_BAD }],
     [{ code: 200, body: null, reason: "bad_payload" }, { ok: false, code: 200, error: SP.E_BAD }],
     [{ code: 200, body, reason: null }, { ok: true, body }],
+    [{ code: 200, body }, null],
+    [{ code: 200, body, reason: undefined }, null],
+    [{ code: 200, body, reason: false }, null],
+    [{ code: 200, body, reason: "" }, null],
     [null, null],
     [[], null],
     ["x", null],
@@ -132,6 +136,28 @@ function dsp2(SP, fx) {
   i1b.last_error = "os";
   i1b.last_error_t = null;
   return bad(i1a) && bad(i1b) && SP.normalizeStatePersist(base).ok === true;
+}
+
+/** Rust-shaped bodies (class name already mapped) through fromInvoke, step, and the card. */
+function rustShaped(SP, fx) {
+  const perm = JSON.parse(JSON.stringify(fx.failed));
+  perm.last_error = "permission";
+  const other = JSON.parse(JSON.stringify(fx.hostile));
+  other.last_error = "other";
+  delete other.path;
+  const card = (body) => {
+    const state = SP.stepStatePersist(null, SP.fromInvoke({ code: 200, body, reason: null }));
+    return SP.buildStatePersistCard(state, 0);
+  };
+  const permLines = card(perm).lines.map((l) => l.text);
+  const otherLines = card(other).lines.map((l) => l.text);
+  const permText = permLines.join("\n");
+  const otherText = otherLines.join("\n");
+  return permLines.includes("Last error: permission denied") &&
+    !permText.includes("other error") && !permText.includes("PermissionError") &&
+    otherLines.includes("Last error: other error") &&
+    !otherText.includes("permission denied") && !otherText.includes("/") &&
+    !otherText.includes("Errno") && !otherText.includes("state.json") && !otherText.includes("path");
 }
 
 function dsp3(SP, golden, goldenBytes) {
@@ -486,15 +512,17 @@ async function dsp12(fake) {
   }
 }
 
+const NO_BODY_MODES = ["401", "404", "500", "503", "badjson"];
 function dsp13(fake) {
-  if (!fake) return false;
-  const v181BodyFor = (mode) => (mode === "slow" || mode === "stall" ? null : null);
-  const ours = fake.BODY_MODES.every((m) => {
+  if (!fake || !Array.isArray(fake.MODES) || typeof fake.bodyFor !== "function") return false;
+  const bodyModes = fake.MODES.filter((m) => !NO_BODY_MODES.includes(m));
+  if (!bodyModes.includes("slow") || !bodyModes.includes("stall")) return false;
+  if (bodyModes.length !== fake.MODES.length - NO_BODY_MODES.length) return false;
+  const hasBody = (m) => {
     const b = fake.bodyFor(m);
     return !!b && typeof b === "object" && !Array.isArray(b);
-  });
-  return ours && v181BodyFor("slow") === null && v181BodyFor("stall") === null &&
-    fake.bodyFor("401") === null && fake.bodyFor("badjson") === null && fake.MODES.includes("stall") && fake.MODES.length === 15;
+  };
+  return bodyModes.every(hasBody) && NO_BODY_MODES.every((m) => fake.bodyFor(m) == null) && fake.MODES.length === 15;
 }
 
 const DUMMY = "dummy-v182-not-a-token";
@@ -549,7 +577,7 @@ async function rowsOf(ctx) {
   };
   await set("DSP1", async () => !!SP && dsp1(SP));
   await set("DSP2", async () => !!SP && !!fx && dsp2(SP, fx));
-  await set("DSP3", async () => dsp3(SP, ctx.golden, ctx.goldenBytes));
+  await set("DSP3", async () => !!SP && !!fx && dsp3(SP, ctx.golden, ctx.goldenBytes) && rustShaped(SP, fx));
   await set("DSP4", async () => !!SP && !!fx && dsp4(SP, fx));
   await set("DSP5", async () => !!SP && !!fx && dsp5(SP, fx));
   await set("DSP6", async () => !!SP && !!fx && await dsp6(SP, fx));

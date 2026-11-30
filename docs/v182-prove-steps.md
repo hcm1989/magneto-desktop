@@ -80,6 +80,7 @@ P6P markers: `ok` / `fresh` / `disabled` / `failed` / `recovered` / `hostile` / 
 Eleven shots. The clock times below are the model's local `HH:MM:SS` for the fixture timestamps. On a clock set to UTC+0 (WET, which is Helder's zone in November) that time is `20:33:23`. DSP3's golden is generated in UTC and the node check re-executes under `TZ=UTC` when the process is not already on UTC, so P4 does not depend on the season. The app itself still shows local time.
 
 The fake's `ok` and `recovered` modes adjust the display counts. `failed` and `hostile` send the class name or the path string; Rust replaces `last_error` with a category id before the WebView, so the card shows the fixed phrase, not the API string.
+A token-unset error shows `MAGNETO_API_TOKEN is not set` with no rows; the last good time may still show, as on the web.
 
 | # | file | how | must show |
 |---|---|---|---|
