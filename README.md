@@ -71,6 +71,13 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.82 — desktop state-saving card
+
+Read-only **State saving** card in the Health group, directly after the leaf-age card. It shows the saver counters from `GET /state/persist` (magneto-api 0.119.0) with the same states and the same wording as the web v1.81 card (magneto-web `d7161d93`, `lib/state-persist.mjs`). Rust command `fetch_state_persist` returns `{code, body, reason}` only. `last_error` is a category id before it can reach the WebView. A path, an env value, a token or an API error string does not. The card has its own 30 s chain, paused while hidden, and it does not feed the Health summary or the 12 s tick. Last good data stays for 3 failed polls, then the error. A 401 drops the last good data at once. An unset token is not kept. Version stays **0.16.0**.
+
+- The loopback fake is `scripts/fake-magneto-api-v182.mjs` on 127.0.0.1:8765. It is not in CI except the in-process listen used by `scripts/check-state-persist.mjs`. The dummy token is named only in `scripts/` and `docs/v182-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v182-prove-steps.md`. No screenshots are committed.
+
 ## v1.78 — desktop link-health shows "bad status payloads ignored: N since API start", mirroring web v1.77, frontend only, version 0.16.0.
 ## v1.76 — header follows the package version
 

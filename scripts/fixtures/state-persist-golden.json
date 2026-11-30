@@ -1,0 +1,862 @@
+{
+  "web_commit": "d7161d9320f8cd946e011d21e35061a39a542e44",
+  "web_file": "lib/state-persist.mjs",
+  "web_sha256": "d0a138e38a5c95edc3224348364bb08ba9cc61e86e768492bd46a158a6bbf3bc",
+  "tz": "UTC",
+  "cases": [
+    {
+      "id": "fixture-ok",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 1,
+              "writes_failed": 0,
+              "skipped_unchanged": 0,
+              "bytes_last": 56,
+              "bytes_total": 56,
+              "last_write_t": 1795984403.3378448,
+              "last_write_age_s": 0.001,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "on",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fixture-fresh",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 0,
+              "writes_failed": 0,
+              "skipped_unchanged": 0,
+              "bytes_last": null,
+              "bytes_total": 0,
+              "last_write_t": null,
+              "last_write_age_s": null,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "on",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: on · every 60 s · Writes 0 ok · · 0 failed · Skipped (unchanged) 0 · Last size none · Written since API start 0 B · Last write none · no write yet this run · Last error: none",
+            "lines": [
+              "every 60 s",
+              "Writes 0 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size none",
+              "Written since API start 0 B",
+              "Last write none",
+              "no write yet this run",
+              "Last error: none"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fixture-disabled",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": false,
+              "interval_s": 60,
+              "writes_ok": 0,
+              "writes_failed": 0,
+              "skipped_unchanged": 0,
+              "bytes_last": null,
+              "bytes_total": 0,
+              "last_write_t": null,
+              "last_write_age_s": null,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "disabled",
+            "pill": "off",
+            "message": "State saving is off on this API. Information only, not an error.",
+            "footer": null,
+            "aria": "State saving · read-only: off · State saving is off on this API. Information only, not an error.",
+            "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fixture-failed",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 1,
+              "writes_failed": 1,
+              "skipped_unchanged": 0,
+              "bytes_last": 56,
+              "bytes_total": 56,
+              "last_write_t": 1795984403.3378448,
+              "last_write_age_s": 0.002,
+              "last_error": "PermissionError",
+              "last_error_t": 1795984403.3434775
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "last write failed",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: last write failed · every 60 s · Writes 1 ok · · 1 failed since API start · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: other error · at 20:33:23",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 1 failed since API start",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: other error",
+              "at 20:33:23"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fixture-recovered",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 2,
+              "writes_failed": 1,
+              "skipped_unchanged": 0,
+              "bytes_last": 55,
+              "bytes_total": 111,
+              "last_write_t": 1795984403.344237,
+              "last_write_age_s": 0,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "on",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: on · every 60 s · Writes 2 ok · · 1 failed since API start · recovered: last write ok · Skipped (unchanged) 0 · Last size 55 B · Written since API start 111 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none",
+            "lines": [
+              "every 60 s",
+              "Writes 2 ok",
+              "· 1 failed since API start",
+              "recovered: last write ok",
+              "Skipped (unchanged) 0",
+              "Last size 55 B",
+              "Written since API start 111 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fixture-hostile",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 1,
+              "writes_failed": 1,
+              "skipped_unchanged": 0,
+              "bytes_last": 56,
+              "bytes_total": 56,
+              "last_write_t": 1795984403.3378448,
+              "last_write_age_s": 0.002,
+              "last_error": "OSError: [Errno 28] No space left on device: '/var/lib/magneto-api/state.json'",
+              "last_error_t": 1795984403.3434775,
+              "path": "/var/lib/magneto-api/state.json"
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "last write failed",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: last write failed · every 60 s · Writes 1 ok · · 1 failed since API start · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: other error · at 20:33:23",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 1 failed since API start",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: other error",
+              "at 20:33:23"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "401",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 1,
+              "writes_failed": 0,
+              "skipped_unchanged": 0,
+              "bytes_last": 56,
+              "bytes_total": 56,
+              "last_write_t": 1795984403.3378448,
+              "last_write_age_s": 0.001,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "on",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 401
+          },
+          "now": {
+            "mono": 1000,
+            "wall": 1796040001000
+          },
+          "nowMono": 1000,
+          "card": {
+            "stateKey": "unauth",
+            "pill": null,
+            "message": "unauthorized (check MAGNETO_API_TOKEN)",
+            "footer": null,
+            "aria": "State saving · read-only: unauthorized (check MAGNETO_API_TOKEN)",
+            "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "token-unset",
+      "steps": [
+        {
+          "input": {
+            "ok": false,
+            "code": 0,
+            "kind": "token_unset"
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "error",
+            "pill": null,
+            "message": "MAGNETO_API_TOKEN is not set",
+            "footer": null,
+            "aria": "State saving · read-only: MAGNETO_API_TOKEN is not set",
+            "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "token-unset-after-ok",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 1,
+              "writes_failed": 0,
+              "skipped_unchanged": 0,
+              "bytes_last": 56,
+              "bytes_total": 56,
+              "last_write_t": 1795984403.3378448,
+              "last_write_age_s": 0.001,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "on",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 0,
+            "kind": "token_unset"
+          },
+          "now": {
+            "mono": 1000,
+            "wall": 1796040001000
+          },
+          "nowMono": 1000,
+          "card": {
+            "stateKey": "error",
+            "pill": null,
+            "message": "MAGNETO_API_TOKEN is not set",
+            "footer": null,
+            "aria": "State saving · read-only: MAGNETO_API_TOKEN is not set · last good 12:00:00",
+            "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "timeout",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 1,
+              "writes_failed": 0,
+              "skipped_unchanged": 0,
+              "bytes_last": 56,
+              "bytes_total": 56,
+              "last_write_t": 1795984403.3378448,
+              "last_write_age_s": 0.001,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "on",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 0,
+            "error": "state saving timeout"
+          },
+          "now": {
+            "mono": 30000,
+            "wall": 1796040030000
+          },
+          "nowMono": 30000,
+          "card": {
+            "stateKey": "kept",
+            "pill": "on",
+            "message": null,
+            "footer": "state saving timeout · last good 12:00:00 · 30 s ago",
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none · state saving timeout · last good 12:00:00 · 30 s ago",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 0,
+            "error": "state saving timeout"
+          },
+          "now": {
+            "mono": 60000,
+            "wall": 1796040060000
+          },
+          "nowMono": 60000,
+          "card": {
+            "stateKey": "kept",
+            "pill": "on",
+            "message": null,
+            "footer": "state saving timeout · last good 12:00:00 · 60 s ago",
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none · state saving timeout · last good 12:00:00 · 60 s ago",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 0,
+            "error": "state saving timeout"
+          },
+          "now": {
+            "mono": 90000,
+            "wall": 1796040090000
+          },
+          "nowMono": 90000,
+          "card": {
+            "stateKey": "kept",
+            "pill": "on",
+            "message": null,
+            "footer": "state saving timeout · last good 12:00:00 · 90 s ago",
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none · state saving timeout · last good 12:00:00 · 90 s ago",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 0,
+            "error": "state saving timeout"
+          },
+          "now": {
+            "mono": 120000,
+            "wall": 1796040120000
+          },
+          "nowMono": 120000,
+          "card": {
+            "stateKey": "error",
+            "pill": null,
+            "message": "state saving timeout",
+            "footer": null,
+            "aria": "State saving · read-only: state saving timeout · last good 12:00:00",
+            "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "503",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 1,
+              "writes_failed": 0,
+              "skipped_unchanged": 0,
+              "bytes_last": 56,
+              "bytes_total": 56,
+              "last_write_t": 1795984403.3378448,
+              "last_write_age_s": 0.001,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "on",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 503,
+            "error": "state saving unavailable (HTTP 503)"
+          },
+          "now": {
+            "mono": 30000,
+            "wall": 1796040030000
+          },
+          "nowMono": 30000,
+          "card": {
+            "stateKey": "kept",
+            "pill": "on",
+            "message": null,
+            "footer": "state saving unavailable (HTTP 503) · last good 12:00:00 · 30 s ago",
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none · state saving unavailable (HTTP 503) · last good 12:00:00 · 30 s ago",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 503,
+            "error": "state saving unavailable (HTTP 503)"
+          },
+          "now": {
+            "mono": 60000,
+            "wall": 1796040060000
+          },
+          "nowMono": 60000,
+          "card": {
+            "stateKey": "kept",
+            "pill": "on",
+            "message": null,
+            "footer": "state saving unavailable (HTTP 503) · last good 12:00:00 · 60 s ago",
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none · state saving unavailable (HTTP 503) · last good 12:00:00 · 60 s ago",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 503,
+            "error": "state saving unavailable (HTTP 503)"
+          },
+          "now": {
+            "mono": 90000,
+            "wall": 1796040090000
+          },
+          "nowMono": 90000,
+          "card": {
+            "stateKey": "kept",
+            "pill": "on",
+            "message": null,
+            "footer": "state saving unavailable (HTTP 503) · last good 12:00:00 · 90 s ago",
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none · state saving unavailable (HTTP 503) · last good 12:00:00 · 90 s ago",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 503,
+            "error": "state saving unavailable (HTTP 503)"
+          },
+          "now": {
+            "mono": 120000,
+            "wall": 1796040120000
+          },
+          "nowMono": 120000,
+          "card": {
+            "stateKey": "error",
+            "pill": null,
+            "message": "state saving unavailable (HTTP 503)",
+            "footer": null,
+            "aria": "State saving · read-only: state saving unavailable (HTTP 503) · last good 12:00:00",
+            "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "500",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 1,
+              "writes_failed": 0,
+              "skipped_unchanged": 0,
+              "bytes_last": 56,
+              "bytes_total": 56,
+              "last_write_t": 1795984403.3378448,
+              "last_write_age_s": 0.001,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "on",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 500,
+            "error": "state saving unavailable (HTTP 500)"
+          },
+          "now": {
+            "mono": 1000,
+            "wall": 1796040001000
+          },
+          "nowMono": 1000,
+          "card": {
+            "stateKey": "error",
+            "pill": null,
+            "message": "state saving unavailable (HTTP 500)",
+            "footer": null,
+            "aria": "State saving · read-only: state saving unavailable (HTTP 500) · last good 12:00:00",
+            "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "404",
+      "steps": [
+        {
+          "input": {
+            "ok": true,
+            "body": {
+              "enabled": true,
+              "interval_s": 60,
+              "writes_ok": 1,
+              "writes_failed": 0,
+              "skipped_unchanged": 0,
+              "bytes_last": 56,
+              "bytes_total": 56,
+              "last_write_t": 1795984403.3378448,
+              "last_write_age_s": 0.001,
+              "last_error": null,
+              "last_error_t": null
+            }
+          },
+          "now": {
+            "mono": 0,
+            "wall": 1796040000000
+          },
+          "nowMono": 0,
+          "card": {
+            "stateKey": "ok",
+            "pill": "on",
+            "message": null,
+            "footer": null,
+            "aria": "State saving · read-only: on · every 60 s · Writes 1 ok · · 0 failed · Skipped (unchanged) 0 · Last size 56 B · Written since API start 56 B · Last write 20:33:23 (0 s ago at fetch) · Last error: none",
+            "lines": [
+              "every 60 s",
+              "Writes 1 ok",
+              "· 0 failed",
+              "Skipped (unchanged) 0",
+              "Last size 56 B",
+              "Written since API start 56 B",
+              "Last write 20:33:23 (0 s ago at fetch)",
+              "Last error: none"
+            ]
+          }
+        },
+        {
+          "input": {
+            "ok": false,
+            "code": 404,
+            "error": "state saving needs magneto-api 0.119.0"
+          },
+          "now": {
+            "mono": 1000,
+            "wall": 1796040001000
+          },
+          "nowMono": 1000,
+          "card": {
+            "stateKey": "error",
+            "pill": null,
+            "message": "state saving needs magneto-api 0.119.0",
+            "footer": null,
+            "aria": "State saving · read-only: state saving needs magneto-api 0.119.0 · last good 12:00:00",
+            "lines": []
+          }
+        }
+      ]
+    }
+  ]
+}

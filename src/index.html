@@ -178,6 +178,23 @@
       #leaves-age .la-err { margin: 0.5rem 0 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
       #leaves-age .la-msg.la-loading { color: #6b7280; }
       #leaves-age .la-row.la-subrow { padding: 0.1rem 0 0.18rem; border-top: 0; }
+      /* v1.82: read-only state-saving card (web v1.81) — nothing interactive; tone is on / failed / off only */
+      #state-persist { position: relative; overflow: hidden; cursor: default; min-width: 0; }
+      #state-persist .sp-accent { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, rgba(125,211,252,0.85), rgba(125,211,252,0.15) 55%, rgba(125,211,252,0) 100%); }
+      #state-persist .sp-head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 0.5rem; }
+      #state-persist h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0; }
+      #state-persist .sp-pill { font-size: 0.78rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+      #state-persist .sp-green { color: #6ee7a8; }
+      #state-persist .sp-amber { color: #f0d78c; }
+      #state-persist .sp-grey { color: #6b7280; }
+      #state-persist .sp-num { color: #e5e7eb; }
+      #state-persist .sp-muted { color: #9ca3af; }
+      #state-persist .sp-msg { margin: 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #state-persist .sp-msg.sp-loading { color: #6b7280; }
+      #state-persist .sp-data { min-width: 0; }
+      #state-persist .sp-dim { opacity: 0.6; }
+      #state-persist .sp-line { margin: 0.15rem 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      #state-persist .sp-foot { margin: 0.35rem 0 0; font-size: 0.78rem; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
       /* v1.52: read-only Sabretooth DHT 1 h / 24 h card (web v1.51 app/sabretooth-dht-stats-card.tsx) — nothing interactive; no colour depends on a temperature */
       #dht-stats { position: relative; overflow: hidden; cursor: default; min-width: 0; }
       #dht-stats .ds-accent { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, rgba(125,211,252,0.85), rgba(125,211,252,0.15) 55%, rgba(125,211,252,0) 100%); }
@@ -298,6 +315,16 @@
           <span class="la-foot" aria-hidden="true" hidden></span>
         </div>
         <div class="la-body" role="group" aria-label="Leaf ages · live only: loading"><p class="la-msg la-loading" aria-hidden="true">loading…</p></div>
+      </section>
+
+      <!-- v1.82: read-only state-saving card (web v1.81) — own 30 s chain; no controls -->
+      <section id="state-persist" data-state-persist="1" aria-labelledby="state-persist-title">
+        <div class="sp-accent" aria-hidden="true"></div>
+        <div class="sp-head">
+          <h2 id="state-persist-title">State saving · read-only</h2>
+          <span class="sp-pill" hidden></span>
+        </div>
+        <div class="sp-body" role="group" aria-label="State saving · read-only: loading"><p class="sp-msg sp-loading" aria-hidden="true">loading…</p></div>
       </section>
 
       </div>
@@ -614,6 +641,7 @@
     <script src="energy-cost.js"></script>
     <script src="hours.js"></script>
     <script src="days.js"></script>
+    <script src="state-persist.js"></script>
     <script src="ingest.js"></script>
     <script src="offline.js"></script>
     <script src="peak.js"></script>

@@ -1949,6 +1949,7 @@ window.addEventListener("DOMContentLoaded", () => {
   startIntegrityCard();
   startLeavesAge();
   startDhtStats();
+  startStatePersist();
 });
 
 // v1.29 (R1-desktop): read-only Relays card — own 10 s chain (never the 12 s tick, never the Refresh
@@ -2065,6 +2066,29 @@ function startDhtStats() {
     doc: document,
   });
   void dhtStatsCtrl.start();
+}
+
+// v1.82: read-only state-saving card (Health group) — own 30 s chain (never the 12 s tick, never the
+// Refresh button), paused while hidden. GET /state/persist via fetch_state_persist. Display only:
+// it does not feed the Health summary (Q10).
+let statePersistCtrl = null;
+function startStatePersist() {
+  const host = document.getElementById("state-persist");
+  if (!host || !window.StatePersist || statePersistCtrl) return;
+  const SP = window.StatePersist;
+  SP.renderStatePersistCard(host, SP.buildStatePersistCard(SP.createStatePersistState()));
+  statePersistCtrl = SP.createStatePersistController({
+    fetchFn: async () => {
+      try {
+        return SP.fromInvoke(await invoke("fetch_state_persist"));
+      } catch (e) {
+        return SP.fromInvoke(null);
+      }
+    },
+    onCard: (card) => SP.renderStatePersistCard(host, card),
+    doc: document,
+  });
+  void statePersistCtrl.start();
 }
 
 // v1.01: read-only load-shed dry-run SUMMARY line — own 60 s chain (never the 12 s tick, never the
