@@ -1,0 +1,13 @@
+{
+  "enabled": false,
+  "interval_s": 60.0,
+  "writes_ok": 0,
+  "writes_failed": 0,
+  "skipped_unchanged": 0,
+  "bytes_last": null,
+  "bytes_total": 0,
+  "last_write_t": null,
+  "last_write_age_s": null,
+  "last_error": null,
+  "last_error_t": null
+}

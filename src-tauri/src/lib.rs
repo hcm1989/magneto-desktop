@@ -2089,6 +2089,133 @@ async fn fetch_mystique_integrity() -> Result<serde_json::Value, String> {
     }
 }
 
+// v1.82: read-only state saving (GET /state/persist).
+// Always Ok({code, body, reason}). `reason` is null only for a 200 JSON object. The body is at most
+// the 11 saver keys, and a missing key stays missing. `last_error` is replaced by its category id
+// before the value can reach the WebView (null stays null; an id the card already knows passes
+// through; any other string is "other"; a non-string is JSON false so the card shows a bad payload).
+// No path, env value, token or API error text is returned. Send and body-read errors test
+// is_timeout() before any decode classification: a stalled body is a timeout, not a bad payload.
+const STATE_PERSIST_PATH: &str = "/state/persist";
+
+const STATE_PERSIST_KEYS: [&str; 11] = [
+    "enabled",
+    "interval_s",
+    "writes_ok",
+    "writes_failed",
+    "skipped_unchanged",
+    "bytes_last",
+    "bytes_total",
+    "last_write_t",
+    "last_write_age_s",
+    "last_error",
+    "last_error_t",
+];
+
+enum StatePersistOutcome {
+    NoToken,
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn state_persist_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+fn state_persist_class_id(name: &str) -> Option<&'static str> {
+    match name {
+        "PermissionError" => Some("permission"),
+        "FileNotFoundError" => Some("missing"),
+        "NotADirectoryError" | "IsADirectoryError" => Some("notdir"),
+        "OSError" => Some("os"),
+        _ => None,
+    }
+}
+
+/// Category for `last_error`. Same ids as web `classify`, except a non-string becomes JSON `false`
+/// (web normalizes before it picks, so a non-string there is already a bad payload).
+fn state_persist_last_error(v: &serde_json::Value) -> serde_json::Value {
+    match v {
+        serde_json::Value::Null => serde_json::Value::Null,
+        serde_json::Value::String(s) => {
+            let id = if let Some(known) = state_persist_class_id(s) {
+                known
+            } else {
+                match s.as_str() {
+                    "permission" | "missing" | "notdir" | "os" | "other" => s.as_str(),
+                    _ => "other",
+                }
+            };
+            serde_json::Value::String(id.to_string())
+        }
+        _ => serde_json::Value::Bool(false),
+    }
+}
+
+fn state_persist_pick(obj: &serde_json::Map<String, serde_json::Value>) -> serde_json::Value {
+    let mut out = serde_json::Map::new();
+    for key in STATE_PERSIST_KEYS {
+        if let Some(v) = obj.get(key) {
+            let copied = if key == "last_error" {
+                state_persist_last_error(v)
+            } else {
+                v.clone()
+            };
+            out.insert(key.to_string(), copied);
+        }
+    }
+    serde_json::Value::Object(out)
+}
+
+fn state_persist_result(outcome: StatePersistOutcome) -> serde_json::Value {
+    match outcome {
+        StatePersistOutcome::NoToken => state_persist_pack(None, None, Some("token_unset")),
+        StatePersistOutcome::ClientBuild => state_persist_pack(None, None, Some("unreachable")),
+        StatePersistOutcome::Send { timeout: true } => state_persist_pack(None, None, Some("timeout")),
+        StatePersistOutcome::Send { timeout: false } => state_persist_pack(None, None, Some("unreachable")),
+        StatePersistOutcome::Status(401) => state_persist_pack(Some(401), None, Some("unauthorized")),
+        StatePersistOutcome::Status(404) => state_persist_pack(Some(404), None, Some("not_found")),
+        StatePersistOutcome::Status(code) => state_persist_pack(Some(code), None, Some("http_error")),
+        StatePersistOutcome::BodyRead { timeout: true } => state_persist_pack(None, None, Some("timeout")),
+        StatePersistOutcome::BodyRead { timeout: false } => state_persist_pack(Some(200), None, Some("bad_json")),
+        StatePersistOutcome::Json(body) => match body.as_object() {
+            Some(obj) => state_persist_pack(Some(200), Some(state_persist_pick(obj)), None),
+            None => state_persist_pack(Some(200), None, Some("bad_payload")),
+        },
+    }
+}
+
+#[tauri::command]
+async fn fetch_state_persist() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(state_persist_result(StatePersistOutcome::NoToken));
+    };
+    let Ok(client) = http() else {
+        return Ok(state_persist_result(StatePersistOutcome::ClientBuild));
+    };
+    let res = match client
+        .get(format!("{}{STATE_PERSIST_PATH}", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(state_persist_result(StatePersistOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code != 200 {
+        return Ok(state_persist_result(StatePersistOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(state_persist_result(StatePersistOutcome::Json(body))),
+        Err(e) => Ok(state_persist_result(StatePersistOutcome::BodyRead { timeout: e.is_timeout() })),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -2120,7 +2247,8 @@ pub fn run() {
             fetch_sabretooth_link_health,
             fetch_leaves_age,
             fetch_sabretooth_dht_stats,
-            fetch_mystique_integrity
+            fetch_mystique_integrity,
+            fetch_state_persist
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -5218,5 +5346,312 @@ mod integrity_tests {
         assert!(v["body"]["coarse_hold"].is_null());
         assert_eq!(v.as_object().unwrap().len(), 3);
         assert_eq!(log.lock().unwrap().clone(), vec!["GET /telemetry/mystique/ingest HTTP/1.1".to_string()]);
+    }
+}
+
+#[cfg(test)]
+mod state_persist_tests {
+    // v1.82: GET /state/persist. Dummy token t-statepersist only. Never remove_var (B1).
+    // Listener delays are std::thread::sleep (tokio has no time feature). The two F9 tests
+    // start their timer after env_lock(), inside block_on, immediately before the await.
+    use super::*;
+    use serde_json::json;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    const TOKEN: &str = "t-statepersist";
+    const OK_BODY: &str = concat!(
+        r#"{"enabled":true,"interval_s":60.0,"writes_ok":1234,"writes_failed":0,"#,
+        r#""skipped_unchanged":0,"bytes_last":12300,"bytes_total":4100000,"#,
+        r#""last_write_t":1795984403.3378448,"last_write_age_s":42,"last_error":null,"#,
+        r#""last_error_t":null,"extra":"drop-me"}"#
+    );
+    const HOSTILE_ERROR: &str =
+        "OSError: [Errno 28] No space left on device: '/var/lib/magneto-api/state.json'";
+
+    type Log = Arc<Mutex<Vec<(String, bool)>>>;
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Log) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 2048];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => buf.extend_from_slice(&b[..n]),
+                    }
+                }
+                let req = String::from_utf8_lossy(&buf).to_string();
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase().starts_with("authorization:"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    /// Valid ok body after `delay`. `headers_first` writes the status line immediately and the
+    /// body only after the delay (stall). Otherwise the whole response waits (slow).
+    fn serve_delayed(delay: std::time::Duration, headers_first: bool, body: &str) -> String {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let mut buf = Vec::new();
+                let mut b = [0u8; 2048];
+                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match s.read(&mut b) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => buf.extend_from_slice(&b[..n]),
+                    }
+                }
+                let bytes = body.as_bytes().to_vec();
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                    bytes.len()
+                );
+                if headers_first {
+                    let _ = s.write_all(header.as_bytes());
+                    let _ = s.flush();
+                    std::thread::sleep(delay);
+                    let _ = s.write_all(&bytes);
+                } else {
+                    std::thread::sleep(delay);
+                    let _ = s.write_all(header.as_bytes());
+                    let _ = s.write_all(&bytes);
+                }
+                let _ = s.flush();
+                break;
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    /// Lock, set the two env names, build the runtime, then time only the await.
+    fn timed_call(base: &str) -> (serde_json::Value, std::time::Duration) {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+        let rt = rt();
+        rt.block_on(async {
+            let t0 = std::time::Instant::now();
+            let v = fetch_state_persist().await.expect("command returns Ok");
+            (v, t0.elapsed())
+        })
+    }
+
+    fn call(base: &str) -> serde_json::Value {
+        timed_call(base).0
+    }
+
+    fn assert_timeout_window(elapsed: std::time::Duration) {
+        assert!(
+            elapsed >= std::time::Duration::from_millis(4500),
+            "elapsed {elapsed:?} is under 4.5 s"
+        );
+        assert!(
+            elapsed < std::time::Duration::from_secs(6),
+            "elapsed {elapsed:?} is not under 6 s"
+        );
+    }
+
+    fn hostile_body() -> String {
+        let mut body = serde_json::from_str::<serde_json::Value>(OK_BODY).unwrap();
+        let obj = body.as_object_mut().unwrap();
+        obj.insert("last_error".into(), json!(HOSTILE_ERROR));
+        obj.insert("last_error_t".into(), json!(1795984403.3434775));
+        obj.insert("writes_failed".into(), json!(1));
+        obj.insert("path".into(), json!("/var/lib/magneto-api/state.json"));
+        body.to_string()
+    }
+
+    #[test]
+    fn e2e_one_get_on_the_route() {
+        let (base, log) = serve(200, OK_BODY);
+        let v = call(&base);
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].0, "GET /state/persist HTTP/1.1");
+        assert!(got[0].1, "authorization header present");
+    }
+
+    #[test]
+    fn e2e_ok_passes_the_11_keys_only() {
+        let (base, _) = serve(200, OK_BODY);
+        let v = call(&base);
+        let parsed: serde_json::Value = serde_json::from_str(OK_BODY).unwrap();
+        let want = state_persist_pick(parsed.as_object().unwrap());
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        assert_eq!(v["body"], want);
+        let body = v["body"].as_object().unwrap();
+        assert_eq!(body.len(), 11);
+        assert!(!body.contains_key("extra"));
+        assert!(!body.contains_key("path"));
+        assert_eq!(body["writes_ok"], json!(1234));
+        assert_eq!(body["last_error"], json!(null));
+        assert!(!v.to_string().contains("drop-me"));
+    }
+
+    #[test]
+    fn e2e_hostile_last_error_is_category_only() {
+        let raw = hostile_body();
+        let (base, _) = serve(200, &raw);
+        let v = call(&base);
+        let text = v.to_string();
+        assert!(!text.contains('/'), "slash leaked: {text}");
+        assert!(!text.contains("Errno"), "Errno leaked: {text}");
+        assert!(!text.contains("state.json"), "state.json leaked: {text}");
+        assert!(!text.contains("path"), "path leaked: {text}");
+        assert_eq!(v["body"]["last_error"], json!("other"));
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        assert!(!v["body"].as_object().unwrap().contains_key("path"));
+        assert!(!v["body"].as_object().unwrap().contains_key("extra"));
+
+        let picked = |err: serde_json::Value| {
+            let body = json!({ "last_error": err });
+            state_persist_result(StatePersistOutcome::Json(body))["body"]["last_error"].clone()
+        };
+        assert_eq!(picked(json!("PermissionError")), json!("permission"));
+        assert_eq!(picked(json!("FileNotFoundError")), json!("missing"));
+        assert_eq!(picked(json!("NotADirectoryError")), json!("notdir"));
+        assert_eq!(picked(json!("IsADirectoryError")), json!("notdir"));
+        assert_eq!(picked(json!("OSError")), json!("os"));
+        for id in ["permission", "missing", "notdir", "os", "other"] {
+            assert_eq!(picked(json!(id)), json!(id), "{id} passes through");
+        }
+        assert_eq!(picked(json!("")), json!("other"));
+        assert_eq!(picked(json!(HOSTILE_ERROR)), json!("other"));
+        assert_eq!(picked(json!(null)), json!(null));
+        assert_eq!(picked(json!(1)), json!(false));
+        assert_eq!(picked(json!(true)), json!(false));
+        assert_eq!(picked(json!(false)), json!(false));
+    }
+
+    #[test]
+    fn e2e_missing_key_stays_missing_and_wrong_kind_is_false() {
+        let raw = r#"{"enabled":true,"interval_s":"60","writes_ok":false,"writes_failed":0,"skipped_unchanged":0,"bytes_last":null,"bytes_total":0,"last_write_t":null,"last_write_age_s":null,"last_error":null}"#;
+        let (base, _) = serve(200, raw);
+        let v = call(&base);
+        let body = v["body"].as_object().unwrap();
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        assert!(!body.contains_key("last_error_t"), "missing key stays missing");
+        assert_eq!(body.len(), 10);
+        assert_eq!(body["writes_ok"], json!(false), "wrong kind false stays false");
+        assert_eq!(body["interval_s"], json!("60"));
+        assert_eq!(body["enabled"], json!(true));
+    }
+
+    #[test]
+    fn e2e_codes_401_404_500_503_reason_only() {
+        let cases = [
+            (401u16, r#"{"detail":"Invalid token"}"#, "unauthorized"),
+            (404, r#"{"detail":"Not Found"}"#, "not_found"),
+            (500, r#"{"detail":"error"}"#, "http_error"),
+            (503, r#"{"detail":"unavailable"}"#, "http_error"),
+        ];
+        for (code, raw, reason) in cases {
+            let (base, _) = serve(code, raw);
+            let v = call(&base);
+            assert_eq!(v["code"], code, "{code}");
+            assert_eq!(v["body"], json!(null), "{code}");
+            assert_eq!(v["reason"], reason, "{code}");
+            let text = v.to_string();
+            assert!(!text.contains("Invalid"), "{text}");
+            assert!(!text.contains("Not Found"), "{text}");
+            assert!(!text.contains("detail"), "{text}");
+            assert!(!text.contains("unavailable"), "{text}");
+        }
+    }
+
+    #[test]
+    fn e2e_bad_json_and_non_object() {
+        let (base, _) = serve(200, "{not json");
+        assert_eq!(call(&base), json!({"code": 200, "body": null, "reason": "bad_json"}));
+        let (base, _) = serve(200, "[1,2]");
+        assert_eq!(call(&base), json!({"code": 200, "body": null, "reason": "bad_payload"}));
+        let (base, _) = serve(200, "null");
+        assert_eq!(call(&base), json!({"code": 200, "body": null, "reason": "bad_payload"}));
+        assert_eq!(
+            state_persist_result(StatePersistOutcome::Json(json!("hi"))),
+            json!({"code": 200, "body": null, "reason": "bad_payload"})
+        );
+        assert_eq!(
+            state_persist_result(StatePersistOutcome::BodyRead { timeout: false }),
+            json!({"code": 200, "body": null, "reason": "bad_json"})
+        );
+    }
+
+    #[test]
+    fn e2e_refused_is_unreachable() {
+        assert_eq!(
+            state_persist_result(StatePersistOutcome::Send { timeout: false }),
+            json!({"code": null, "body": null, "reason": "unreachable"})
+        );
+        assert_eq!(
+            state_persist_result(StatePersistOutcome::ClientBuild),
+            json!({"code": null, "body": null, "reason": "unreachable"})
+        );
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        let v = call(&base);
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "unreachable"}));
+    }
+
+    #[test]
+    fn e2e_slow_valid_body_is_timeout() {
+        let base = serve_delayed(std::time::Duration::from_secs(6), false, OK_BODY);
+        let (v, elapsed) = timed_call(&base);
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "timeout"}));
+        assert_timeout_window(elapsed);
+    }
+
+    #[test]
+    fn e2e_stalled_body_is_timeout() {
+        let base = serve_delayed(std::time::Duration::from_secs(6), true, OK_BODY);
+        let (v, elapsed) = timed_call(&base);
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "timeout"}));
+        assert_timeout_window(elapsed);
+    }
+
+    #[test]
+    fn token_empty_sends_nothing() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK_BODY);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        for blank in ["", "   ", "\t"] {
+            std::env::set_var("MAGNETO_API_TOKEN", blank);
+            assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(blank));
+            let n = log.lock().unwrap().len();
+            let v = rt().block_on(async { fetch_state_persist().await.expect("command returns Ok") });
+            assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
+            assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(blank));
+        }
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
     }
 }

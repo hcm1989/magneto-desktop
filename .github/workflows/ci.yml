@@ -75,6 +75,11 @@ jobs:
       - run: node scripts/check-continuity.mjs
       - run: node scripts/check-power-stats.mjs
       - run: node scripts/check-energy-months.mjs
+      - run: node scripts/check-state-persist.mjs
+      - name: check-state-persist --base (fail-on-main, v1.82)
+        env:
+          STATE_PERSIST_BASE: e7d1fc8ff50b5778155449a75eba39a8a64bb8ed
+        run: node scripts/check-state-persist.mjs --base
       - run: node scripts/check-integrity-card.mjs
       - run: node scripts/check-continuity-sessions.mjs
       - name: check-continuity-sessions --base (fail-on-main, v1.75)
@@ -236,9 +241,15 @@ jobs:
           out=$(cargo test --locked integrity_tests 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 11 passed; 0 failed' || { echo "FAIL: expected 11 passed in integrity_tests"; exit 1; }
+      - name: cargo test --locked (state persist, v1.82)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked state_persist_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in state_persist_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 111 passed; 0 failed' || { echo "FAIL: expected 111 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 121 passed; 0 failed' || { echo "FAIL: expected 121 passed; 0 failed in the unfiltered run"; exit 1; }

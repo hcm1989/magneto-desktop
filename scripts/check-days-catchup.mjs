@@ -319,7 +319,7 @@ await check("C1 CI runs check-days-catchup.mjs; cargo days_range 3 passed + unfi
   need(why, ci.includes("node scripts/check-days-catchup.mjs"), "ci.yml does not run check-days-catchup.mjs");
   need(why, ci.includes("node scripts/check-days-range.mjs"), "check-days-range.mjs dropped");
   need(why, /cargo test --locked days_range 2>&1\)[\s\S]{0,120}grep -q '3 passed'/.test(ci), "days_range 3 passed step");
-  need(why, ci.includes("test result: ok. 111 passed; 0 failed"), "unfiltered 70 pin (v1.52)");
+  need(why, ci.includes("test result: ok. 121 passed; 0 failed"), "unfiltered 70 pin (v1.52)");
   return why;
 });
 await check("S1 no new deps / lockfile / CSP / capability; days.js no raw HTML, listeners or timers", () => {
