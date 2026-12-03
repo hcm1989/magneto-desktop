@@ -271,3 +271,12 @@ jobs:
         run: cargo build --locked
       - name: check-midnights --post-build (leak scan of the fresh app binary, v1.85)
         run: node scripts/check-midnights.mjs --post-build
+      - name: check-midnights on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1)
+        run: |
+          set -euo pipefail
+          aged="$RUNNER_TEMP/aged-desk"
+          rm -rf "$aged" && mkdir -p "$aged"
+          tar -C "$GITHUB_WORKSPACE" --exclude=./src-tauri/target -cf - . | tar -C "$aged" -xf -
+          find "$aged" -path "$aged/.git" -prune -o -type f -exec touch -d '2 hours ago' {} +
+          node "$aged/scripts/check-midnights.mjs"
+          MIDNIGHTS_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-midnights.mjs" --post-build
