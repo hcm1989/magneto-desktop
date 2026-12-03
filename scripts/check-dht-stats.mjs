@@ -330,7 +330,7 @@ ok(!!st && /invoke\("fetch_sabretooth_dht_stats"\)/.test(st) && !/setInterval|AU
 ok(!/DhtStats|dht-stats|dhtStats/.test(main.replace(st, "").replace(/startDhtStats\(\);/, "").replace(/let dhtStatsCtrl = null;/, "").replace(/\/\/[^\n]*/g, "")), "S5c main.js: the DHT stats card is not wired into groupSum / refresh / the mission strip (Q10)");
 ok(html.includes("<title>Magneto — v0.16.0</title>") && html.includes("<h1>Magneto — v0.16.0</h1>") && html.includes("desktop v0.16.0)") && conf.includes('"title": "Magneto — v0.16.0"'), "S7 titles v1.52, sub line desktop v0.16.0 (Q3)");
 ok(tryRun(() => JSON.parse(rd("package.json")).version) === "0.16.0" && tryRun(() => JSON.parse(conf).version) === "0.16.0" && /(^|\n)\[package\][\s\S]*?\nversion = "0\.16\.0"/.test(rd("src-tauri/Cargo.toml")), "S7 version 0.16.0 in package.json, tauri.conf.json, Cargo.toml (Q4)");
-ok(ci.includes("node scripts/check-dht-stats.mjs") && /cargo test --locked leaf_dht_tests 2>&1\)[\s\S]{0,120}grep -q '8 passed'/.test(ci) && ci.includes("test result: ok. 121 passed; 0 failed"), "S7 ci.yml runs the check, leaf_dht_tests 8 passed, unfiltered 70");
+ok(ci.includes("node scripts/check-dht-stats.mjs") && /cargo test --locked leaf_dht_tests 2>&1\)[\s\S]{0,120}grep -q '8 passed'/.test(ci) && ci.includes("test result: ok. 133 passed; 0 failed"), "S7 ci.yml runs the check, leaf_dht_tests 8 passed, unfiltered 70");
 const cnt = (s, x) => s.split(x).length - 1;
 ok(!!outside && [LOADING, L_GAP, L_HEAT, L_API].every((x) => cnt(outside, x) === 1), "S8 renderer literals exactly once outside the MODEL");
 const mod = (lib.match(/mod leaf_dht_tests \{[\s\S]*?(?=\n#\[cfg\(test\)\]\nmod |$(?![\s\S]))/) || [""])[0];

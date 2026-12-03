@@ -323,7 +323,7 @@ await group("T3", () => {
   const ci = read(".github/workflows/ci.yml");
   assert(ci.includes("node scripts/check-days-range.mjs"), "T3 ci runs check-days-range.mjs");
   assert(/cargo test --locked days_range 2>&1\)[\s\S]{0,120}grep -q '3 passed'/.test(ci), "T3 ci days_range step greps 3 passed");
-  assert(ci.includes("test result: ok. 121 passed; 0 failed"), "T3 ci unfiltered pin 70 (v1.52)");
+  assert(ci.includes("test result: ok. 133 passed; 0 failed"), "T3 ci unfiltered pin 70 (v1.52)");
 });
 
 // ================= T2 wiring (REAL main.js) =================

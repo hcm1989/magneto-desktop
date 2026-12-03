@@ -2216,6 +2216,128 @@ async fn fetch_state_persist() -> Result<serde_json::Value, String> {
     }
 }
 
+// v1.85: GET /telemetry/mystique/energy/midnights?days=31 (magneto-api v1.83, main bff59196). One fixed path
+// literal: nothing from the webview reaches the query. Returns only {code, body, reason}. body is the consumed
+// keys (web lib/midnights.mjs pickMidnights :135-146): source, tz, as_of_t, stored.retention_days and any extra key
+// are dropped before the value can reach the WebView. A 503 detail is compared for equality with the two fixed API
+// strings (api:app/main.py:613-623) and becomes a reason id; no API text is ever returned. Send and body-read
+// errors test is_timeout() before any decode classification: a stalled body is a timeout, not a bad payload.
+const MIDNIGHTS_PATH: &str = "/telemetry/mystique/energy/midnights?days=31";
+const MIDNIGHTS_TOP_KEYS: [&str; 4] = ["schema_version", "as_of", "today", "days_requested"];
+const MIDNIGHTS_STORED_KEYS: [&str; 3] = ["count", "first_day", "last_day"];
+const MIDNIGHTS_ROW_KEYS: [&str; 5] = ["date", "wh", "kwh", "t", "late"];
+const MIDNIGHTS_TOTALS_KEYS: [&str; 3] = ["present", "missing", "late"];
+const MIDNIGHTS_MAX_ROWS: usize = 400;
+
+enum MidnightsOutcome {
+    NoToken,
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    Unavailable(Option<serde_json::Value>),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn midnights_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+fn midnights_copy(src: &serde_json::Map<String, serde_json::Value>, keys: &[&str]) -> serde_json::Map<String, serde_json::Value> {
+    let mut out = serde_json::Map::new();
+    for key in keys {
+        if let Some(v) = src.get(*key) {
+            out.insert((*key).to_string(), v.clone());
+        }
+    }
+    out
+}
+
+/// Consumed keys only. A missing key stays missing and a wrong scalar kind is copied as is (the card's
+/// normalizeMidnights turns both into a bad payload). A non-object stored / totals / row, a non-array days or more
+/// than 400 rows is None (bad_payload): then nothing of the body reaches the WebView.
+fn midnights_pick(obj: &serde_json::Map<String, serde_json::Value>) -> Option<serde_json::Value> {
+    let mut out = midnights_copy(obj, &MIDNIGHTS_TOP_KEYS);
+    if let Some(v) = obj.get("stored") {
+        out.insert("stored".into(), serde_json::Value::Object(midnights_copy(v.as_object()?, &MIDNIGHTS_STORED_KEYS)));
+    }
+    if let Some(v) = obj.get("days") {
+        let rows = v.as_array()?;
+        if rows.len() > MIDNIGHTS_MAX_ROWS {
+            return None;
+        }
+        let mut picked = Vec::with_capacity(rows.len());
+        for r in rows {
+            picked.push(serde_json::Value::Object(midnights_copy(r.as_object()?, &MIDNIGHTS_ROW_KEYS)));
+        }
+        out.insert("days".into(), serde_json::Value::Array(picked));
+    }
+    if let Some(v) = obj.get("totals") {
+        out.insert("totals".into(), serde_json::Value::Object(midnights_copy(v.as_object()?, &MIDNIGHTS_TOTALS_KEYS)));
+    }
+    Some(serde_json::Value::Object(out))
+}
+
+/// 503 reason: only the two fixed API details, by equality (web mapMidnightsHttp :80-82); anything else is http_error.
+fn midnights_503(body: Option<&serde_json::Value>) -> &'static str {
+    match body.and_then(|b| b.get("detail")).and_then(|d| d.as_str()) {
+        Some("no energy snapshots yet") => "wait",
+        Some("timezone unavailable") => "tz",
+        _ => "http_error",
+    }
+}
+
+fn midnights_result(outcome: MidnightsOutcome) -> serde_json::Value {
+    match outcome {
+        MidnightsOutcome::NoToken => midnights_pack(None, None, Some("token_unset")),
+        MidnightsOutcome::ClientBuild => midnights_pack(None, None, Some("unreachable")),
+        MidnightsOutcome::Send { timeout: true } => midnights_pack(None, None, Some("timeout")),
+        MidnightsOutcome::Send { timeout: false } => midnights_pack(None, None, Some("unreachable")),
+        MidnightsOutcome::Status(401) => midnights_pack(Some(401), None, Some("unauthorized")),
+        MidnightsOutcome::Status(404) => midnights_pack(Some(404), None, Some("not_found")),
+        MidnightsOutcome::Status(code) => midnights_pack(Some(code), None, Some("http_error")),
+        MidnightsOutcome::Unavailable(body) => midnights_pack(Some(503), None, Some(midnights_503(body.as_ref()))),
+        MidnightsOutcome::BodyRead { timeout: true } => midnights_pack(None, None, Some("timeout")),
+        MidnightsOutcome::BodyRead { timeout: false } => midnights_pack(Some(200), None, Some("bad_json")),
+        MidnightsOutcome::Json(body) => match body.as_object().and_then(midnights_pick) {
+            Some(picked) => midnights_pack(Some(200), Some(picked), None),
+            None => midnights_pack(Some(200), None, Some("bad_payload")),
+        },
+    }
+}
+
+#[tauri::command]
+async fn fetch_midnights() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(midnights_result(MidnightsOutcome::NoToken));
+    };
+    let Ok(client) = http() else {
+        return Ok(midnights_result(MidnightsOutcome::ClientBuild));
+    };
+    let res = match client
+        .get(format!("{}{MIDNIGHTS_PATH}", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(midnights_result(MidnightsOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code == 503 {
+        // Web reads the 503 detail with .catch(() => ({})): any body error is the plain HTTP 503 text.
+        return Ok(midnights_result(MidnightsOutcome::Unavailable(res.json::<serde_json::Value>().await.ok())));
+    }
+    if code != 200 {
+        return Ok(midnights_result(MidnightsOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(midnights_result(MidnightsOutcome::Json(body))),
+        Err(e) => Ok(midnights_result(MidnightsOutcome::BodyRead { timeout: e.is_timeout() })),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -2248,7 +2370,8 @@ pub fn run() {
             fetch_leaves_age,
             fetch_sabretooth_dht_stats,
             fetch_mystique_integrity,
-            fetch_state_persist
+            fetch_state_persist,
+            fetch_midnights
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -5651,6 +5774,335 @@ mod state_persist_tests {
             std::thread::sleep(std::time::Duration::from_millis(150));
             assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
             assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(blank));
+        }
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+}
+
+#[cfg(test)]
+mod midnights_tests {
+    // v1.85: GET /telemetry/mystique/energy/midnights?days=31. Dummy token t-midnights only. Never remove_var.
+    // Loopback listeners only. Listener delays are std::thread::sleep (tokio has no time feature). The two timeout
+    // tests start their timer after env_lock(), inside block_on, immediately before the await (v1.82 M-1).
+    use super::*;
+    use serde_json::json;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    const TOKEN: &str = "t-midnights";
+    const OK: &str = include_str!("../../scripts/fixtures/midnights-bodies/ok.json");
+    const FRESH: &str = include_str!("../../scripts/fixtures/midnights-bodies/fresh.json");
+    const EMPTY: &str = include_str!("../../scripts/fixtures/midnights-bodies/empty-window.json");
+    const PLANTED: [&str; 6] = ["<img", "<script", "/var/lib", "midnights.db", "onerror", "drop-me"];
+
+    type Log = Arc<Mutex<Vec<(String, bool)>>>;
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Log) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    /// `code` with `body` after `delay`. `headers_first` writes the head at once and the body only after the delay
+    /// (stall). Otherwise the whole response waits (slow).
+    fn serve_delayed(code: u16, delay: std::time::Duration, headers_first: bool, body: &str) -> String {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let _ = read_head(&mut s);
+                let bytes = body.as_bytes().to_vec();
+                let header = format!(
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                    bytes.len()
+                );
+                if headers_first {
+                    let _ = s.write_all(header.as_bytes());
+                    let _ = s.flush();
+                    std::thread::sleep(delay);
+                    let _ = s.write_all(&bytes);
+                } else {
+                    std::thread::sleep(delay);
+                    let _ = s.write_all(header.as_bytes());
+                    let _ = s.write_all(&bytes);
+                }
+                let _ = s.flush();
+                break;
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn timed_call(base: &str) -> (serde_json::Value, std::time::Duration) {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+        let rt = rt();
+        rt.block_on(async {
+            let t0 = std::time::Instant::now();
+            let v = fetch_midnights().await.expect("command returns Ok");
+            (v, t0.elapsed())
+        })
+    }
+
+    fn call(base: &str) -> serde_json::Value {
+        timed_call(base).0
+    }
+
+    fn assert_timeout_window(elapsed: std::time::Duration) {
+        assert!(elapsed >= std::time::Duration::from_millis(4500), "elapsed {elapsed:?} is under 4.5 s");
+        assert!(elapsed < std::time::Duration::from_secs(6), "elapsed {elapsed:?} is not under 6 s");
+    }
+
+    fn assert_no_planted(v: &serde_json::Value) {
+        let text = v.to_string();
+        for p in PLANTED {
+            assert!(!text.contains(p), "{p} leaked: {text}");
+        }
+    }
+
+    /// The consumed shape: 7 top keys, stored 3, every row 5, totals 3.
+    fn assert_consumed_shape(body: &serde_json::Value) {
+        let top = body.as_object().unwrap();
+        let mut keys: Vec<&str> = top.keys().map(|k| k.as_str()).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["as_of", "days", "days_requested", "schema_version", "stored", "today", "totals"]);
+        assert_eq!(top["stored"].as_object().unwrap().len(), 3);
+        assert!(!top["stored"].as_object().unwrap().contains_key("retention_days"));
+        assert_eq!(top["totals"].as_object().unwrap().len(), 3);
+        for r in top["days"].as_array().unwrap() {
+            assert_eq!(r.as_object().unwrap().len(), 5);
+        }
+    }
+
+    fn hostile_body() -> String {
+        let mut b: serde_json::Value = serde_json::from_str(OK).unwrap();
+        let o = b.as_object_mut().unwrap();
+        o.insert("source".into(), json!("<img src=x onerror=alert(1)>"));
+        o.insert("tz".into(), json!("/var/lib/magneto-api/midnights.db"));
+        o.insert("path".into(), json!("/var/lib/magneto-api/midnights.db"));
+        o.insert("extra".into(), json!("drop-me"));
+        o.get_mut("stored").unwrap().as_object_mut().unwrap().insert("retention_days".into(), json!("<script>alert(1)</script>"));
+        o.get_mut("totals").unwrap().as_object_mut().unwrap().insert("note".into(), json!("<script>x</script>"));
+        o.get_mut("days").unwrap().as_array_mut().unwrap()[30].as_object_mut().unwrap().insert("src".into(), json!("/var/lib/x"));
+        b.to_string()
+    }
+
+    #[test]
+    fn e2e_one_get_on_the_fixed_path() {
+        let (base, log) = serve(200, OK);
+        let v = call(&base);
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].0, "GET /telemetry/mystique/energy/midnights?days=31 HTTP/1.1");
+        assert!(got[0].1, "the dummy bearer token was sent");
+    }
+
+    #[test]
+    fn e2e_ok_fresh_empty_pass_the_consumed_keys_only() {
+        for (name, raw, present) in [("ok", OK, 29), ("fresh", FRESH, 1), ("empty", EMPTY, 0)] {
+            let (base, _) = serve(200, raw);
+            let v = call(&base);
+            assert_eq!(v["code"], 200, "{name}");
+            assert_eq!(v["reason"], json!(null), "{name}");
+            assert_consumed_shape(&v["body"]);
+            assert_eq!(v["body"]["days"].as_array().unwrap().len(), 31, "{name}");
+            assert_eq!(v["body"]["totals"]["present"], json!(present), "{name}");
+            let text = v.to_string();
+            assert!(!text.contains("Europe/Lisbon"), "{name}: tz dropped");
+            assert!(!text.contains("magneto-api Lisbon-midnight"), "{name}: source dropped");
+            assert!(!text.contains("as_of_t"), "{name}: as_of_t dropped");
+            let parsed: serde_json::Value = serde_json::from_str(raw).unwrap();
+            assert_eq!(v["body"]["days"], parsed["days"], "{name}: rows unchanged");
+        }
+    }
+
+    #[test]
+    fn e2e_hostile_extras_dropped() {
+        let (base, _) = serve(200, &hostile_body());
+        let v = call(&base);
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        assert_consumed_shape(&v["body"]);
+        assert_no_planted(&v);
+        assert!(!v.to_string().contains('/'), "no slash survives: {v}");
+    }
+
+    #[test]
+    fn e2e_wait_and_tz_503_are_reason_ids_only() {
+        let cases = [
+            (r#"{"detail":"no energy snapshots yet"}"#, "wait"),
+            (r#"{"detail":"timezone unavailable"}"#, "tz"),
+            (r#"{"detail":"unavailable"}"#, "http_error"),
+            (r#"{"detail":"no energy snapshots yet "}"#, "http_error"),
+            (r#"{"detail":["no energy snapshots yet"]}"#, "http_error"),
+            ("Service Unavailable", "http_error"),
+            ("", "http_error"),
+        ];
+        for (raw, reason) in cases {
+            let (base, _) = serve(503, raw);
+            let v = call(&base);
+            assert_eq!(v, json!({"code": 503, "body": null, "reason": reason}), "{raw}");
+            let text = v.to_string();
+            assert!(!text.contains("snapshots") && !text.contains("timezone") && !text.contains("detail"), "{text}");
+        }
+    }
+
+    #[test]
+    fn e2e_codes_reason_only() {
+        let cases = [
+            (401u16, r#"{"detail":"Invalid token"}"#, "unauthorized"),
+            (404, r#"{"detail":"Not Found"}"#, "not_found"),
+            (422, r#"{"detail":[{"msg":"Input should be less than or equal to 400"}]}"#, "http_error"),
+            (500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#, "http_error"),
+            (502, "Bad Gateway", "http_error"),
+            (504, "Gateway Timeout", "http_error"),
+        ];
+        for (code, raw, reason) in cases {
+            let (base, _) = serve(code, raw);
+            let v = call(&base);
+            assert_eq!(v, json!({"code": code, "body": null, "reason": reason}), "{code}");
+            let text = v.to_string();
+            for bad in ["Invalid", "Not Found", "detail", "MAGNETO_API_TOKEN", "Gateway", "Input"] {
+                assert!(!text.contains(bad), "{code}: {text}");
+            }
+        }
+    }
+
+    #[test]
+    fn e2e_bad_json_and_bad_shapes() {
+        let (base, _) = serve(200, "{");
+        assert_eq!(call(&base), json!({"code": 200, "body": null, "reason": "bad_json"}));
+        for raw in [
+            "[1,2]",
+            "null",
+            "\"<script>\"",
+            r#"{"schema_version":1,"stored":"<script>"}"#,
+            r#"{"schema_version":1,"days":"<img>"}"#,
+            r#"{"schema_version":1,"days":["<img src=x>"]}"#,
+            r#"{"schema_version":1,"totals":[1]}"#,
+        ] {
+            let (base, _) = serve(200, raw);
+            assert_eq!(call(&base), json!({"code": 200, "body": null, "reason": "bad_payload"}), "{raw}");
+        }
+        let mut big: serde_json::Value = serde_json::from_str(OK).unwrap();
+        let row = big["days"][0].clone();
+        big["days"] = serde_json::Value::Array(vec![row; 401]);
+        assert_eq!(
+            midnights_result(MidnightsOutcome::Json(big)),
+            json!({"code": 200, "body": null, "reason": "bad_payload"})
+        );
+        // A missing key stays missing and a wrong kind passes as is: the card's normalizeMidnights rejects both.
+        let (base, _) = serve(200, r#"{"schema_version":"1","today":7,"extra":"drop-me"}"#);
+        let v = call(&base);
+        assert_eq!(v, json!({"code": 200, "body": {"schema_version": "1", "today": 7}, "reason": null}));
+        assert_eq!(
+            midnights_result(MidnightsOutcome::BodyRead { timeout: false }),
+            json!({"code": 200, "body": null, "reason": "bad_json"})
+        );
+    }
+
+    #[test]
+    fn e2e_down_is_unreachable() {
+        assert_eq!(
+            midnights_result(MidnightsOutcome::Send { timeout: false }),
+            json!({"code": null, "body": null, "reason": "unreachable"})
+        );
+        assert_eq!(
+            midnights_result(MidnightsOutcome::ClientBuild),
+            json!({"code": null, "body": null, "reason": "unreachable"})
+        );
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        assert_eq!(call(&base), json!({"code": null, "body": null, "reason": "unreachable"}));
+    }
+
+    #[test]
+    fn e2e_slow_valid_body_is_timeout() {
+        let base = serve_delayed(200, std::time::Duration::from_secs(6), false, OK);
+        let (v, elapsed) = timed_call(&base);
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "timeout"}));
+        assert_timeout_window(elapsed);
+    }
+
+    #[test]
+    fn e2e_stalled_body_is_timeout() {
+        let base = serve_delayed(200, std::time::Duration::from_secs(6), true, OK);
+        let (v, elapsed) = timed_call(&base);
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "timeout"}));
+        assert_timeout_window(elapsed);
+    }
+
+    #[test]
+    fn e2e_stalled_503_detail_is_http_error() {
+        let base = serve_delayed(503, std::time::Duration::from_secs(6), true, r#"{"detail":"no energy snapshots yet"}"#);
+        let (v, elapsed) = timed_call(&base);
+        assert_eq!(v, json!({"code": 503, "body": null, "reason": "http_error"}));
+        assert_timeout_window(elapsed);
+    }
+
+    #[test]
+    fn pick_equals_the_web_pick() {
+        // scripts/fixtures/midnights-golden.json: raw bodies and web pickMidnights output (magneto-web b1a53858).
+        let g: serde_json::Value = serde_json::from_str(include_str!("../../scripts/fixtures/midnights-golden.json")).unwrap();
+        for name in ["ok", "fresh", "empty", "hostile"] {
+            let got = midnights_result(MidnightsOutcome::Json(g["raw"][name].clone()));
+            assert_eq!(got["reason"], json!(null), "{name}");
+            assert_eq!(got["body"], g["picks"][name], "{name}: Rust pick differs from the web pick");
+        }
+        assert_no_planted(&midnights_result(MidnightsOutcome::Json(g["raw"]["hostile"].clone())));
+    }
+
+    #[test]
+    fn token_empty_sends_nothing() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        for blank in ["", "   ", "\t"] {
+            std::env::set_var("MAGNETO_API_TOKEN", blank);
+            let n = log.lock().unwrap().len();
+            let v = rt().block_on(async { fetch_midnights().await.expect("command returns Ok") });
+            assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
         }
         std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
     }
