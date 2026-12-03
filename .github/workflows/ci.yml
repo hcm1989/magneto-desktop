@@ -80,6 +80,13 @@ jobs:
         env:
           STATE_PERSIST_BASE: e7d1fc8ff50b5778155449a75eba39a8a64bb8ed
         run: node scripts/check-state-persist.mjs --base
+      - run: node scripts/check-midnights.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-midnights.mjs
+      - run: TZ=Europe/Lisbon node scripts/check-midnights.mjs
+      - name: check-midnights --base (fail-on-main, v1.85)
+        env:
+          MIDNIGHTS_BASE: 18b04bfd81c0b1773d18bedb5177fa4694093899
+        run: node scripts/check-midnights.mjs --base
       - run: node scripts/check-integrity-card.mjs
       - run: node scripts/check-continuity-sessions.mjs
       - name: check-continuity-sessions --base (fail-on-main, v1.75)
@@ -247,9 +254,20 @@ jobs:
           out=$(cargo test --locked state_persist_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in state_persist_tests"; exit 1; }
+      - name: cargo test --locked (midnight readings, v1.85)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked midnights_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 12 passed; 0 failed' || { echo "FAIL: expected 12 passed in midnights_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 121 passed; 0 failed' || { echo "FAIL: expected 121 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 133 passed; 0 failed' || { echo "FAIL: expected 133 passed; 0 failed in the unfiltered run"; exit 1; }
+      - name: cargo build --locked (app binary for the v1.85 leak scan)
+        working-directory: src-tauri
+        run: cargo build --locked
+      - name: check-midnights --post-build (leak scan of the fresh app binary, v1.85)
+        run: node scripts/check-midnights.mjs --post-build

@@ -272,6 +272,28 @@
       #mystique-integrity .ig-line { margin: 0.12rem 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
       #mystique-integrity .ig-foot { margin: 0.55rem 0 0; font-size: 0.75rem; color: #9ca3af; font-variant-numeric: tabular-nums; }
       #mystique-integrity .ig-err { margin: 0.45rem 0 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #midnights { position: relative; overflow: hidden; cursor: default; min-width: 0; }
+      #midnights .md-accent { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, rgba(125,211,252,0.85), rgba(125,211,252,0.15) 55%, rgba(125,211,252,0) 100%); }
+      #midnights .md-head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 0.35rem; }
+      #midnights h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0; }
+      #midnights .md-pill { font-size: 0.78rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+      #midnights .md-green { color: #6ee7a8; }
+      #midnights .md-grey { color: #6b7280; }
+      #midnights .md-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #midnights .md-list { list-style: none; margin: 0; padding: 0; }
+      #midnights .md-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 0.15rem 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+      #midnights .md-num { color: #e5e7eb; }
+      #midnights .md-muted { color: #9ca3af; }
+      #midnights .md-label { min-width: 8.5rem; }
+      #midnights .md-value { min-width: 7rem; text-align: right; }
+      #midnights .md-note { color: #9ca3af; overflow-wrap: anywhere; }
+      #midnights .md-msg { margin: 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #midnights .md-msg.md-err { color: #f0a8a8; }
+      #midnights .md-msg.md-loading { color: #6b7280; }
+      #midnights .md-data { min-width: 0; }
+      #midnights .md-dim { opacity: 0.6; }
+      #midnights .md-sum { margin: 0.4rem 0 0.2rem; font-size: 0.8rem; color: #9ca3af; }
+      #midnights .md-foot { margin: 0.5rem 0 0; font-size: 0.78rem; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     </style>
   </head>
   <body>
@@ -417,6 +439,17 @@
       <section id="mystique-energy-months" aria-label="Mystique energy by month">
         <h2>Mystique energy by month · read-only</h2>
         <p class="em-muted">loading…</p>
+      </section>
+
+      <!-- v1.85: read-only midnight meter readings (web v1.84) — own 300 s chain; days=31 is a Rust constant; no controls -->
+      <section id="midnights" data-midnights="1" aria-labelledby="midnights-title" title="Midnight energy readings from the API's stored snapshots (read-only). A day with no snapshot shows no reading. Information only.">
+        <div class="md-accent" aria-hidden="true"></div>
+        <div class="md-head">
+          <h2 id="midnights-title">Midnight meter readings · read-only</h2>
+          <span class="md-pill" hidden></span>
+        </div>
+        <p class="md-caption">Meter energy reading stored at each Lisbon midnight (the API's snapshots). Readings only: not daily use, no totals, no euros.</p>
+        <div class="md-body" role="group" aria-label="Midnight meter readings · read-only: loading"><p class="md-msg md-loading">loading…</p></div>
       </section>
 
       </div>
@@ -656,6 +689,7 @@
     <script src="dht-stats.js"></script>
     <script src="energy-months.js"></script>
     <script src="integrity-card.js"></script>
+    <script src="midnights.js"></script>
     <script src="main.js"></script>
   </body>
 </html>

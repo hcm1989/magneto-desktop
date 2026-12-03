@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.85 — desktop midnight meter readings card
+
+Read-only **Midnight meter readings** card in the Mystique group, directly after the monthly card. It shows the API's stored Lisbon-midnight meter readings from `GET /telemetry/mystique/energy/midnights?days=31` (magneto-api v1.83) with the same states and the same wording as the web v1.84 card (magneto-web `b1a53858`, `lib/midnights.mjs`). Readings only: no daily use, no totals, no euros. Rust command `fetch_midnights` returns `{code, body, reason}` only: the consumed keys (source, tz, as_of_t, retention_days and any extra key are dropped), and the two fixed 503 answers become the reason ids `wait` and `tz`. A path, an env value, a token or an API error string never reaches the WebView. The card has its own 300 s chain, paused while hidden; it does not feed the Mystique summary, the 12 s tick or the Refresh button. Last good rows stay for 3 failed polls (timeout, unreachable, 502/503/504), then the error with the last good time. A 401 drops them at once. The waiting 503, the timezone 503, a bad payload and an unset token are not kept. Version stays **0.16.0**.
+
+- `scripts/check-midnights.mjs` (DM1-DM13) runs in CI under UTC, Europe/Lisbon and America/Los_Angeles, as `--base` (fail-on-main) and as `--post-build` after `cargo build` (the only run that scans the app binary; a plain run never scans build output). It splits text on CRLF or LF and re-runs its line-based rows on a CRLF twin.
+- The loopback fake is `scripts/fake-magneto-api-v185.mjs` on 127.0.0.1:8765. The dummy token is named only in `scripts/` and `docs/v185-prove-steps.md`, never in this file. The golden `scripts/fixtures/midnights-golden.json` is generated from the web model by `scripts/gen-midnights-golden.mjs`; do not hand-edit it.
+- Helder's Windows prove is `docs/v185-prove-steps.md`. No screenshots are committed.
+
 ## v1.82 — desktop state-saving card
 
 Read-only **State saving** card in the Health group, directly after the leaf-age card. It shows the saver counters from `GET /state/persist` (magneto-api 0.119.0) with the same states and the same wording as the web v1.81 card (magneto-web `d7161d93`, `lib/state-persist.mjs`). Rust command `fetch_state_persist` returns `{code, body, reason}` only. `last_error` is a category id before it can reach the WebView. A path, an env value, a token or an API error string does not. The card has its own 30 s chain, paused while hidden, and it does not feed the Health summary or the 12 s tick. Last good data stays for 3 failed polls, then the error. A 401 drops the last good data at once. An unset token is not kept. Version stays **0.16.0**.

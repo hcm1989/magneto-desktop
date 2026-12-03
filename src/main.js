@@ -1950,6 +1950,7 @@ window.addEventListener("DOMContentLoaded", () => {
   startLeavesAge();
   startDhtStats();
   startStatePersist();
+  startMidnights();
 });
 
 // v1.29 (R1-desktop): read-only Relays card — own 10 s chain (never the 12 s tick, never the Refresh
@@ -2089,6 +2090,29 @@ function startStatePersist() {
     doc: document,
   });
   void statePersistCtrl.start();
+}
+
+// v1.85: read-only midnight meter readings (Mystique group, after the monthly card) — own 300 s chain (never the
+// 12 s tick, never the Refresh button), paused while hidden. GET /telemetry/mystique/energy/midnights?days=31 via
+// fetch_midnights. Display only: it does not feed the Mystique summary.
+let midnightsCtrl = null;
+function startMidnights() {
+  const host = document.getElementById("midnights");
+  if (!host || !window.Midnights || midnightsCtrl) return;
+  const MD = window.Midnights;
+  MD.renderMidnightsCard(host, MD.buildMidnightsCard(MD.createMidnightsState()));
+  midnightsCtrl = MD.createMidnightsController({
+    fetchFn: async () => {
+      try {
+        return MD.fromInvoke(await invoke("fetch_midnights"));
+      } catch (e) {
+        return MD.fromInvoke(null);
+      }
+    },
+    onCard: (card) => MD.renderMidnightsCard(host, card),
+    doc: document,
+  });
+  void midnightsCtrl.start();
 }
 
 // v1.01: read-only load-shed dry-run SUMMARY line — own 60 s chain (never the 12 s tick, never the
