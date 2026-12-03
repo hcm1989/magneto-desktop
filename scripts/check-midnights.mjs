@@ -15,6 +15,9 @@
  * --root=<absolute dir>: the rows against another tree (no git; box evidence that the rows fail on main).
  * --post-build: also scan the built binary (MIDNIGHTS_BIN, read only here; default src-tauri/target/debug/magneto-desktop[.exe]).
  * Git is spawned with an argument array and shell: false.
+ * v1.85.1: DM13 no longer depends on file age. Its copies keep their source mtime (utimesSync, so Linux behaves like
+ *   Windows CopyFileW) and the planted binary is timed against the newest COPY, not the wall clock; CI adds a cell that
+ *   ages a copy of the tree by 2 h. Every DM11-DM13 failure path records a note (printed with MIDNIGHTS_DEBUG=1).
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -408,10 +411,16 @@ function dm10(ci) {
   const post = idx("run: node scripts/check-midnights.mjs --post-build");
   const tests = L.findIndex((l) => l.includes("cargo test --locked midnights_tests -- --test-threads=1"));
   const tpin = L.findIndex((l) => l.includes("test result: ok. 12 passed; 0 failed") && l.includes("midnights_tests"));
+  const agedPlain = idx('node "$aged/scripts/check-midnights.mjs"');
+  const agedPost = idx('MIDNIGHTS_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-midnights.mjs" --post-build');
+  const agedTouch = L.findIndex((l) => l.includes("touch -d '2 hours ago'"));
   const unf = L.findIndex((l) => l.includes("grep -q 'test result: ok. 133 passed; 0 failed'"));
-  if ([plain, la, lis, base, baseEnv, build, post, tests, tpin, unf].some((i) => i < 0)) { notes.push("DM10 " + J([plain, la, lis, base, baseEnv, build, post, tests, tpin, unf])); return false; }
-  if (!(baseEnv < base && build < post)) return false;
-  return L.filter((l) => l.includes("check-midnights.mjs")).length === 5;
+  const at = [plain, la, lis, base, baseEnv, build, post, tests, tpin, unf, agedTouch, agedPlain, agedPost];
+  if (at.some((i) => i < 0)) { notes.push("DM10 " + J(at)); return false; }
+  if (!(baseEnv < base && build < post && build < agedTouch && agedTouch < agedPlain && agedPlain < agedPost)) { notes.push("DM10 order " + J(at)); return false; }
+  const n = L.filter((l) => l.includes("check-midnights.mjs")).length;
+  if (n !== 7) { notes.push("DM10 check-midnights lines " + n); return false; }
+  return true;
 }
 
 // ---------- DM11: leaks. Source: the dummy token only in scripts/ and docs/; the Rust test token only in its module.
@@ -466,8 +475,8 @@ function postBuildScan(root, bin) {
   return { ok, line: "DM11 build-scan " + (ok ? "OK" : "FAIL") + ": binary " + buf.length + " bytes, hits dummy=" + counts[0] + " rust-test-token=" + counts[1] + " gen=" + gen };
 }
 function sourceScan(ctx) {
-  if (!ctx.entries || !ctx.mdText || !scanSelfTest()) return false;
-  if (ctx.mdText.includes("192.168.") || ctx.mdText.includes(DUMMY) || ctx.mdText.includes(RUST_TOKEN)) return false;
+  if (!ctx.entries || !ctx.mdText || !scanSelfTest()) { notes.push("DM11 source-scan inputs " + J([!!ctx.entries, !!ctx.mdText, scanSelfTest()])); return false; }
+  if (ctx.mdText.includes("192.168.") || ctx.mdText.includes(DUMMY) || ctx.mdText.includes(RUST_TOKEN)) { notes.push("DM11 LAN address or token in src/midnights.js"); return false; }
   for (const [name, text] of ctx.entries) {
     if (text.includes(DUMMY) && !name.startsWith("scripts/") && !name.startsWith("docs/")) { notes.push("DM11 dummy in " + name); return false; }
     if (text.includes(RUST_TOKEN) && name !== "src-tauri/src/lib.rs" && !name.startsWith("scripts/") && !name.startsWith("docs/")) { notes.push("DM11 rust token in " + name); return false; }
@@ -480,12 +489,13 @@ function dm11(ctx) {
   if (!ctx.postBuild) { ctx.buildLine = "DM11 build-scan SKIPPED: a plain run never scans build output (unknown provenance); CI runs --post-build after cargo build"; return src; }
   const r = postBuildScan(ctx.root, binPath(ctx.root));
   ctx.buildLine = r.line;
+  if (!r.ok) notes.push("DM11 " + r.line);
   return src && r.ok;
 }
 
 // ---------- DM12: CRLF twin: DM3, DM7, DM8, DM10 on a copy with every line ending CRLF; plus a planted foreign build ----------
 async function dm12(ctx) {
-  if (!ctx.root || !ctx.model) return false;
+  if (!ctx.root || !ctx.model) { notes.push("DM12 no root or model"); return false; }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dm12-"));
   try {
     const files = ["src/index.html", "src/main.js", "src-tauri/src/lib.rs", ".github/workflows/ci.yml", "scripts/fixtures/midnights-golden.json"];
@@ -496,10 +506,10 @@ async function dm12(ctx) {
     }
     const R = treeReader(tmp);
     const crs = files.map((f) => R.rd(f).split("\n").filter((l) => l.endsWith("\r")).length);
-    if (crs.some((n) => n < 5)) return false; // an LF-only split of the twin keeps a CR on every line (the v1.84 defect would show)
+    if (crs.some((n) => n < 5)) { notes.push("DM12 CR counts " + J(crs)); return false; } // an LF-only split of the twin keeps a CR on every line (the v1.84 defect would show)
     const naive = lines(R.rd("src/index.html")).some((l) => l.endsWith("\r"));
-    if (naive) return false;
-    let g; try { g = JSON.parse(R.rd("scripts/fixtures/midnights-golden.json")); } catch { return false; }
+    if (naive) { notes.push("DM12 lines() kept a CR"); return false; }
+    let g; try { g = JSON.parse(R.rd("scripts/fixtures/midnights-golden.json")); } catch { notes.push("DM12 golden twin not JSON"); return false; }
     if (!dm3(ctx.model, g, R.rd("scripts/fixtures/midnights-golden.json"))) { notes.push("DM12 dm3"); return false; }
     if (!dm7(R.rd("src/index.html"), R.rd("src/main.js"), ctx.model)) { notes.push("DM12 dm7"); return false; }
     if (!dm8(R.rd("src-tauri/src/lib.rs"))) { notes.push("DM12 dm8"); return false; }
@@ -509,29 +519,43 @@ async function dm12(ctx) {
 }
 
 // ---------- DM13: stale build output (M-3 lesson): a plain run ignores a planted foreign binary; --post-build rejects it ----------
+// v1.85.1: independent of file age. The copies keep their source mtime (Windows CopyFileW does; Linux copyFileSync does
+// not, so utimesSync makes both alike), and the planted binary is timed against the newest copy: old = newest - 1 h,
+// fresh = max(now, newest) + 5 s. Every failure path records a note.
+const DM13_FILES = ["src/midnights.js", "src-tauri/src/lib.rs", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock", "src-tauri/tauri.conf.json"];
 function dm13(ctx) {
-  if (!ctx.root || !ctx.model) return false;
+  const no = (why) => { notes.push("DM13 " + why); return false; };
+  if (!ctx.root || !ctx.model) return no("no root or model");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dm13-"));
   try {
     for (const d of ["src", "src-tauri/src"]) fs.mkdirSync(path.join(tmp, d), { recursive: true });
-    for (const f of ["src/midnights.js", "src-tauri/src/lib.rs", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock", "src-tauri/tauri.conf.json"]) fs.copyFileSync(path.join(ctx.root, f), path.join(tmp, f));
+    for (const f of DM13_FILES) {
+      const src = path.join(ctx.root, f), dst = path.join(tmp, f);
+      fs.copyFileSync(src, dst);
+      const st = fs.statSync(src);
+      fs.utimesSync(dst, st.atime, st.mtime);
+    }
+    const newest = newestSourceMs(tmp);
     const bin = path.join(tmp, "src-tauri/target/debug/magneto-desktop");
     fs.mkdirSync(path.dirname(bin), { recursive: true });
     const foreign = Buffer.concat([Buffer.alloc(2 << 20, 0x41), Buffer.from("x" + DUMMY + "x", "latin1"), Buffer.from(DUMMY, "utf16le")]);
     fs.writeFileSync(bin, foreign);
-    const old = new Date(Date.now() - 3600e3);
+    const old = new Date(newest - 3600e3);
     fs.utimesSync(bin, old, old);
     const plainCtx = { ...ctx, root: tmp, postBuild: false };
-    if (!dm11(plainCtx) || !plainCtx.buildLine.includes("SKIPPED")) return false;  // plain: never scanned, still PASS
+    if (!dm11(plainCtx) || !plainCtx.buildLine.includes("SKIPPED")) return no("plain run scanned or failed: " + plainCtx.buildLine);  // plain: never scanned, still PASS
     const stale = postBuildScan(tmp, bin);
-    if (stale.ok || !stale.line.includes("stale build")) return false;
-    const now = new Date(Date.now() + 5000);
+    if (stale.ok || !stale.line.includes("stale build")) return no("planted old binary not stale: " + stale.line);
+    const now = new Date(Math.max(Date.now(), newest) + 5000);
     fs.utimesSync(bin, now, now);
     const fresh = postBuildScan(tmp, bin);
-    if (fresh.ok || !fresh.line.includes("dummy=2")) return false;                 // fresh but planted: the needle is counted
+    if (fresh.ok || !fresh.line.includes("dummy=2")) return no("planted fresh binary not counted: " + fresh.line);  // fresh but planted: the needle is counted
     fs.writeFileSync(bin, Buffer.alloc(2 << 20, 0x41)); fs.utimesSync(bin, now, now);
-    if (!postBuildScan(tmp, bin).ok) return false;                                  // fresh and clean: OK
-    return !postBuildScan(tmp, bin + ".absent").ok;                                  // absent: FAIL, never skipped
+    const clean = postBuildScan(tmp, bin);
+    if (!clean.ok) return no("fresh clean binary not OK: " + clean.line);                                          // fresh and clean: OK
+    const absent = postBuildScan(tmp, bin + ".absent");
+    if (absent.ok) return no("absent binary not FAIL: " + absent.line);                                            // absent: FAIL, never skipped
+    return true;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
