@@ -2338,6 +2338,134 @@ async fn fetch_midnights() -> Result<serde_json::Value, String> {
     }
 }
 
+// v1.88: GET /telemetry/mystique/energy/months/cost?months=12 (magneto-api 0.121.0). One fixed path literal: nothing
+// from the webview reaches the query. Returns only {code, body, reason}. body is the consumed keys (web
+// lib/months-cost.mjs pickMonthsCost @ 77100494 :203-220): source, tz, as_of_t, prices.source / rounding,
+// snapshots.retention_days and any extra key are dropped before the value can reach the WebView, and a row's reason
+// is one of the two canonical texts on an unknown row, else null (web canonReason :110-113, M-2). A 503 detail is
+// compared for equality with the two fixed API strings and becomes a reason id; no API text is ever returned. Send and
+// body-read errors test is_timeout() before any decode classification. The card's normalizeMonthsCost validates.
+const MONTHS_COST_PATH: &str = "/telemetry/mystique/energy/months/cost?months=12";
+const MONTHS_COST_TOP_KEYS: [&str; 4] = ["schema_version", "as_of", "today", "months_requested"];
+const MONTHS_COST_PRICE_KEYS: [&str; 3] = ["energy_eur_per_kwh", "power_eur_per_day", "vat_included"];
+const MONTHS_COST_SNAP_KEYS: [&str; 3] = ["count", "first_day", "last_day"];
+const MONTHS_COST_ROW_KEYS: [&str; 11] = [
+    "month", "start_day", "end_day", "days_in_month", "days_covered", "status", "wh", "kwh", "energy_eur", "power_eur", "total_eur",
+];
+const MONTHS_COST_TOTAL_KEYS: [&str; 11] = [
+    "months_ok", "months_partial", "months_in_progress", "months_pending", "months_unknown", "months_priced", "months_unpriced",
+    "kwh", "energy_eur", "power_eur", "total_eur",
+];
+const MONTHS_COST_MAX_ROWS: usize = 24;
+
+enum MonthsCostOutcome {
+    NoToken,
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    Unavailable(Option<serde_json::Value>),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn months_cost_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+/// The two reason texts the API sends, by equality, on an unknown row only; anything else is null.
+fn months_cost_reason(row: &serde_json::Map<String, serde_json::Value>) -> serde_json::Value {
+    if row.get("status").and_then(|s| s.as_str()) != Some("unknown") {
+        return serde_json::Value::Null;
+    }
+    match row.get("reason").and_then(|r| r.as_str()) {
+        Some("missing snapshot") => serde_json::Value::from("missing snapshot"),
+        Some("counter decreased") => serde_json::Value::from("counter decreased"),
+        _ => serde_json::Value::Null,
+    }
+}
+
+/// Consumed keys only. A missing key stays missing and a wrong scalar kind is copied as is (the card's
+/// normalizeMonthsCost turns both into a bad payload). A non-object prices / snapshots / totals / row, a non-array
+/// months or more than 24 rows is None (bad_payload): then nothing of the body reaches the WebView.
+fn months_cost_pick(obj: &serde_json::Map<String, serde_json::Value>) -> Option<serde_json::Value> {
+    let mut out = midnights_copy(obj, &MONTHS_COST_TOP_KEYS);
+    if let Some(v) = obj.get("prices") {
+        out.insert("prices".into(), serde_json::Value::Object(midnights_copy(v.as_object()?, &MONTHS_COST_PRICE_KEYS)));
+    }
+    if let Some(v) = obj.get("snapshots") {
+        out.insert("snapshots".into(), serde_json::Value::Object(midnights_copy(v.as_object()?, &MONTHS_COST_SNAP_KEYS)));
+    }
+    if let Some(v) = obj.get("months") {
+        let rows = v.as_array()?;
+        if rows.len() > MONTHS_COST_MAX_ROWS {
+            return None;
+        }
+        let mut picked = Vec::with_capacity(rows.len());
+        for r in rows {
+            let r = r.as_object()?;
+            let mut o = midnights_copy(r, &MONTHS_COST_ROW_KEYS);
+            o.insert("reason".into(), months_cost_reason(r));
+            picked.push(serde_json::Value::Object(o));
+        }
+        out.insert("months".into(), serde_json::Value::Array(picked));
+    }
+    if let Some(v) = obj.get("totals") {
+        out.insert("totals".into(), serde_json::Value::Object(midnights_copy(v.as_object()?, &MONTHS_COST_TOTAL_KEYS)));
+    }
+    Some(serde_json::Value::Object(out))
+}
+
+fn months_cost_result(outcome: MonthsCostOutcome) -> serde_json::Value {
+    match outcome {
+        MonthsCostOutcome::NoToken => months_cost_pack(None, None, Some("token_unset")),
+        MonthsCostOutcome::ClientBuild => months_cost_pack(None, None, Some("unreachable")),
+        MonthsCostOutcome::Send { timeout: true } => months_cost_pack(None, None, Some("timeout")),
+        MonthsCostOutcome::Send { timeout: false } => months_cost_pack(None, None, Some("unreachable")),
+        MonthsCostOutcome::Status(401) => months_cost_pack(Some(401), None, Some("unauthorized")),
+        MonthsCostOutcome::Status(404) => months_cost_pack(Some(404), None, Some("not_found")),
+        MonthsCostOutcome::Status(code) => months_cost_pack(Some(code), None, Some("http_error")),
+        MonthsCostOutcome::Unavailable(body) => months_cost_pack(Some(503), None, Some(midnights_503(body.as_ref()))),
+        MonthsCostOutcome::BodyRead { timeout: true } => months_cost_pack(None, None, Some("timeout")),
+        MonthsCostOutcome::BodyRead { timeout: false } => months_cost_pack(Some(200), None, Some("bad_json")),
+        MonthsCostOutcome::Json(body) => match body.as_object().and_then(months_cost_pick) {
+            Some(picked) => months_cost_pack(Some(200), Some(picked), None),
+            None => months_cost_pack(Some(200), None, Some("bad_payload")),
+        },
+    }
+}
+
+#[tauri::command]
+async fn fetch_months_cost() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(months_cost_result(MonthsCostOutcome::NoToken));
+    };
+    let Ok(client) = http() else {
+        return Ok(months_cost_result(MonthsCostOutcome::ClientBuild));
+    };
+    let res = match client
+        .get(format!("{}{MONTHS_COST_PATH}", base_url()))
+        .header("Authorization", format!("Bearer {tok}"))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(months_cost_result(MonthsCostOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code == 503 {
+        // Web reads the 503 detail with .catch(() => ({})): any body error is the plain HTTP 503 text.
+        return Ok(months_cost_result(MonthsCostOutcome::Unavailable(res.json::<serde_json::Value>().await.ok())));
+    }
+    if code != 200 {
+        return Ok(months_cost_result(MonthsCostOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(months_cost_result(MonthsCostOutcome::Json(body))),
+        Err(e) => Ok(months_cost_result(MonthsCostOutcome::BodyRead { timeout: e.is_timeout() })),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -2371,7 +2499,8 @@ pub fn run() {
             fetch_sabretooth_dht_stats,
             fetch_mystique_integrity,
             fetch_state_persist,
-            fetch_midnights
+            fetch_midnights,
+            fetch_months_cost
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -6100,6 +6229,333 @@ mod midnights_tests {
             std::env::set_var("MAGNETO_API_TOKEN", blank);
             let n = log.lock().unwrap().len();
             let v = rt().block_on(async { fetch_midnights().await.expect("command returns Ok") });
+            assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
+        }
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+}
+
+#[cfg(test)]
+mod months_cost_tests {
+    // v1.88: GET /telemetry/mystique/energy/months/cost?months=12. Dummy token t-months-cost only. Never remove_var.
+    // Loopback listeners only. The timeout test starts its timer after env_lock(), inside block_on, immediately before
+    // the await (v1.82 M-1).
+    use super::*;
+    use serde_json::json;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    const TOKEN: &str = "t-months-cost";
+    const OK: &str = include_str!("../../scripts/fixtures/months-cost-bodies/ok.json");
+    const MIXED: &str = include_str!("../../scripts/fixtures/months-cost-bodies/mixed.json");
+    const PENDING: &str = include_str!("../../scripts/fixtures/months-cost-bodies/pending.json");
+    const YOUNG: &str = include_str!("../../scripts/fixtures/months-cost-bodies/young.json");
+    const PRICED2: &str = include_str!("../../scripts/fixtures/months-cost-bodies/priced-2.json");
+    const MID: &str = include_str!("../../scripts/fixtures/months-cost-bodies/mid-month.json");
+    const PLANTED: [&str; 7] = ["<img", "<script", "/var/lib", "energy.db", "onerror", "drop-me", "constructor"];
+
+    type Log = Arc<Mutex<Vec<(String, bool)>>>;
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Log) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_slow(delay: std::time::Duration, body: &str) -> String {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let _ = read_head(&mut s);
+                std::thread::sleep(delay);
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = s.flush();
+                break;
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn timed_call(base: &str) -> (serde_json::Value, std::time::Duration) {
+        let _g = env_lock();
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+        let rt = rt();
+        rt.block_on(async {
+            let t0 = std::time::Instant::now();
+            let v = fetch_months_cost().await.expect("command returns Ok");
+            (v, t0.elapsed())
+        })
+    }
+
+    fn call(base: &str) -> serde_json::Value {
+        timed_call(base).0
+    }
+
+    fn assert_no_planted(v: &serde_json::Value) {
+        let text = v.to_string();
+        for p in PLANTED {
+            assert!(!text.contains(p), "{p} leaked: {text}");
+        }
+    }
+
+    /// The consumed shape: 8 top keys, prices 3, snapshots 3, every row 12, totals 11.
+    fn assert_consumed_shape(body: &serde_json::Value) {
+        let top = body.as_object().unwrap();
+        let mut keys: Vec<&str> = top.keys().map(|k| k.as_str()).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, ["as_of", "months", "months_requested", "prices", "schema_version", "snapshots", "today", "totals"]);
+        assert_eq!(top["prices"].as_object().unwrap().len(), 3);
+        assert_eq!(top["snapshots"].as_object().unwrap().len(), 3);
+        assert_eq!(top["totals"].as_object().unwrap().len(), 11);
+        for r in top["months"].as_array().unwrap() {
+            assert_eq!(r.as_object().unwrap().len(), 12);
+        }
+    }
+
+    fn hostile_body() -> String {
+        let mut b: serde_json::Value = serde_json::from_str(MIXED).unwrap();
+        let o = b.as_object_mut().unwrap();
+        o.insert("source".into(), json!("<img src=x onerror=alert(1)>"));
+        o.insert("tz".into(), json!("/var/lib/magneto-api/energy.db"));
+        o.insert("extra".into(), json!("drop-me"));
+        o.get_mut("prices").unwrap().as_object_mut().unwrap().insert("rounding".into(), json!("<script>alert(1)</script>"));
+        o.get_mut("snapshots").unwrap().as_object_mut().unwrap().insert("retention_days".into(), json!("/var/lib/x"));
+        o.get_mut("totals").unwrap().as_object_mut().unwrap().insert("note".into(), json!("<script>x</script>"));
+        let rows = o.get_mut("months").unwrap().as_array_mut().unwrap();
+        let unknown: Vec<usize> = rows.iter().enumerate().filter(|(_, r)| r["status"] == "unknown").map(|(i, _)| i).collect();
+        rows[unknown[0]]["reason"] = json!("<img src=x onerror=alert(9)> /var/lib/magneto-api/energy.db");
+        rows[unknown[1]]["reason"] = json!("constructor");
+        rows[0].as_object_mut().unwrap().insert("src".into(), json!("/var/lib/x"));
+        b.to_string()
+    }
+
+    #[test]
+    fn e2e_one_get_on_the_fixed_path() {
+        let (base, log) = serve(200, OK);
+        let v = call(&base);
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].0, "GET /telemetry/mystique/energy/months/cost?months=12 HTTP/1.1");
+        assert!(got[0].1, "the dummy bearer token was sent");
+    }
+
+    #[test]
+    fn e2e_fixtures_pass_the_consumed_keys_only() {
+        for (name, raw, priced) in [("ok", OK, 11), ("mixed", MIXED, 7), ("pending", PENDING, 10), ("young", YOUNG, 0), ("priced-2", PRICED2, 2), ("mid-month", MID, 12)] {
+            let (base, _) = serve(200, raw);
+            let v = call(&base);
+            assert_eq!(v["code"], 200, "{name}");
+            assert_eq!(v["reason"], json!(null), "{name}");
+            assert_consumed_shape(&v["body"]);
+            assert_eq!(v["body"]["months"].as_array().unwrap().len(), 12, "{name}");
+            assert_eq!(v["body"]["totals"]["months_priced"], json!(priced), "{name}");
+            let text = v.to_string();
+            for gone in ["Europe/Lisbon", "bill_check", "as_of_t", "retention_days", "rounding", "\"source\"", "\"tz\""] {
+                assert!(!text.contains(gone), "{name}: {gone} dropped");
+            }
+            let parsed: serde_json::Value = serde_json::from_str(raw).unwrap();
+            assert_eq!(v["body"]["months"], parsed["months"], "{name}: rows unchanged (canonical reasons only)");
+            assert_eq!(v["body"]["totals"], parsed["totals"], "{name}: totals unchanged");
+        }
+    }
+
+    #[test]
+    fn e2e_hostile_extras_and_reasons_dropped() {
+        let (base, _) = serve(200, &hostile_body());
+        let v = call(&base);
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        assert_consumed_shape(&v["body"]);
+        assert_no_planted(&v);
+        let reasons: Vec<serde_json::Value> = v["body"]["months"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["status"] == "unknown")
+            .map(|r| r["reason"].clone())
+            .collect();
+        assert_eq!(reasons.iter().filter(|r| r.is_null()).count(), 2, "{reasons:?}");
+        assert!(reasons.iter().all(|r| r.is_null() || r == "missing snapshot"), "{reasons:?}");
+        let mut pend: serde_json::Value = serde_json::from_str(PENDING).unwrap();
+        let i = pend["months"].as_array().unwrap().iter().position(|r| r["status"] == "pending").unwrap();
+        pend["months"][i]["reason"] = json!("missing snapshot");
+        let got = months_cost_result(MonthsCostOutcome::Json(pend));
+        assert_eq!(got["body"]["months"][i]["reason"], json!(null), "a pending row never carries a reason");
+        let mut dec: serde_json::Value = serde_json::from_str(MIXED).unwrap();
+        let j = dec["months"].as_array().unwrap().iter().position(|r| r["status"] == "unknown").unwrap();
+        dec["months"][j]["reason"] = json!("counter decreased");
+        dec["months"][j].as_object_mut().unwrap().remove("wh");
+        let got = months_cost_result(MonthsCostOutcome::Json(dec));
+        assert_eq!(got["body"]["months"][j]["reason"], json!("counter decreased"));
+        assert!(got["body"]["months"][j].get("wh").is_none(), "a missing row key stays missing");
+    }
+
+    #[test]
+    fn e2e_wait_and_tz_503_are_reason_ids_only() {
+        let cases = [
+            (r#"{"detail":"no energy snapshots yet"}"#, "wait"),
+            (r#"{"detail":"timezone unavailable"}"#, "tz"),
+            (r#"{"detail":"<script>x</script>"}"#, "http_error"),
+            (r#"{"detail":"timezone unavailable "}"#, "http_error"),
+            ("Service Unavailable", "http_error"),
+            ("", "http_error"),
+        ];
+        for (raw, reason) in cases {
+            let (base, _) = serve(503, raw);
+            let v = call(&base);
+            assert_eq!(v, json!({"code": 503, "body": null, "reason": reason}), "{raw}");
+            let text = v.to_string();
+            assert!(!text.contains("snapshots") && !text.contains("timezone") && !text.contains("detail") && !text.contains("<script"), "{text}");
+        }
+    }
+
+    #[test]
+    fn e2e_codes_reason_only() {
+        let cases = [
+            (401u16, r#"{"detail":"Invalid token"}"#, "unauthorized"),
+            (404, r#"{"detail":"Not Found"}"#, "not_found"),
+            (422, r#"{"detail":[{"msg":"Input should be less than or equal to 13"}]}"#, "http_error"),
+            (500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#, "http_error"),
+            (502, "Bad Gateway", "http_error"),
+            (504, "Gateway Timeout", "http_error"),
+        ];
+        for (code, raw, reason) in cases {
+            let (base, _) = serve(code, raw);
+            let v = call(&base);
+            assert_eq!(v, json!({"code": code, "body": null, "reason": reason}), "{code}");
+            let text = v.to_string();
+            for bad in ["Invalid", "Not Found", "detail", "MAGNETO_API_TOKEN", "Gateway", "Input"] {
+                assert!(!text.contains(bad), "{code}: {text}");
+            }
+        }
+    }
+
+    #[test]
+    fn e2e_bad_json_and_bad_shapes() {
+        let (base, _) = serve(200, "{");
+        assert_eq!(call(&base), json!({"code": 200, "body": null, "reason": "bad_json"}));
+        for raw in [
+            "[1,2]",
+            "null",
+            "\"<script>\"",
+            r#"{"schema_version":1,"prices":"<script>"}"#,
+            r#"{"schema_version":1,"snapshots":[1]}"#,
+            r#"{"schema_version":1,"months":"<img>"}"#,
+            r#"{"schema_version":1,"months":["<img src=x>"]}"#,
+            r#"{"schema_version":1,"totals":[1]}"#,
+        ] {
+            let (base, _) = serve(200, raw);
+            assert_eq!(call(&base), json!({"code": 200, "body": null, "reason": "bad_payload"}), "{raw}");
+        }
+        let mut big: serde_json::Value = serde_json::from_str(OK).unwrap();
+        let row = big["months"][0].clone();
+        big["months"] = serde_json::Value::Array(vec![row; 25]);
+        assert_eq!(
+            months_cost_result(MonthsCostOutcome::Json(big)),
+            json!({"code": 200, "body": null, "reason": "bad_payload"})
+        );
+        // A missing key stays missing and a wrong kind passes as is: the card's normalizeMonthsCost rejects both.
+        let (base, _) = serve(200, r#"{"schema_version":"1","today":7,"extra":"drop-me"}"#);
+        assert_eq!(call(&base), json!({"code": 200, "body": {"schema_version": "1", "today": 7}, "reason": null}));
+        assert_eq!(
+            months_cost_result(MonthsCostOutcome::BodyRead { timeout: false }),
+            json!({"code": 200, "body": null, "reason": "bad_json"})
+        );
+    }
+
+    #[test]
+    fn e2e_down_is_unreachable() {
+        assert_eq!(
+            months_cost_result(MonthsCostOutcome::Send { timeout: false }),
+            json!({"code": null, "body": null, "reason": "unreachable"})
+        );
+        assert_eq!(
+            months_cost_result(MonthsCostOutcome::ClientBuild),
+            json!({"code": null, "body": null, "reason": "unreachable"})
+        );
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        assert_eq!(call(&base), json!({"code": null, "body": null, "reason": "unreachable"}));
+    }
+
+    #[test]
+    fn e2e_slow_valid_body_is_timeout() {
+        let base = serve_slow(std::time::Duration::from_secs(6), OK);
+        let (v, elapsed) = timed_call(&base);
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "timeout"}));
+        assert!(elapsed >= std::time::Duration::from_millis(4500), "elapsed {elapsed:?} is under 4.5 s");
+        assert!(elapsed < std::time::Duration::from_secs(6), "elapsed {elapsed:?} is not under 6 s");
+    }
+
+    #[test]
+    fn pick_equals_the_web_pick() {
+        // scripts/fixtures/months-cost-golden.json: raw bodies and web pickMonthsCost output (magneto-web 77100494).
+        let g: serde_json::Value = serde_json::from_str(include_str!("../../scripts/fixtures/months-cost-golden.json")).unwrap();
+        let names: Vec<String> = g["raw"].as_object().unwrap().keys().cloned().collect();
+        assert_eq!(names.len(), 9, "{names:?}");
+        for name in names {
+            let got = months_cost_result(MonthsCostOutcome::Json(g["raw"][&name].clone()));
+            assert_eq!(got["reason"], json!(null), "{name}");
+            assert_eq!(got["body"], g["picks"][&name], "{name}: Rust pick differs from the web pick");
+        }
+        assert_no_planted(&months_cost_result(MonthsCostOutcome::Json(g["raw"]["hostile"].clone())));
+    }
+
+    #[test]
+    fn token_empty_sends_nothing() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        for blank in ["", "   ", "\t"] {
+            std::env::set_var("MAGNETO_API_TOKEN", blank);
+            let n = log.lock().unwrap().len();
+            let v = rt().block_on(async { fetch_months_cost().await.expect("command returns Ok") });
             assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
             std::thread::sleep(std::time::Duration::from_millis(150));
             assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");

@@ -24,9 +24,9 @@ const UNAUTH = "unauthorized (check MAGNETO_API_TOKEN)";
 const BASE_COMMIT = "53692e1ed8682717995a0fac10ba912678cfd0b5";
 const BASE_PINS = { "src/link-health.js": "a2bb6acea54ead8cc9ea086ecb0e23e2a1b583f9be1a6ddaf38fb08b7d6edf3a" };
 const GUARD_PINS = {
-  "src-tauri/src/lib.rs": "7cf09285d332a9db85ba10dcf57624f066f3817649ae1f1fac8865bd9c5724e2",
-  "src/main.js": "88dcf06fcb5a3fd4ffc4e6e88c8de29c71ba514564cc3fbe222267007b524628",
-  "src/index.html": "0c6918e4311aa8d28e211f4deafe762e67390436b68afb17b4901948ebf5a893",
+  "src-tauri/src/lib.rs": "653b258e11535836eb1c9c371538c84707a11ab854fac818f134503d62f26cfc",
+  "src/main.js": "d0ed2d20b295433b146db316c625616bbf5dc6d17f16198169b659418573e6e3",
+  "src/index.html": "e300b19e7db2614c296ac61b2345d61cb728c4b95450e93091211d3ebfa69516",
   "src/errtext.js": "6118f15b93f767c36bab89a6928eb3aa06d2aebbcadb6e957d05df02a32c7d62",
 };
 const GIT = ["-c", "core.autocrlf=false", "-c", "core.eol=lf", "-c", "core.fsmonitor=false", "--no-optional-locks"];

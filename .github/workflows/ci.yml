@@ -87,6 +87,8 @@ jobs:
         env:
           MIDNIGHTS_BASE: 18b04bfd81c0b1773d18bedb5177fa4694093899
         run: node scripts/check-midnights.mjs --base
+      - run: node scripts/check-months-cost.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-months-cost.mjs
       - run: node scripts/check-integrity-card.mjs
       - run: node scripts/check-continuity-sessions.mjs
       - name: check-continuity-sessions --base (fail-on-main, v1.75)
@@ -260,18 +262,25 @@ jobs:
           out=$(cargo test --locked midnights_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 12 passed; 0 failed' || { echo "FAIL: expected 12 passed in midnights_tests"; exit 1; }
+      - name: cargo test --locked (energy cost by month, v1.88)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked months_cost_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in months_cost_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 133 passed; 0 failed' || { echo "FAIL: expected 133 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 143 passed; 0 failed' || { echo "FAIL: expected 143 passed; 0 failed in the unfiltered run"; exit 1; }
       - name: cargo build --locked (app binary for the v1.85 leak scan)
         working-directory: src-tauri
         run: cargo build --locked
       - name: check-midnights --post-build (leak scan of the fresh app binary, v1.85)
         run: node scripts/check-midnights.mjs --post-build
-      - name: check-midnights on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1)
+      - run: node scripts/check-months-cost.mjs --post-build
+      - name: check-midnights and check-months-cost on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1; v1.88 N-69)
         run: |
           set -euo pipefail
           aged="$RUNNER_TEMP/aged-desk"
@@ -280,3 +289,5 @@ jobs:
           find "$aged" -path "$aged/.git" -prune -o -type f -exec touch -d '2 hours ago' {} +
           node "$aged/scripts/check-midnights.mjs"
           MIDNIGHTS_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-midnights.mjs" --post-build
+          node "$aged/scripts/check-months-cost.mjs"
+          MONTHS_COST_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-months-cost.mjs" --post-build
