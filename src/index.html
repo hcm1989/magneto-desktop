@@ -294,6 +294,30 @@
       #midnights .md-dim { opacity: 0.6; }
       #midnights .md-sum { margin: 0.4rem 0 0.2rem; font-size: 0.8rem; color: #9ca3af; }
       #midnights .md-foot { margin: 0.5rem 0 0; font-size: 0.78rem; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      #months-cost { position: relative; overflow: hidden; cursor: default; min-width: 0; }
+      #months-cost .mc-accent { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, rgba(110,231,168,0.85), rgba(110,231,168,0.15) 55%, rgba(110,231,168,0) 100%); }
+      #months-cost .mc-head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 0.35rem; }
+      #months-cost h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0; }
+      #months-cost .mc-pill { font-size: 0.78rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+      #months-cost .mc-green { color: #6ee7a8; }
+      #months-cost .mc-amber { color: #fbbf24; }
+      #months-cost .mc-grey { color: #6b7280; }
+      #months-cost .mc-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #months-cost .mc-list { list-style: none; margin: 0; padding: 0; }
+      #months-cost .mc-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 0.15rem 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+      #months-cost .mc-num { color: #e5e7eb; }
+      #months-cost .mc-muted { color: #9ca3af; }
+      #months-cost .mc-label { min-width: 8.5rem; }
+      #months-cost .mc-value { min-width: 6rem; text-align: right; }
+      #months-cost .mc-note { color: #9ca3af; overflow-wrap: anywhere; }
+      #months-cost .mc-msg { margin: 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #months-cost .mc-msg.mc-err { color: #f0a8a8; }
+      #months-cost .mc-msg.mc-loading { color: #6b7280; }
+      #months-cost .mc-data { min-width: 0; }
+      #months-cost .mc-dim { opacity: 0.6; }
+      #months-cost .mc-sum { margin: 0.4rem 0 0.2rem; font-size: 0.8rem; color: #9ca3af; }
+      #months-cost .mc-total { margin: 0.5rem 0 0; font-size: 0.9rem; color: #e5e7eb; font-variant-numeric: tabular-nums; }
+      #months-cost .mc-foot { margin: 0.35rem 0 0; font-size: 0.78rem; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     </style>
   </head>
   <body>
@@ -439,6 +463,17 @@
       <section id="mystique-energy-months" aria-label="Mystique energy by month">
         <h2>Mystique energy by month · read-only</h2>
         <p class="em-muted">loading…</p>
+      </section>
+
+      <!-- v1.88: read-only energy cost by month (web v1.87) — own 300 s chain; months=12 is a Rust constant; no controls -->
+      <section id="months-cost" data-months-cost="1" aria-labelledby="months-cost-title" title="Euros per calendar month from the API's priced monthly energy (read-only). Pending and unknown months are not priced. Information only, not a bill.">
+        <div class="mc-accent" aria-hidden="true"></div>
+        <div class="mc-head">
+          <h2 id="months-cost-title">Energy cost by month · read-only</h2>
+          <span class="mc-pill" hidden></span>
+        </div>
+        <p class="mc-caption">Each month's kWh priced by the API (energy + daily power), no VAT. A month the API cannot price shows a dash, never 0.</p>
+        <div class="mc-body" role="group" aria-label="Energy cost by month · read-only: loading"><p class="mc-msg mc-loading">loading…</p></div>
       </section>
 
       <!-- v1.85: read-only midnight meter readings (web v1.84) — own 300 s chain; days=31 is a Rust constant; no controls -->
@@ -689,6 +724,7 @@
     <script src="dht-stats.js"></script>
     <script src="energy-months.js"></script>
     <script src="integrity-card.js"></script>
+    <script src="months-cost.js"></script>
     <script src="midnights.js"></script>
     <script src="main.js"></script>
   </body>

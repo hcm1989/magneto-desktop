@@ -1951,6 +1951,7 @@ window.addEventListener("DOMContentLoaded", () => {
   startDhtStats();
   startStatePersist();
   startMidnights();
+  startMonthsCost();
 });
 
 // v1.29 (R1-desktop): read-only Relays card — own 10 s chain (never the 12 s tick, never the Refresh
@@ -2113,6 +2114,29 @@ function startMidnights() {
     doc: document,
   });
   void midnightsCtrl.start();
+}
+
+// v1.88: read-only energy cost by month (Mystique group, after the monthly kWh card, before midnights) — own 300 s
+// chain (never the 12 s tick, never the Refresh button), paused while hidden. GET
+// /telemetry/mystique/energy/months/cost?months=12 via fetch_months_cost. Display only: it does not feed the Mystique summary.
+let monthsCostCtrl = null;
+function startMonthsCost() {
+  const host = document.getElementById("months-cost");
+  if (!host || !window.MonthsCost || monthsCostCtrl) return;
+  const MC = window.MonthsCost;
+  MC.renderMonthsCostCard(host, MC.buildMonthsCostCard(MC.createMonthsCostState()));
+  monthsCostCtrl = MC.createMonthsCostController({
+    fetchFn: async () => {
+      try {
+        return MC.fromInvoke(await invoke("fetch_months_cost"));
+      } catch (e) {
+        return MC.fromInvoke(null);
+      }
+    },
+    onCard: (card) => MC.renderMonthsCostCard(host, card),
+    doc: document,
+  });
+  void monthsCostCtrl.start();
 }
 
 // v1.01: read-only load-shed dry-run SUMMARY line — own 60 s chain (never the 12 s tick, never the
