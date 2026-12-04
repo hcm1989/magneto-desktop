@@ -281,6 +281,8 @@ jobs:
         run: node scripts/check-midnights.mjs --post-build
       - run: node scripts/check-months-cost.mjs --post-build
       - name: check-midnights and check-months-cost on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1; v1.88 N-69)
+        env:
+          MIDNIGHTS_DEBUG: '1'
         run: |
           set -euo pipefail
           aged="$RUNNER_TEMP/aged-desk"

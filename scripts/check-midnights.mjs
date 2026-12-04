@@ -18,6 +18,11 @@
  * v1.85.1: DM13 no longer depends on file age. Its copies keep their source mtime (utimesSync, so Linux behaves like
  *   Windows CopyFileW) and the planted binary is timed against the newest COPY, not the wall clock; CI adds a cell that
  *   ages a copy of the tree by 2 h. Every DM11-DM13 failure path records a note (printed with MIDNIGHTS_DEBUG=1).
+ * v1.85.2: the CI aged step sets MIDNIGHTS_DEBUG: '1' as step env (run lines unchanged); DM10 pins that value under
+ *   a step-level env: key on the aged step (N-56, N-79).
+ *   DM13 asserts each copy keeps its source mtime (|dst-src| <= 2000 ms) so an M-2 revert fails the aged cell (N-57).
+ *   Notes use a single prefix; an inner DM13 source-scan does not re-push the DM11 note; a source-scan cause is named
+ *   as such, not "plain run scanned or failed" (N-60). An inner DM12 dm10 does not re-push the DM10 note (N-78).
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -420,6 +425,22 @@ function dm10(ci) {
   if (!(baseEnv < base && build < post && build < agedTouch && agedTouch < agedPlain && agedPlain < agedPost)) { notes.push("DM10 order " + J(at)); return false; }
   const n = L.filter((l) => l.includes("check-midnights.mjs")).length;
   if (n !== 7) { notes.push("DM10 check-midnights lines " + n); return false; }
+  const agedName = L.findIndex((l) => l.includes("check-midnights and check-months-cost on a copy aged 2 h"));
+  const agedEnv = L.findIndex((l, i) => i > agedName && i < agedTouch && l.trim() === "env:");
+  let agedDbg = -1;
+  if (agedEnv >= 0) {
+    const envIndent = L[agedEnv].length - L[agedEnv].trimStart().length;
+    for (let i = agedEnv + 1; i < agedTouch; i++) {
+      if (L[i].trim() === "") continue;
+      const ind = L[i].length - L[i].trimStart().length;
+      if (ind <= envIndent) break;
+      if (L[i].trim() === "MIDNIGHTS_DEBUG: '1'") { agedDbg = i; break; }
+    }
+  }
+  if (agedName < 0 || agedEnv < 0 || agedDbg < 0 || !(agedName < agedEnv && agedEnv < agedDbg && agedDbg < agedTouch)) {
+    notes.push("DM10 aged MIDNIGHTS_DEBUG " + J([agedName, agedEnv, agedDbg, agedTouch]));
+    return false;
+  }
   return true;
 }
 
@@ -489,7 +510,7 @@ function dm11(ctx) {
   if (!ctx.postBuild) { ctx.buildLine = "DM11 build-scan SKIPPED: a plain run never scans build output (unknown provenance); CI runs --post-build after cargo build"; return src; }
   const r = postBuildScan(ctx.root, binPath(ctx.root));
   ctx.buildLine = r.line;
-  if (!r.ok) notes.push("DM11 " + r.line);
+  if (!r.ok) notes.push(r.line);
   return src && r.ok;
 }
 
@@ -513,7 +534,10 @@ async function dm12(ctx) {
     if (!dm3(ctx.model, g, R.rd("scripts/fixtures/midnights-golden.json"))) { notes.push("DM12 dm3"); return false; }
     if (!dm7(R.rd("src/index.html"), R.rd("src/main.js"), ctx.model)) { notes.push("DM12 dm7"); return false; }
     if (!dm8(R.rd("src-tauri/src/lib.rs"))) { notes.push("DM12 dm8"); return false; }
-    if (!dm10(R.rd(".github/workflows/ci.yml"))) { notes.push("DM12 dm10"); return false; }
+    const n0 = notes.length;
+    const d10 = dm10(R.rd(".github/workflows/ci.yml"));
+    notes.splice(n0);
+    if (!d10) { notes.push("DM12 dm10"); return false; }
     return true;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
@@ -534,6 +558,7 @@ function dm13(ctx) {
       fs.copyFileSync(src, dst);
       const st = fs.statSync(src);
       fs.utimesSync(dst, st.atime, st.mtime);
+      if (Math.abs(fs.statSync(dst).mtimeMs - st.mtimeMs) > 2000) return no("copy mtime not kept");
     }
     const newest = newestSourceMs(tmp);
     const bin = path.join(tmp, "src-tauri/target/debug/magneto-desktop");
@@ -542,8 +567,15 @@ function dm13(ctx) {
     fs.writeFileSync(bin, foreign);
     const old = new Date(newest - 3600e3);
     fs.utimesSync(bin, old, old);
+    const n0 = notes.length;
     const plainCtx = { ...ctx, root: tmp, postBuild: false };
-    if (!dm11(plainCtx) || !plainCtx.buildLine.includes("SKIPPED")) return no("plain run scanned or failed: " + plainCtx.buildLine);  // plain: never scanned, still PASS
+    const plainOk = dm11(plainCtx);
+    notes.splice(n0);
+    if (!plainCtx.buildLine.includes("SKIPPED")) return no("plain run scanned: " + plainCtx.buildLine);
+    if (!plainOk) {
+      if (plainCtx.sourceLine && plainCtx.sourceLine.includes("source-scan FAIL")) return no("source-scan failed: " + plainCtx.sourceLine);
+      return no("plain run failed: " + plainCtx.buildLine);
+    }
     const stale = postBuildScan(tmp, bin);
     if (stale.ok || !stale.line.includes("stale build")) return no("planted old binary not stale: " + stale.line);
     const now = new Date(Math.max(Date.now(), newest) + 5000);
