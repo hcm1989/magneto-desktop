@@ -318,6 +318,20 @@
       #months-cost .mc-sum { margin: 0.4rem 0 0.2rem; font-size: 0.8rem; color: #9ca3af; }
       #months-cost .mc-total { margin: 0.5rem 0 0; font-size: 0.9rem; color: #e5e7eb; font-variant-numeric: tabular-nums; }
       #months-cost .mc-foot { margin: 0.35rem 0 0; font-size: 0.78rem; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      #energy-window { position: relative; overflow: hidden; min-width: 0; }
+      #energy-window h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #energy-window .ew-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #energy-window .ew-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+      #energy-window button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
+      #energy-window button[aria-pressed="true"] { border-color: #6ee7a8; color: #6ee7a8; }
+      #energy-window button:disabled { opacity: 0.45; }
+      #energy-window input { color-scheme: dark; font: inherit; color: #e5e7eb; background: #111827; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.2rem 0.4rem; }
+      #energy-window .ew-value { font-size: 1.35rem; font-variant-numeric: tabular-nums; margin: 0.2rem 0; }
+      #energy-window .ew-green { color: #6ee7a8; }
+      #energy-window .ew-amber { color: #fbbf24; }
+      #energy-window .ew-grey { color: #6b7280; }
+      #energy-window .ew-msg, #energy-window .ew-note, #energy-window .ew-hint, #energy-window .ew-tz, #energy-window .ew-skew, #energy-window .ew-foot, #energy-window .ew-clock, #energy-window .ew-custom-msg, #energy-window .ew-retention, #energy-window .ew-audit-line { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #energy-window .ew-heading { margin: 0.2rem 0; font-size: 0.9rem; }
     </style>
   </head>
   <body>
@@ -485,6 +499,34 @@
         </div>
         <p class="md-caption">Meter energy reading stored at each Lisbon midnight (the API's snapshots). Readings only: not daily use, no totals, no euros.</p>
         <div class="md-body" role="group" aria-label="Midnight meter readings · read-only: loading"><p class="md-msg md-loading">loading…</p></div>
+      </section>
+
+      <!-- v1.91: read-only energy in a date range (web v1.90). No poll. Rust command fetch_energy_window. -->
+      <section id="energy-window" data-energy-window="1" aria-labelledby="energy-window-title">
+        <h2 id="energy-window-title">Energy in a date range · read-only</h2>
+        <p class="ew-caption">Presets use the Europe/Lisbon calendar and end at yesterday. Until today's midnight reading is stored, Yesterday, Last 7 days, This month so far, and (on the 1st) Last month stay pending. The figure is the API's own kWh. Nothing is estimated.</p>
+        <div class="ew-presets" role="group" aria-label="Range presets">
+          <button type="button" data-preset="yesterday">Yesterday</button>
+          <button type="button" data-preset="last7">Last 7 days</button>
+          <button type="button" data-preset="monthSoFar">This month so far</button>
+          <button type="button" data-preset="lastMonth">Last month</button>
+        </div>
+        <details data-custom>
+          <summary>Custom range</summary>
+          <label for="ew-from">From (inclusive)</label>
+          <input id="ew-from" type="date" min="2020-01-01" max="2100-12-31">
+          <label for="ew-to">To (inclusive)</label>
+          <input id="ew-to" type="date" min="2020-01-01" max="2100-12-31">
+          <button type="button" data-apply>Apply</button>
+          <p class="ew-custom-msg"></p>
+          <p class="ew-retention">readings are kept 400 days</p>
+        </details>
+        <div class="ew-result" role="group" aria-live="polite" aria-busy="true" tabindex="-1"><p class="ew-msg">loading…</p></div>
+        <button type="button" data-again hidden>Check again</button>
+        <details data-audit>
+          <summary>How this was measured</summary>
+          <div class="ew-audit"></div>
+        </details>
       </section>
 
       </div>
@@ -724,6 +766,7 @@
     <script src="dht-stats.js"></script>
     <script src="energy-months.js"></script>
     <script src="integrity-card.js"></script>
+    <script src="energy-window.js"></script>
     <script src="months-cost.js"></script>
     <script src="midnights.js"></script>
     <script src="main.js"></script>

@@ -2466,6 +2466,268 @@ async fn fetch_months_cost() -> Result<serde_json::Value, String> {
     }
 }
 
+// v1.91: GET /telemetry/mystique/energy/window?start=&end= (magneto-api 0.122.0). The webview is untrusted:
+// the two strings are re-validated before any request, and seq only orders this one slot. A newer seq aborts the
+// older request in both the header phase and the body phase (the send and the body read run inside the spawned
+// task). The slot clears inflight from inside that task (N-135), so a dropped command future cannot wedge it.
+const ENERGY_WINDOW_PATH: &str = "/telemetry/mystique/energy/window";
+
+struct EwSlot {
+    seq: u64,
+    gen: u64,
+    inflight: bool,
+    abort: Option<tokio::task::AbortHandle>,
+}
+
+static EW_SLOT: std::sync::Mutex<EwSlot> = std::sync::Mutex::new(EwSlot { seq: 0, gen: 0, inflight: false, abort: None });
+
+fn ew_lock() -> std::sync::MutexGuard<'static, EwSlot> {
+    EW_SLOT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+struct EwClear {
+    gen: u64,
+}
+
+impl Drop for EwClear {
+    fn drop(&mut self) {
+        let mut slot = ew_lock();
+        if slot.gen == self.gen {
+            slot.inflight = false;
+            slot.abort = None;
+        }
+    }
+}
+
+fn ew_leap(y: i32) -> bool {
+    (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+}
+
+fn ew_dim(y: i32, m: u32) -> u32 {
+    match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if ew_leap(y) {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 0,
+    }
+}
+
+/// Howard Hinnant's civil-from-days inverse. 1970-01-01 is day 0.
+fn ew_days(y: i32, m: u32, d: u32) -> i32 {
+    let y = y - if m <= 2 { 1 } else { 0 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = (y - era * 400) as u32;
+    let mp = if m > 2 { m - 3 } else { m + 9 };
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe as i32 - 719468
+}
+
+fn ew_date(s: &str) -> Option<(i32, u32, u32)> {
+    let b = s.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return None;
+    }
+    if !b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()) {
+        return None;
+    }
+    let y: i32 = s[0..4].parse().ok()?;
+    let m: u32 = s[5..7].parse().ok()?;
+    let d: u32 = s[8..10].parse().ok()?;
+    if y < 1 || !(1..=12).contains(&m) || d < 1 || d > ew_dim(y, m) {
+        return None;
+    }
+    Some((y, m, d))
+}
+
+fn ew_inclusive(start: &str, end: &str) -> Option<i32> {
+    let (y1, m1, d1) = ew_date(start)?;
+    let (y2, m2, d2) = ew_date(end)?;
+    Some(ew_days(y2, m2, d2) - ew_days(y1, m1, d1) + 1)
+}
+
+/// Same four reasons, same order, as the API parse_window.
+fn ew_validate(start: &str, end: &str) -> Result<(), &'static str> {
+    if ew_date(start).is_none() || ew_date(end).is_none() {
+        return Err("bad date");
+    }
+    if start < "2020-01-01" || end > "2100-12-31" || start > "2100-12-31" || end < "2020-01-01" {
+        return Err("date out of bounds");
+    }
+    if end < start {
+        return Err("end before start");
+    }
+    match ew_inclusive(start, end) {
+        Some(days) if days <= 400 => Ok(()),
+        _ => Err("period too long"),
+    }
+}
+
+fn ew_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+fn ew_canon(status: &str, reason: Option<&serde_json::Value>) -> serde_json::Value {
+    if status != "unknown" {
+        return serde_json::Value::Null;
+    }
+    match reason.and_then(|r| r.as_str()) {
+        Some("missing snapshot") => serde_json::Value::from("missing snapshot"),
+        Some("counter decreased") => serde_json::Value::from("counter decreased"),
+        _ => serde_json::Value::Null,
+    }
+}
+
+fn ew_snap(v: &serde_json::Value) -> Option<serde_json::Value> {
+    if v.is_null() {
+        return Some(serde_json::Value::Null);
+    }
+    let o = v.as_object()?;
+    Some(serde_json::json!({
+        "wh": o.get("wh").cloned().unwrap_or(serde_json::Value::Null),
+        "t": o.get("t").cloned().unwrap_or(serde_json::Value::Null),
+        "late": o.get("late").cloned().unwrap_or(serde_json::Value::Null),
+        "date": o.get("date").cloned().unwrap_or(serde_json::Value::Null),
+    }))
+}
+
+fn ew_pick(v: &serde_json::Value) -> Option<serde_json::Value> {
+    let obj = v.as_object()?;
+    let sn = obj.get("snapshots")?.as_object()?;
+    let status = obj.get("status").and_then(|s| s.as_str()).unwrap_or("");
+    Some(serde_json::json!({
+        "schema_version": obj.get("schema_version").cloned().unwrap_or(serde_json::Value::Null),
+        "source": "",
+        "tz": if obj.get("tz").and_then(|t| t.as_str()) == Some("Europe/Lisbon") { "Europe/Lisbon" } else { "" },
+        "as_of": obj.get("as_of").cloned().unwrap_or(serde_json::Value::Null),
+        "as_of_t": obj.get("as_of_t").cloned().unwrap_or(serde_json::Value::Null),
+        "today": obj.get("today").cloned().unwrap_or(serde_json::Value::Null),
+        "start": obj.get("start").cloned().unwrap_or(serde_json::Value::Null),
+        "end": obj.get("end").cloned().unwrap_or(serde_json::Value::Null),
+        "days": obj.get("days").cloned().unwrap_or(serde_json::Value::Null),
+        "status": obj.get("status").cloned().unwrap_or(serde_json::Value::Null),
+        "reason": ew_canon(status, obj.get("reason")),
+        "snap_start": ew_snap(obj.get("snap_start")?)?,
+        "snap_end": ew_snap(obj.get("snap_end")?)?,
+        "late": obj.get("late").cloned().unwrap_or(serde_json::Value::Null),
+        "wh": obj.get("wh").cloned().unwrap_or(serde_json::Value::Null),
+        "kwh": obj.get("kwh").cloned().unwrap_or(serde_json::Value::Null),
+        "snapshots": {
+            "count": sn.get("count").cloned().unwrap_or(serde_json::Value::Null),
+            "first_day": sn.get("first_day").cloned().unwrap_or(serde_json::Value::Null),
+            "last_day": sn.get("last_day").cloned().unwrap_or(serde_json::Value::Null),
+            "retention_days": sn.get("retention_days").cloned().unwrap_or(serde_json::Value::Null),
+        },
+    }))
+}
+
+enum EwOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    Unavailable(Option<serde_json::Value>),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn ew_result(outcome: EwOutcome) -> serde_json::Value {
+    match outcome {
+        EwOutcome::ClientBuild => ew_pack(None, None, Some("unreachable")),
+        EwOutcome::Send { timeout: true } => ew_pack(None, None, Some("timeout")),
+        EwOutcome::Send { timeout: false } => ew_pack(None, None, Some("unreachable")),
+        EwOutcome::Status(401) => ew_pack(Some(401), None, Some("unauthorized")),
+        EwOutcome::Status(404) => ew_pack(Some(404), None, Some("not_found")),
+        EwOutcome::Status(code) => ew_pack(Some(code), None, Some("http_error")),
+        EwOutcome::Unavailable(body) => ew_pack(Some(503), None, Some(midnights_503(body.as_ref()))),
+        EwOutcome::BodyRead { timeout: true } => ew_pack(None, None, Some("timeout")),
+        EwOutcome::BodyRead { timeout: false } => ew_pack(Some(200), None, Some("bad_json")),
+        EwOutcome::Json(body) => match ew_pick(&body) {
+            Some(picked) => ew_pack(Some(200), Some(picked), None),
+            None => ew_pack(Some(200), None, Some("bad_payload")),
+        },
+    }
+}
+
+async fn ew_perform(start: String, end: String, tok: String, gen: u64) -> serde_json::Value {
+    let _guard = EwClear { gen };
+    let Ok(client) = http() else {
+        return ew_result(EwOutcome::ClientBuild);
+    };
+    let url = format!("{}{ENERGY_WINDOW_PATH}?start={start}&end={end}", base_url());
+    let res = match client.get(url).header("Authorization", format!("Bearer {tok}")).send().await {
+        Ok(r) => r,
+        Err(e) => return ew_result(EwOutcome::Send { timeout: e.is_timeout() }),
+    };
+    let code = res.status().as_u16();
+    if code == 503 {
+        return ew_result(EwOutcome::Unavailable(res.json::<serde_json::Value>().await.ok()));
+    }
+    if code != 200 {
+        return ew_result(EwOutcome::Status(code));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => ew_result(EwOutcome::Json(body)),
+        Err(e) => ew_result(EwOutcome::BodyRead { timeout: e.is_timeout() }),
+    }
+}
+
+#[tauri::command]
+async fn fetch_energy_window(start: String, end: String, seq: u64) -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(ew_pack(None, None, Some("token_unset")));
+    };
+    if ew_validate(&start, &end).is_err() {
+        return Ok(ew_pack(None, None, Some("invalid_range")));
+    }
+    let (old, gen) = {
+        let mut slot = ew_lock();
+        if slot.inflight && seq <= slot.seq {
+            return Ok(ew_pack(None, None, Some("superseded")));
+        }
+        let old = slot.abort.take();
+        slot.seq = seq;
+        slot.gen = slot.gen.wrapping_add(1);
+        slot.inflight = true;
+        (old, slot.gen)
+    };
+    if let Some(handle) = old {
+        handle.abort();
+    }
+    let join = tokio::spawn(ew_perform(start, end, tok, gen));
+    let abort = join.abort_handle();
+    {
+        let mut slot = ew_lock();
+        if slot.gen == gen {
+            slot.abort = Some(abort);
+        } else {
+            abort.abort();
+        }
+    }
+    match join.await {
+        Ok(value) => {
+            if ew_lock().gen != gen {
+                Ok(ew_pack(None, None, Some("superseded")))
+            } else {
+                Ok(value)
+            }
+        }
+        Err(_) => {
+            if ew_lock().gen != gen {
+                Ok(ew_pack(None, None, Some("superseded")))
+            } else {
+                Ok(ew_pack(None, None, Some("unreachable")))
+            }
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -2500,7 +2762,8 @@ pub fn run() {
             fetch_mystique_integrity,
             fetch_state_persist,
             fetch_midnights,
-            fetch_months_cost
+            fetch_months_cost,
+            fetch_energy_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -6234,6 +6497,472 @@ mod midnights_tests {
             assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
         }
         std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+}
+
+#[cfg(test)]
+mod energy_window_tests {
+    use super::*;
+    use serde::Deserialize;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-energy-window";
+    const OK: &str = include_str!("../../scripts/fixtures/energy-window-bodies/ok-last-month.json");
+    const START: &str = "2026-11-01";
+    const END: &str = "2026-11-30";
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime, start: &str, end: &str, seq: u64) -> serde_json::Value {
+        rt.block_on(async { fetch_energy_window(start.into(), end.into(), seq).await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    /// First connection waits `delay` before finishing. `headers` delays the status line; otherwise the
+    /// status line is written at once and the body waits. Records whether the client closed early.
+    fn serve_slow(delay: Duration, headers: bool, body: &str) -> (String, Arc<Mutex<Vec<String>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            let mut n = 0u32;
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                n += 1;
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                lg.lock().unwrap().push(format!("accept {n} {line}"));
+                if n == 1 {
+                    let t0 = Instant::now();
+                    let _ = s.set_read_timeout(Some(Duration::from_millis(40)));
+                    if !headers {
+                        let _ = write!(
+                            s,
+                            "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                            body.len()
+                        );
+                        let _ = s.flush();
+                    }
+                    let mut closed = false;
+                    while t0.elapsed() < delay {
+                        let mut b = [0u8; 8];
+                        match s.read(&mut b) {
+                            Ok(0) => {
+                                closed = true;
+                                break;
+                            }
+                            Err(e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::TimedOut => {}
+                            Err(_) => {
+                                closed = true;
+                                break;
+                            }
+                            Ok(_) => {}
+                        }
+                    }
+                    lg.lock().unwrap().push(format!("first closed={closed} ms={}", t0.elapsed().as_millis()));
+                    if !closed {
+                        if headers {
+                            let _ = write!(
+                                s,
+                                "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                                body.len()
+                            );
+                        } else {
+                            let _ = s.write_all(body.as_bytes());
+                        }
+                    }
+                } else {
+                    let _ = write!(
+                        s,
+                        "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                }
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    #[test]
+    fn validate_matches_web_matrix() {
+        let raw: serde_json::Value = serde_json::from_str(include_str!("../../scripts/fixtures/energy-window-bodies/parse-window-matrix.json")).unwrap();
+        let rows = raw["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 448);
+        for row in rows {
+            let start = row["start"].as_str().unwrap();
+            let end = row["end"].as_str().unwrap();
+            let got = ew_validate(start, end);
+            if row["ok"] == true {
+                assert!(got.is_ok(), "{start}..{end}");
+            } else {
+                assert_eq!(got.err(), Some(row["reason"].as_str().unwrap()), "{start}..{end}");
+            }
+        }
+    }
+
+    #[test]
+    fn validate_rejects_non_route_shapes() {
+        assert_eq!(ew_days(1970, 1, 1), 0, "unix epoch");
+        assert_eq!(ew_inclusive("2020-01-01", "2020-01-01"), Some(1));
+        assert_eq!(ew_inclusive("2020-02-28", "2020-03-01"), Some(3));
+        assert_eq!(ew_inclusive("2021-02-28", "2021-03-01"), Some(2));
+        for s in ["", " ", "2026-11-01\n", "٢٠٢٦-١١-٠١", "２０２６-11-01", "2026-1-01", "2026-02-30", "0000-01-01"] {
+            assert_eq!(ew_validate(s, "2026-11-30"), Err("bad date"), "{s:?}");
+        }
+        assert_eq!(ew_validate("0001-01-01", "0001-01-02"), Err("date out of bounds"));
+        assert_eq!(ew_validate("0099-12-31", "0099-12-31"), Err("date out of bounds"));
+        assert_eq!(ew_validate("2026-02-02", "2026-02-01"), Err("end before start"));
+        assert!(ew_validate("2020-01-01", "2021-02-03").is_ok(), "400 days");
+        assert_eq!(ew_validate("2020-01-01", "2021-02-04"), Err("period too long"));
+    }
+
+    #[test]
+    fn request_line_is_start_end_only() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let v = call(&rt(), START, END, 1);
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], json!(null));
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].0, "GET /telemetry/mystique/energy/window?start=2026-11-01&end=2026-11-30 HTTP/1.1");
+        assert!(got[0].1, "bearer present");
+    }
+
+    #[test]
+    fn invalid_range_never_sends() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let rt = rt();
+        for (s, e) in [("2026-02-30", "2026-03-01"), ("2026-02-02", "2026-02-01"), ("2019-12-31", "2020-01-01"), ("not-a-date", "2026-11-30")] {
+            let v = call(&rt, s, e, 3);
+            assert_eq!(v["reason"], "invalid_range", "{s}..{e}");
+        }
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "invalid range sends nothing");
+    }
+
+    #[test]
+    fn pick_keeps_known_keys_only() {
+        let mut b: serde_json::Value = serde_json::from_str(OK).unwrap();
+        let o = b.as_object_mut().unwrap();
+        o.insert("source".into(), json!("<img src=x onerror=alert(1)>"));
+        o.insert("tz".into(), json!("/var/lib/magneto-api/energy.db"));
+        o.insert("extra".into(), json!("drop-me"));
+        o.insert("reason".into(), json!("constructor"));
+        let got = ew_result(EwOutcome::Json(b));
+        let text = got.to_string();
+        for p in ["<img", "onerror", "/var/lib", "energy.db", "drop-me", "constructor", "extra"] {
+            assert!(!text.contains(p), "{p} leaked: {text}");
+        }
+        assert_eq!(got["body"]["source"], "");
+        assert_eq!(got["body"]["tz"], "");
+        assert_eq!(got["body"]["reason"], json!(null));
+        assert!(got["body"].get("extra").is_none());
+    }
+
+    #[test]
+    fn status_codes_map_to_reasons() {
+        let _g = env_lock();
+        let rt = rt();
+        for (code, reason) in [(401u16, "unauthorized"), (404, "not_found"), (422, "http_error"), (400, "http_error"), (500, "http_error")] {
+            let (base, _) = serve(code, r#"{"detail":"<script>nope</script>"}"#);
+            env(&base);
+            let v = call(&rt, START, END, 4);
+            assert_eq!(v["code"], code, "{code}");
+            assert_eq!(v["reason"], reason, "{code}");
+            assert_eq!(v["body"], json!(null));
+        }
+    }
+
+    #[test]
+    fn detail_is_never_returned() {
+        let _g = env_lock();
+        let (base, _) = serve(422, r#"{"detail":"<img src=x onerror=alert(1)> hostile"}"#);
+        env(&base);
+        let v = call(&rt(), START, END, 5);
+        let text = v.to_string();
+        assert_eq!(v, json!({"code": 422, "body": null, "reason": "http_error"}));
+        assert!(!text.contains("hostile") && !text.contains("<img") && !text.contains("detail"));
+    }
+
+    #[test]
+    fn five_o_three_details() {
+        let _g = env_lock();
+        let rt = rt();
+        for (raw, reason) in [
+            (r#"{"detail":"no energy snapshots yet"}"#, "wait"),
+            (r#"{"detail":"timezone unavailable"}"#, "tz"),
+            (r#"{"detail":"<script>x</script>"}"#, "http_error"),
+        ] {
+            let (base, _) = serve(503, raw);
+            env(&base);
+            let v = call(&rt, START, END, 6);
+            assert_eq!(v, json!({"code": 503, "body": null, "reason": reason}), "{raw}");
+            assert!(!v.to_string().contains("script") && !v.to_string().contains("detail"));
+        }
+    }
+
+    #[test]
+    fn timeout_and_unreachable() {
+        let _g = env_lock();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        env(&base);
+        assert_eq!(call(&rt(), START, END, 7)["reason"], "unreachable");
+        let (slow, _) = serve_slow(Duration::from_secs(6), true, OK);
+        env(&slow);
+        let rt = rt();
+        let (v, elapsed) = rt.block_on(async {
+            let t0 = Instant::now();
+            let v = fetch_energy_window(START.into(), END.into(), 8).await.unwrap();
+            (v, t0.elapsed())
+        });
+        assert_eq!(v["reason"], "timeout");
+        assert!(elapsed >= Duration::from_millis(4500) && elapsed < Duration::from_secs(8), "{elapsed:?}");
+    }
+
+    #[test]
+    fn bad_json_and_bad_payload() {
+        let _g = env_lock();
+        let rt = rt();
+        let (base, _) = serve(200, "{");
+        env(&base);
+        assert_eq!(call(&rt, START, END, 9), json!({"code": 200, "body": null, "reason": "bad_json"}));
+        for raw in ["[1,2]", "null", r#"{"schema_version":1}"#] {
+            let (base, _) = serve(200, raw);
+            env(&base);
+            assert_eq!(call(&rt, START, END, 10)["reason"], "bad_payload", "{raw}");
+        }
+    }
+
+    #[test]
+    fn token_unset_sends_nothing() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let rt = rt();
+        for blank in ["", "   "] {
+            std::env::set_var("MAGNETO_API_TOKEN", blank);
+            let n = log.lock().unwrap().len();
+            let v = rt.block_on(async { fetch_energy_window(START.into(), END.into(), 11).await.unwrap() });
+            assert_eq!(v["reason"], "token_unset");
+            std::thread::sleep(Duration::from_millis(60));
+            assert_eq!(log.lock().unwrap().len(), n);
+        }
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    #[test]
+    fn newer_call_aborts_older() {
+        let _g = env_lock();
+        let (base, log) = serve_slow(Duration::from_millis(1500), true, OK);
+        env(&base);
+        let rt = rt();
+        let (older, newer) = rt.block_on(async {
+            let older = tokio::spawn(fetch_energy_window(START.into(), END.into(), 20));
+            tokio::time::sleep(Duration::from_millis(40)).await;
+            let newer = fetch_energy_window(START.into(), END.into(), 21).await.unwrap();
+            let older = older.await.unwrap().unwrap();
+            (older, newer)
+        });
+        assert_eq!(older["reason"], "superseded");
+        assert_eq!(newer["code"], 200, "{newer}");
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(2) && !log.lock().unwrap().iter().any(|l| l.starts_with("first closed")) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let lines = log.lock().unwrap().clone();
+        let closed = lines.iter().find(|l| l.starts_with("first closed")).cloned().unwrap_or_default();
+        assert!(closed.contains("closed=true"), "{lines:?}");
+        let ms: u128 = closed.split("ms=").nth(1).unwrap_or("9999").parse().unwrap_or(9999);
+        assert!(ms < 800, "headers abort took {ms} ms: {lines:?}");
+    }
+
+    #[test]
+    fn sequential_calls_are_not_superseded() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let rt = rt();
+        let a = call(&rt, START, END, 30);
+        let b = call(&rt, START, END, 31);
+        assert_eq!(a["reason"], json!(null));
+        assert_eq!(b["reason"], json!(null));
+        assert_eq!(a["code"], 200);
+        assert_eq!(b["code"], 200);
+        assert_eq!(log.lock().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn pick_equals_the_web_pick() {
+        let g: serde_json::Value = serde_json::from_str(include_str!("../../scripts/fixtures/energy-window-golden.json")).unwrap();
+        let picks = g["picks"].as_object().unwrap();
+        assert_eq!(picks.len(), 11);
+        for (name, exp) in picks {
+            let raw: serde_json::Value = serde_json::from_str(
+                &std::fs::read_to_string(format!(
+                    "{}/../scripts/fixtures/energy-window-bodies/{name}.json",
+                    env!("CARGO_MANIFEST_DIR")
+                ))
+                .unwrap(),
+            )
+            .unwrap();
+            let got = ew_result(EwOutcome::Json(raw));
+            assert_eq!(got["reason"], json!(null), "{name}");
+            assert!(json_same(&got["body"], exp), "{name}: rust {got} web {exp}");
+        }
+    }
+
+    fn json_same(a: &serde_json::Value, b: &serde_json::Value) -> bool {
+        match (a, b) {
+            (serde_json::Value::Number(x), serde_json::Value::Number(y)) => x.as_f64() == y.as_f64(),
+            (serde_json::Value::Array(x), serde_json::Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| json_same(p, q)),
+            (serde_json::Value::Object(x), serde_json::Value::Object(y)) => {
+                x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| json_same(v, w)))
+            }
+            _ => a == b,
+        }
+    }
+
+    #[test]
+    fn body_is_read_inside_the_task() {
+        let _g = env_lock();
+        let (base, log) = serve_slow(Duration::from_millis(1500), false, OK);
+        env(&base);
+        let rt = rt();
+        let (older, newer, elapsed) = rt.block_on(async {
+            let older = tokio::spawn(fetch_energy_window(START.into(), END.into(), 40));
+            tokio::time::sleep(Duration::from_millis(40)).await;
+            let t0 = Instant::now();
+            let newer = fetch_energy_window(START.into(), END.into(), 41).await.unwrap();
+            let older = older.await.unwrap().unwrap();
+            (older, newer, t0.elapsed())
+        });
+        assert_eq!(older["reason"], "superseded");
+        assert_eq!(newer["code"], 200, "{newer}");
+        assert!(elapsed < Duration::from_millis(800), "body abort took {elapsed:?}");
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(2) && !log.lock().unwrap().iter().any(|l| l.contains("closed=")) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let lines = log.lock().unwrap().clone();
+        assert!(lines.iter().any(|l| l.contains("closed=true")), "{lines:?}");
+    }
+
+    #[test]
+    fn seq_rules() {
+        let _g = env_lock();
+        #[derive(Deserialize)]
+        struct SeqOnly {
+            seq: u64,
+        }
+        for n in [1u64, 2, 3] {
+            let v: SeqOnly = serde_json::from_str(&format!(r#"{{"seq":{n}}}"#)).unwrap();
+            assert_eq!(v.seq, n);
+        }
+        assert!(serde_json::from_str::<SeqOnly>(r#"{"seq":null}"#).is_err(), "NaN clock would be null");
+        assert!(serde_json::from_str::<SeqOnly>(r#"{"seq":-1}"#).is_err());
+        assert!(serde_json::from_str::<SeqOnly>(r#"{"seq":-1024}"#).is_err());
+        let near = (1u64 << 53) - 1;
+        let v: SeqOnly = serde_json::from_str(&format!(r#"{{"seq":{near}}}"#)).unwrap();
+        assert_eq!(v.seq, near);
+
+        let (base, log) = serve_slow(Duration::from_millis(800), true, OK);
+        env(&base);
+        let rt = rt();
+        rt.block_on(async {
+            let older = tokio::spawn(fetch_energy_window(START.into(), END.into(), 100));
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            let late = fetch_energy_window(START.into(), END.into(), 50).await.unwrap();
+            assert_eq!(late["reason"], "superseded");
+            let _ = older.await;
+        });
+        let accepts = log.lock().unwrap().iter().filter(|l| l.starts_with("accept")).count();
+        assert_eq!(accepts, 1, "late older seq sends nothing: {:?}", log.lock().unwrap());
+
+        let (fast, _) = serve(200, OK);
+        env(&fast);
+        rt.block_on(async {
+            for round in 0..50u64 {
+                let low = 1000 + round * 2;
+                let high = low + 1;
+                let (a, b) = tokio::join!(
+                    fetch_energy_window(START.into(), END.into(), low),
+                    fetch_energy_window(START.into(), END.into(), high),
+                );
+                assert_ne!(b.unwrap()["reason"], "superseded", "round {round} aborted the higher seq");
+                let _ = a;
+            }
+        });
+
+        let huge = call(&rt, START, END, 9_000_000_000_000_000);
+        assert_eq!(huge["code"], 200);
+        let small = call(&rt, START, END, 7);
+        assert_eq!(small["reason"], json!(null), "idle slot accepts a lower seq");
+        assert_eq!(small["code"], 200);
+
+        let (slow, _) = serve_slow(Duration::from_millis(400), false, OK);
+        env(&slow);
+        rt.block_on(async {
+            let job = tokio::spawn(fetch_energy_window(START.into(), END.into(), 50));
+            tokio::time::sleep(Duration::from_millis(60)).await;
+            job.abort();
+            let _ = job.await;
+        });
+        std::thread::sleep(Duration::from_millis(700));
+        let again = call(&rt, START, END, 40);
+        assert_ne!(again["reason"], "superseded", "dropped command future left the slot wedged: {again}");
     }
 }
 

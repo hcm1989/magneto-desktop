@@ -1952,6 +1952,7 @@ window.addEventListener("DOMContentLoaded", () => {
   startStatePersist();
   startMidnights();
   startMonthsCost();
+  startEnergyWindow();
 });
 
 // v1.29 (R1-desktop): read-only Relays card — own 10 s chain (never the 12 s tick, never the Refresh
@@ -2137,6 +2138,42 @@ function startMonthsCost() {
     doc: document,
   });
   void monthsCostCtrl.start();
+}
+
+// v1.91: read-only energy in a date range (Mystique group, after midnight meter readings). No poll, not on the
+// 12 s tick, not on Refresh. fetch_energy_window(start, end, seq). seq is the controller's wire sequence.
+let energyWindowCtrl = null;
+function startEnergyWindow() {
+  const host = document.getElementById("energy-window");
+  if (!host || !window.EnergyWindow || energyWindowCtrl) return;
+  const EW = window.EnergyWindow;
+  if (typeof host.querySelector !== "function") return;
+  const from = host.querySelector("#ew-from");
+  const to = host.querySelector("#ew-to");
+  const applyBtn = host.querySelector("[data-apply]");
+  const againBtn = host.querySelector("[data-again]");
+  if (!from || !to || !applyBtn || !againBtn) return;
+  EW.renderEnergyWindowCard(host, EW.buildEnergyWindowCard(EW.createEnergyWindowState()));
+  energyWindowCtrl = EW.createEnergyWindowController({
+    fetchFn: async (s, e, seq) => {
+      try {
+        return EW.fromInvoke(await invoke("fetch_energy_window", { start: s, end: e, seq: seq }), s, e);
+      } catch (e2) {
+        return EW.fromInvoke(null);
+      }
+    },
+    onCard: (card) => EW.renderEnergyWindowCard(host, card),
+    doc: document,
+  });
+  host.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => { void energyWindowCtrl.select(btn.getAttribute("data-preset")); });
+  });
+  const pushCustom = () => energyWindowCtrl.setCustom(from.value, to.value);
+  from.addEventListener("input", pushCustom);
+  to.addEventListener("input", pushCustom);
+  applyBtn.addEventListener("click", () => { void energyWindowCtrl.apply(); });
+  againBtn.addEventListener("click", () => { void energyWindowCtrl.again(); });
+  void energyWindowCtrl.start();
 }
 
 // v1.01: read-only load-shed dry-run SUMMARY line — own 60 s chain (never the 12 s tick, never the

@@ -1,0 +1,2778 @@
+{
+  "source": "app.energy_window.parse_window",
+  "api": "3f35b57ad457f8b49f95d8541287ed287399705b",
+  "rows": [
+    {
+      "start": "2020-01-01",
+      "end": "2020-01-01",
+      "ok": true,
+      "norm_start": "2020-01-01",
+      "norm_end": "2020-01-01"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2100-12-31",
+      "ok": false,
+      "reason": "period too long"
+    },
+    {
+      "start": "2100-12-31",
+      "end": "2100-12-31",
+      "ok": true,
+      "norm_start": "2100-12-31",
+      "norm_end": "2100-12-31"
+    },
+    {
+      "start": "2019-12-31",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2101-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2101-01-05",
+      "end": "2100-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2100-12-31",
+      "end": "2101-01-05",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2026-02-30",
+      "end": "2026-03-01",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2100-02-29",
+      "end": "2100-03-01",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2024-02-29",
+      "end": "2024-03-01",
+      "ok": true,
+      "norm_start": "2024-02-29",
+      "norm_end": "2024-03-01"
+    },
+    {
+      "start": "2024-02-29",
+      "end": "2024-02-29",
+      "ok": true,
+      "norm_start": "2024-02-29",
+      "norm_end": "2024-02-29"
+    },
+    {
+      "start": "2023-02-29",
+      "end": "2023-03-01",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2026-11-30",
+      "end": "2026-11-01",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "",
+      "end": "2026-01-01",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2026-01-01",
+      "end": "",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2026-11-1",
+      "end": "2026-11-02",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2026-11-01T00:00",
+      "end": "2026-11-02",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2026-11-01\n",
+      "end": "2026-11-02",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": " 2026-11-01",
+      "end": "2026-11-02",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2026-11-01",
+      "end": "2026-11-02 ",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "0000-01-01",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "0001-01-01",
+      "end": "0001-01-02",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0099-12-31",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0100-01-01",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0999-06-15",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "٢٠٢٦-١١-٠١",
+      "end": "2026-11-02",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "２０２６-０１-０１",
+      "end": "2026-11-02",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2020-01-01",
+      "ok": true,
+      "norm_start": "2020-01-01",
+      "norm_end": "2020-01-01"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2021-02-02",
+      "ok": true,
+      "norm_start": "2020-01-01",
+      "norm_end": "2021-02-02"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2021-02-03",
+      "ok": true,
+      "norm_start": "2020-01-01",
+      "norm_end": "2021-02-03"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2021-02-04",
+      "ok": false,
+      "reason": "period too long"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2021-02-05",
+      "ok": false,
+      "reason": "period too long"
+    },
+    {
+      "start": "0001-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0001-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0001-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0002-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0002-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0002-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0003-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0003-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0003-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0004-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0004-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0004-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0005-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0005-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0005-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0006-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0006-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0006-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0007-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0007-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0007-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0008-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0008-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0008-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0009-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0009-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0009-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0010-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0010-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0010-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0011-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0011-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0011-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0012-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0012-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0012-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0013-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0013-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0013-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0014-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0014-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0014-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0015-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0015-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0015-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0016-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0016-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0016-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0017-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0017-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0017-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0018-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0018-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0018-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0019-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0019-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0019-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0020-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0020-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0020-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0021-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0021-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0021-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0022-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0022-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0022-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0023-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0023-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0023-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0024-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0024-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0024-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0025-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0025-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0025-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0026-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0026-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0026-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0027-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0027-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0027-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0028-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0028-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0028-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0029-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0029-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0029-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0030-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0030-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0030-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0031-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0031-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0031-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0032-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0032-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0032-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0033-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0033-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0033-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0034-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0034-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0034-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0035-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0035-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0035-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0036-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0036-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0036-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0037-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0037-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0037-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0038-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0038-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0038-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0039-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0039-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0039-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0040-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0040-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0040-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0041-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0041-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0041-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0042-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0042-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0042-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0043-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0043-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0043-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0044-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0044-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0044-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0045-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0045-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0045-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0046-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0046-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0046-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0047-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0047-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0047-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0048-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0048-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0048-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0049-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0049-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0049-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0050-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0050-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0050-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0051-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0051-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0051-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0052-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0052-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0052-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0053-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0053-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0053-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0054-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0054-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0054-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0055-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0055-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0055-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0056-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0056-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0056-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0057-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0057-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0057-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0058-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0058-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0058-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0059-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0059-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0059-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0060-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0060-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0060-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0061-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0061-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0061-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0062-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0062-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0062-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0063-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0063-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0063-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0064-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0064-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0064-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0065-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0065-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0065-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0066-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0066-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0066-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0067-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0067-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0067-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0068-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0068-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0068-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0069-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0069-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0069-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0070-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0070-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0070-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0071-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0071-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0071-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0072-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0072-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0072-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0073-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0073-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0073-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0074-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0074-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0074-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0075-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0075-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0075-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0076-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0076-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0076-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0077-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0077-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0077-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0078-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0078-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0078-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0079-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0079-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0079-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0080-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0080-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0080-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0081-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0081-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0081-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0082-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0082-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0082-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0083-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0083-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0083-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0084-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0084-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0084-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0085-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0085-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0085-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0086-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0086-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0086-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0087-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0087-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0087-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0088-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0088-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0088-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0089-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0089-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0089-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0090-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0090-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0090-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0091-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0091-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0091-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0092-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0092-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0092-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0093-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0093-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0093-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0094-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0094-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0094-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0095-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0095-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0095-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0096-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0096-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0096-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0097-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0097-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0097-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0098-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0098-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0098-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0099-01-01",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "0099-12-31",
+      "end": "2020-06-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "0099-06-15",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2020-01-01",
+      "ok": true,
+      "norm_start": "2020-01-01",
+      "norm_end": "2020-01-01"
+    },
+    {
+      "start": "2020-02-01",
+      "end": "2020-02-01",
+      "ok": true,
+      "norm_start": "2020-02-01",
+      "norm_end": "2020-02-01"
+    },
+    {
+      "start": "2020-02-28",
+      "end": "2020-03-01",
+      "ok": true,
+      "norm_start": "2020-02-28",
+      "norm_end": "2020-03-01"
+    },
+    {
+      "start": "2020-02-29",
+      "end": "2020-03-01",
+      "ok": true,
+      "norm_start": "2020-02-29",
+      "norm_end": "2020-03-01"
+    },
+    {
+      "start": "2020-03-01",
+      "end": "2020-03-01",
+      "ok": true,
+      "norm_start": "2020-03-01",
+      "norm_end": "2020-03-01"
+    },
+    {
+      "start": "2020-04-01",
+      "end": "2020-04-01",
+      "ok": true,
+      "norm_start": "2020-04-01",
+      "norm_end": "2020-04-01"
+    },
+    {
+      "start": "2020-05-01",
+      "end": "2020-05-01",
+      "ok": true,
+      "norm_start": "2020-05-01",
+      "norm_end": "2020-05-01"
+    },
+    {
+      "start": "2020-06-01",
+      "end": "2020-06-01",
+      "ok": true,
+      "norm_start": "2020-06-01",
+      "norm_end": "2020-06-01"
+    },
+    {
+      "start": "2020-07-01",
+      "end": "2020-07-01",
+      "ok": true,
+      "norm_start": "2020-07-01",
+      "norm_end": "2020-07-01"
+    },
+    {
+      "start": "2020-08-01",
+      "end": "2020-08-01",
+      "ok": true,
+      "norm_start": "2020-08-01",
+      "norm_end": "2020-08-01"
+    },
+    {
+      "start": "2020-09-01",
+      "end": "2020-09-01",
+      "ok": true,
+      "norm_start": "2020-09-01",
+      "norm_end": "2020-09-01"
+    },
+    {
+      "start": "2020-10-01",
+      "end": "2020-10-01",
+      "ok": true,
+      "norm_start": "2020-10-01",
+      "norm_end": "2020-10-01"
+    },
+    {
+      "start": "2020-11-01",
+      "end": "2020-11-01",
+      "ok": true,
+      "norm_start": "2020-11-01",
+      "norm_end": "2020-11-01"
+    },
+    {
+      "start": "2020-12-01",
+      "end": "2020-12-01",
+      "ok": true,
+      "norm_start": "2020-12-01",
+      "norm_end": "2020-12-01"
+    },
+    {
+      "start": "2024-01-01",
+      "end": "2024-01-01",
+      "ok": true,
+      "norm_start": "2024-01-01",
+      "norm_end": "2024-01-01"
+    },
+    {
+      "start": "2024-02-01",
+      "end": "2024-02-01",
+      "ok": true,
+      "norm_start": "2024-02-01",
+      "norm_end": "2024-02-01"
+    },
+    {
+      "start": "2024-02-28",
+      "end": "2024-03-01",
+      "ok": true,
+      "norm_start": "2024-02-28",
+      "norm_end": "2024-03-01"
+    },
+    {
+      "start": "2024-02-29",
+      "end": "2024-03-01",
+      "ok": true,
+      "norm_start": "2024-02-29",
+      "norm_end": "2024-03-01"
+    },
+    {
+      "start": "2024-03-01",
+      "end": "2024-03-01",
+      "ok": true,
+      "norm_start": "2024-03-01",
+      "norm_end": "2024-03-01"
+    },
+    {
+      "start": "2024-04-01",
+      "end": "2024-04-01",
+      "ok": true,
+      "norm_start": "2024-04-01",
+      "norm_end": "2024-04-01"
+    },
+    {
+      "start": "2024-05-01",
+      "end": "2024-05-01",
+      "ok": true,
+      "norm_start": "2024-05-01",
+      "norm_end": "2024-05-01"
+    },
+    {
+      "start": "2024-06-01",
+      "end": "2024-06-01",
+      "ok": true,
+      "norm_start": "2024-06-01",
+      "norm_end": "2024-06-01"
+    },
+    {
+      "start": "2024-07-01",
+      "end": "2024-07-01",
+      "ok": true,
+      "norm_start": "2024-07-01",
+      "norm_end": "2024-07-01"
+    },
+    {
+      "start": "2024-08-01",
+      "end": "2024-08-01",
+      "ok": true,
+      "norm_start": "2024-08-01",
+      "norm_end": "2024-08-01"
+    },
+    {
+      "start": "2024-09-01",
+      "end": "2024-09-01",
+      "ok": true,
+      "norm_start": "2024-09-01",
+      "norm_end": "2024-09-01"
+    },
+    {
+      "start": "2024-10-01",
+      "end": "2024-10-01",
+      "ok": true,
+      "norm_start": "2024-10-01",
+      "norm_end": "2024-10-01"
+    },
+    {
+      "start": "2024-11-01",
+      "end": "2024-11-01",
+      "ok": true,
+      "norm_start": "2024-11-01",
+      "norm_end": "2024-11-01"
+    },
+    {
+      "start": "2024-12-01",
+      "end": "2024-12-01",
+      "ok": true,
+      "norm_start": "2024-12-01",
+      "norm_end": "2024-12-01"
+    },
+    {
+      "start": "2026-01-01",
+      "end": "2026-01-01",
+      "ok": true,
+      "norm_start": "2026-01-01",
+      "norm_end": "2026-01-01"
+    },
+    {
+      "start": "2026-02-01",
+      "end": "2026-02-01",
+      "ok": true,
+      "norm_start": "2026-02-01",
+      "norm_end": "2026-02-01"
+    },
+    {
+      "start": "2026-02-28",
+      "end": "2026-03-01",
+      "ok": true,
+      "norm_start": "2026-02-28",
+      "norm_end": "2026-03-01"
+    },
+    {
+      "start": "2026-02-29",
+      "end": "2026-03-01",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2026-03-01",
+      "end": "2026-03-01",
+      "ok": true,
+      "norm_start": "2026-03-01",
+      "norm_end": "2026-03-01"
+    },
+    {
+      "start": "2026-04-01",
+      "end": "2026-04-01",
+      "ok": true,
+      "norm_start": "2026-04-01",
+      "norm_end": "2026-04-01"
+    },
+    {
+      "start": "2026-05-01",
+      "end": "2026-05-01",
+      "ok": true,
+      "norm_start": "2026-05-01",
+      "norm_end": "2026-05-01"
+    },
+    {
+      "start": "2026-06-01",
+      "end": "2026-06-01",
+      "ok": true,
+      "norm_start": "2026-06-01",
+      "norm_end": "2026-06-01"
+    },
+    {
+      "start": "2026-07-01",
+      "end": "2026-07-01",
+      "ok": true,
+      "norm_start": "2026-07-01",
+      "norm_end": "2026-07-01"
+    },
+    {
+      "start": "2026-08-01",
+      "end": "2026-08-01",
+      "ok": true,
+      "norm_start": "2026-08-01",
+      "norm_end": "2026-08-01"
+    },
+    {
+      "start": "2026-09-01",
+      "end": "2026-09-01",
+      "ok": true,
+      "norm_start": "2026-09-01",
+      "norm_end": "2026-09-01"
+    },
+    {
+      "start": "2026-10-01",
+      "end": "2026-10-01",
+      "ok": true,
+      "norm_start": "2026-10-01",
+      "norm_end": "2026-10-01"
+    },
+    {
+      "start": "2026-11-01",
+      "end": "2026-11-01",
+      "ok": true,
+      "norm_start": "2026-11-01",
+      "norm_end": "2026-11-01"
+    },
+    {
+      "start": "2026-12-01",
+      "end": "2026-12-01",
+      "ok": true,
+      "norm_start": "2026-12-01",
+      "norm_end": "2026-12-01"
+    },
+    {
+      "start": "2028-01-01",
+      "end": "2028-01-01",
+      "ok": true,
+      "norm_start": "2028-01-01",
+      "norm_end": "2028-01-01"
+    },
+    {
+      "start": "2028-02-01",
+      "end": "2028-02-01",
+      "ok": true,
+      "norm_start": "2028-02-01",
+      "norm_end": "2028-02-01"
+    },
+    {
+      "start": "2028-02-28",
+      "end": "2028-03-01",
+      "ok": true,
+      "norm_start": "2028-02-28",
+      "norm_end": "2028-03-01"
+    },
+    {
+      "start": "2028-02-29",
+      "end": "2028-03-01",
+      "ok": true,
+      "norm_start": "2028-02-29",
+      "norm_end": "2028-03-01"
+    },
+    {
+      "start": "2028-03-01",
+      "end": "2028-03-01",
+      "ok": true,
+      "norm_start": "2028-03-01",
+      "norm_end": "2028-03-01"
+    },
+    {
+      "start": "2028-04-01",
+      "end": "2028-04-01",
+      "ok": true,
+      "norm_start": "2028-04-01",
+      "norm_end": "2028-04-01"
+    },
+    {
+      "start": "2028-05-01",
+      "end": "2028-05-01",
+      "ok": true,
+      "norm_start": "2028-05-01",
+      "norm_end": "2028-05-01"
+    },
+    {
+      "start": "2028-06-01",
+      "end": "2028-06-01",
+      "ok": true,
+      "norm_start": "2028-06-01",
+      "norm_end": "2028-06-01"
+    },
+    {
+      "start": "2028-07-01",
+      "end": "2028-07-01",
+      "ok": true,
+      "norm_start": "2028-07-01",
+      "norm_end": "2028-07-01"
+    },
+    {
+      "start": "2028-08-01",
+      "end": "2028-08-01",
+      "ok": true,
+      "norm_start": "2028-08-01",
+      "norm_end": "2028-08-01"
+    },
+    {
+      "start": "2028-09-01",
+      "end": "2028-09-01",
+      "ok": true,
+      "norm_start": "2028-09-01",
+      "norm_end": "2028-09-01"
+    },
+    {
+      "start": "2028-10-01",
+      "end": "2028-10-01",
+      "ok": true,
+      "norm_start": "2028-10-01",
+      "norm_end": "2028-10-01"
+    },
+    {
+      "start": "2028-11-01",
+      "end": "2028-11-01",
+      "ok": true,
+      "norm_start": "2028-11-01",
+      "norm_end": "2028-11-01"
+    },
+    {
+      "start": "2028-12-01",
+      "end": "2028-12-01",
+      "ok": true,
+      "norm_start": "2028-12-01",
+      "norm_end": "2028-12-01"
+    },
+    {
+      "start": "2100-01-01",
+      "end": "2100-01-01",
+      "ok": true,
+      "norm_start": "2100-01-01",
+      "norm_end": "2100-01-01"
+    },
+    {
+      "start": "2100-02-01",
+      "end": "2100-02-01",
+      "ok": true,
+      "norm_start": "2100-02-01",
+      "norm_end": "2100-02-01"
+    },
+    {
+      "start": "2100-02-28",
+      "end": "2100-03-01",
+      "ok": true,
+      "norm_start": "2100-02-28",
+      "norm_end": "2100-03-01"
+    },
+    {
+      "start": "2100-02-29",
+      "end": "2100-03-01",
+      "ok": false,
+      "reason": "bad date"
+    },
+    {
+      "start": "2100-03-01",
+      "end": "2100-03-01",
+      "ok": true,
+      "norm_start": "2100-03-01",
+      "norm_end": "2100-03-01"
+    },
+    {
+      "start": "2100-04-01",
+      "end": "2100-04-01",
+      "ok": true,
+      "norm_start": "2100-04-01",
+      "norm_end": "2100-04-01"
+    },
+    {
+      "start": "2100-05-01",
+      "end": "2100-05-01",
+      "ok": true,
+      "norm_start": "2100-05-01",
+      "norm_end": "2100-05-01"
+    },
+    {
+      "start": "2100-06-01",
+      "end": "2100-06-01",
+      "ok": true,
+      "norm_start": "2100-06-01",
+      "norm_end": "2100-06-01"
+    },
+    {
+      "start": "2100-07-01",
+      "end": "2100-07-01",
+      "ok": true,
+      "norm_start": "2100-07-01",
+      "norm_end": "2100-07-01"
+    },
+    {
+      "start": "2100-08-01",
+      "end": "2100-08-01",
+      "ok": true,
+      "norm_start": "2100-08-01",
+      "norm_end": "2100-08-01"
+    },
+    {
+      "start": "2100-09-01",
+      "end": "2100-09-01",
+      "ok": true,
+      "norm_start": "2100-09-01",
+      "norm_end": "2100-09-01"
+    },
+    {
+      "start": "2100-10-01",
+      "end": "2100-10-01",
+      "ok": true,
+      "norm_start": "2100-10-01",
+      "norm_end": "2100-10-01"
+    },
+    {
+      "start": "2100-11-01",
+      "end": "2100-11-01",
+      "ok": true,
+      "norm_start": "2100-11-01",
+      "norm_end": "2100-11-01"
+    },
+    {
+      "start": "2100-12-01",
+      "end": "2100-12-01",
+      "ok": true,
+      "norm_start": "2100-12-01",
+      "norm_end": "2100-12-01"
+    },
+    {
+      "start": "2019-12-31",
+      "end": "2019-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2019-12-31",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2019-12-31",
+      "end": "2020-01-02",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2019-12-31",
+      "end": "2099-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2019-12-31",
+      "end": "2100-12-30",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2019-12-31",
+      "end": "2100-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2019-12-31",
+      "end": "2101-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2019-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2020-01-01",
+      "ok": true,
+      "norm_start": "2020-01-01",
+      "norm_end": "2020-01-01"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2020-01-02",
+      "ok": true,
+      "norm_start": "2020-01-01",
+      "norm_end": "2020-01-02"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2099-12-31",
+      "ok": false,
+      "reason": "period too long"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2100-12-30",
+      "ok": false,
+      "reason": "period too long"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2100-12-31",
+      "ok": false,
+      "reason": "period too long"
+    },
+    {
+      "start": "2020-01-01",
+      "end": "2101-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2020-01-02",
+      "end": "2019-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2020-01-02",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2020-01-02",
+      "end": "2020-01-02",
+      "ok": true,
+      "norm_start": "2020-01-02",
+      "norm_end": "2020-01-02"
+    },
+    {
+      "start": "2020-01-02",
+      "end": "2099-12-31",
+      "ok": false,
+      "reason": "period too long"
+    },
+    {
+      "start": "2020-01-02",
+      "end": "2100-12-30",
+      "ok": false,
+      "reason": "period too long"
+    },
+    {
+      "start": "2020-01-02",
+      "end": "2100-12-31",
+      "ok": false,
+      "reason": "period too long"
+    },
+    {
+      "start": "2020-01-02",
+      "end": "2101-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2099-12-31",
+      "end": "2019-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2099-12-31",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2099-12-31",
+      "end": "2020-01-02",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2099-12-31",
+      "end": "2099-12-31",
+      "ok": true,
+      "norm_start": "2099-12-31",
+      "norm_end": "2099-12-31"
+    },
+    {
+      "start": "2099-12-31",
+      "end": "2100-12-30",
+      "ok": true,
+      "norm_start": "2099-12-31",
+      "norm_end": "2100-12-30"
+    },
+    {
+      "start": "2099-12-31",
+      "end": "2100-12-31",
+      "ok": true,
+      "norm_start": "2099-12-31",
+      "norm_end": "2100-12-31"
+    },
+    {
+      "start": "2099-12-31",
+      "end": "2101-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2100-12-30",
+      "end": "2019-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2100-12-30",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2100-12-30",
+      "end": "2020-01-02",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2100-12-30",
+      "end": "2099-12-31",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2100-12-30",
+      "end": "2100-12-30",
+      "ok": true,
+      "norm_start": "2100-12-30",
+      "norm_end": "2100-12-30"
+    },
+    {
+      "start": "2100-12-30",
+      "end": "2100-12-31",
+      "ok": true,
+      "norm_start": "2100-12-30",
+      "norm_end": "2100-12-31"
+    },
+    {
+      "start": "2100-12-30",
+      "end": "2101-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2100-12-31",
+      "end": "2019-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2100-12-31",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2100-12-31",
+      "end": "2020-01-02",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2100-12-31",
+      "end": "2099-12-31",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2100-12-31",
+      "end": "2100-12-30",
+      "ok": false,
+      "reason": "end before start"
+    },
+    {
+      "start": "2100-12-31",
+      "end": "2100-12-31",
+      "ok": true,
+      "norm_start": "2100-12-31",
+      "norm_end": "2100-12-31"
+    },
+    {
+      "start": "2100-12-31",
+      "end": "2101-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2101-01-01",
+      "end": "2019-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2101-01-01",
+      "end": "2020-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2101-01-01",
+      "end": "2020-01-02",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2101-01-01",
+      "end": "2099-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2101-01-01",
+      "end": "2100-12-30",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2101-01-01",
+      "end": "2100-12-31",
+      "ok": false,
+      "reason": "date out of bounds"
+    },
+    {
+      "start": "2101-01-01",
+      "end": "2101-01-01",
+      "ok": false,
+      "reason": "date out of bounds"
+    }
+  ]
+}

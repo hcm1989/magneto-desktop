@@ -455,7 +455,7 @@ const sec = html.indexOf('id="mystique-energy-months"');
 const close = html.indexOf('aria-label="Sabretooth"');
 ok("W1", bill >= 0 && sec > bill && close > sec, "section after #bill-check and before Sabretooth");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
-ok("W1", scripts.indexOf("energy-months.js") === scripts.indexOf("dht-stats.js") + 1 && (scripts[scripts.indexOf("energy-months.js") + 1] === "integrity-card.js" && scripts[scripts.indexOf("integrity-card.js") + 1] === "months-cost.js" && scripts[scripts.indexOf("months-cost.js") + 1] === "midnights.js" && scripts[scripts.indexOf("midnights.js") + 1] === "main.js"), "script tag after dht-stats.js and before main.js");
+ok("W1", scripts.indexOf("energy-months.js") === scripts.indexOf("dht-stats.js") + 1 && (scripts[scripts.indexOf("energy-months.js") + 1] === "integrity-card.js" && scripts[scripts.indexOf("integrity-card.js") + 1] === "energy-window.js" && scripts[scripts.indexOf("energy-window.js") + 1] === "months-cost.js" && scripts[scripts.indexOf("months-cost.js") + 1] === "midnights.js" && scripts[scripts.indexOf("midnights.js") + 1] === "main.js"), "script tag after dht-stats.js and before main.js");
 ok("W1", html.includes("<title>Magneto \u2014 v0.16.0</title>") && html.includes("<h1>Magneto \u2014 v0.16.0</h1>") && html.includes("desktop v0.16.0)") && conf.includes('"title": "Magneto \u2014 v0.16.0"'), "titles v1.66");
 ok("W1", !/updateGroupCollapse[\s\S]{0,800}mystique-energy-months/.test(main), "not wired into the group summary");
 
