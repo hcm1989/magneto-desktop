@@ -419,7 +419,7 @@ function dm10(ci) {
   const agedPlain = idx('node "$aged/scripts/check-midnights.mjs"');
   const agedPost = idx('MIDNIGHTS_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-midnights.mjs" --post-build');
   const agedTouch = L.findIndex((l) => l.includes("touch -d '2 hours ago'"));
-  const unf = L.findIndex((l) => l.includes("grep -q 'test result: ok. 143 passed; 0 failed'"));
+  const unf = L.findIndex((l) => l.includes("grep -q 'test result: ok. 159 passed; 0 failed'"));
   const at = [plain, la, lis, base, baseEnv, build, post, tests, tpin, unf, agedTouch, agedPlain, agedPost];
   if (at.some((i) => i < 0)) { notes.push("DM10 " + J(at)); return false; }
   if (!(baseEnv < base && build < post && build < agedTouch && agedTouch < agedPlain && agedPlain < agedPost)) { notes.push("DM10 order " + J(at)); return false; }

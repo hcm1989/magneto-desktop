@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.91 — desktop energy window card
+
+Read-only **Energy in a date range · read-only** card, last in the Mystique group, after Midnight meter readings. It asks `GET /telemetry/mystique/energy/window?start=YYYY-MM-DD&end=YYYY-MM-DD` (magneto-api 0.122.0) through the new Rust command `fetch_energy_window` and shows the kWh between two Europe/Lisbon calendar days, both inclusive. Presets are Yesterday, Last 7 days, This month so far, and Last month. Pending and unknown show an em dash, never 0.0. Rust re-validates the range, aborts an older in-flight request (headers and body) only when the new sequence is higher, and returns `{code, body, reason}` with a closed reason set. The API's `detail` is never shown. No poll, no timer, not on the 12 s tick or Refresh. Version stays **0.16.0**. v1.91 is this section and the PR label. v1.88 added no README section and no prove doc; this slice adds both.
+
+- `scripts/check-energy-window.mjs` (EW1–EW22) runs in CI plain and under `TZ=America/Los_Angeles`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (EW16). The golden `scripts/fixtures/energy-window-golden.json` is generated from magneto-web `70fe70b3` by `scripts/gen-energy-window-golden.mjs`; do not hand-edit it.
+- The loopback fake is `scripts/fake-magneto-api-v191.mjs` on 127.0.0.1:8765. It is not in CI. The dummy token is named only in `scripts/` and `docs/v191-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v191-prove-steps.md`. P4 (Windows build) and P6 (WebView2 zone line) are his. No screenshots are committed.
+
 ## v1.85 — desktop midnight meter readings card
 
 Read-only **Midnight meter readings** card in the Mystique group, directly after the monthly card. It shows the API's stored Lisbon-midnight meter readings from `GET /telemetry/mystique/energy/midnights?days=31` (magneto-api v1.83) with the same states and the same wording as the web v1.84 card (magneto-web `b1a53858`, `lib/midnights.mjs`). Readings only: no daily use, no totals, no euros. Rust command `fetch_midnights` returns `{code, body, reason}` only: the consumed keys (source, tz, as_of_t, retention_days and any extra key are dropped), and the two fixed 503 answers become the reason ids `wait` and `tz`. A path, an env value, a token or an API error string never reaches the WebView. The card has its own 300 s chain, paused while hidden; it does not feed the Mystique summary, the 12 s tick or the Refresh button. Last good rows stay for 3 failed polls (timeout, unreachable, 502/503/504), then the error with the last good time. A 401 drops them at once. The waiting 503, the timezone 503, a bad payload and an unset token are not kept. Version stays **0.16.0**.

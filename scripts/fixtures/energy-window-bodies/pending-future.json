@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "source": "magneto-api Lisbon-midnight energy_wh snapshots",
+  "tz": "Europe/Lisbon",
+  "as_of": "2026-12-06T12:00:00+00:00",
+  "as_of_t": 1796558400.0,
+  "today": "2026-12-06",
+  "start": "2026-12-10",
+  "end": "2026-12-12",
+  "days": 3,
+  "status": "pending",
+  "reason": null,
+  "snap_start": null,
+  "snap_end": null,
+  "late": false,
+  "wh": null,
+  "kwh": null,
+  "snapshots": {
+    "count": 2,
+    "first_day": "2026-12-01",
+    "last_day": "2026-12-06",
+    "retention_days": 400
+  }
+}
