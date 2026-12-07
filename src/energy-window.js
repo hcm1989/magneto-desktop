@@ -634,7 +634,21 @@
     }
   }
 
-  function todayFrom(nowFn) { return lisbonToday(nowFn); }
+  /**
+   * The Lisbon day, or null when the clock is unusable. N-141: a day whose four presets are not all inside
+   * DATE_MIN..DATE_MAX (a dead RTC, 1970; or after 2100) is as unusable as a clock that throws: the same clock-down card.
+   * The window comes from validateRange, so it cannot drift from DATE_MIN/DATE_MAX (the Rust bounds are the same literals, EW25).
+   */
+  function todayFrom(nowFn) {
+    var t = lisbonToday(nowFn);
+    var set = presets(t);
+    if (!set) return null;
+    for (var i = 0; i < PRESET_ORDER.length; i++) {
+      var p = set[PRESET_ORDER[i]];
+      if (!p.disabled && !validateRange(p.start, p.end).ok) return null;
+    }
+    return t;
+  }
 
   /** One request at a time. Dedup key is preset + start + end. The seq check runs before any error mapping. */
   function createEnergyWindowController(opts) {

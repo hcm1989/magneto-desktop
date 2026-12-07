@@ -29,7 +29,7 @@ const MAIN_PREFIX_SHA = "1131296c578ff7ff2a4ff75377eff135ffbc92de31b0944e1e00b94
 const FIXTURES = ["ok-last-month", "ok-zero", "ok-tenths", "partial-late-end", "partial-late-start", "partial-late-both", "pending-this-month-open", "pending-end-yesterday-no-today", "pending-future", "unknown-missing-start", "unknown-decreased"];
 const PROBE_ISO = ["2026-03-29T00:59:59Z", "2026-03-29T22:59:59Z", "2026-03-29T23:00:00Z", "2026-10-24T23:00:00Z", "2026-10-25T23:59:59Z", "2026-07-01T22:59:59Z", "2026-07-01T23:00:00Z"];
 const PROBE_EXPECT = ["2026-03-29", "2026-03-29", "2026-03-30", "2026-10-25", "2026-10-25", "2026-07-01", "2026-07-02"];
-const ROWS = ["EW1", "EW2", "EW3", "EW4", "EW5", "EW6", "EW7", "EW8", "EW9", "EW10", "EW11", "EW12", "EW13", "EW14", "EW15", "EW16", "EW17", "EW18", "EW19", "EW20", "EW21", "EW22", "EW23", "EW24"];
+const ROWS = ["EW1", "EW2", "EW3", "EW4", "EW5", "EW6", "EW7", "EW8", "EW9", "EW10", "EW11", "EW12", "EW13", "EW14", "EW15", "EW16", "EW17", "EW18", "EW19", "EW20", "EW21", "EW22", "EW23", "EW24", "EW25"];
 const EM = "\u2014";
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const lf = (t) => String(t).replace(/\r\n/g, "\n");
@@ -920,6 +920,39 @@ async function rowEW24(T) {
   }
 }
 
+// EW25 (N-141): a wrong-but-finite clock is clock-down. The window is derived from validateRange, not typed twice:
+// the smallest Lisbon day whose four presets pass is 2020-02-01 (Last month = all of January), the largest is 2101-01-01.
+async function rowEW25(T) {
+  const m = model(T);
+  const rs = T.rd("src-tauri/src/lib.rs");
+  ok(rs.includes('start < "' + m.DATE_MIN + '" || end > "' + m.DATE_MAX + '" || start > "' + m.DATE_MAX + '" || end < "' + m.DATE_MIN + '"'), "EW25 JS and Rust bounds are the same literals");
+  const BAD = [["epoch 0", 0], ["minus 1", -1], ["2000-06-01", Date.parse("2000-06-01T12:00:00Z")], ["2020-01-01", Date.parse("2020-01-01T12:00:00Z")],
+    ["2020-01-31 23:59:59Z (last bad)", Date.parse("2020-01-31T23:59:59Z")], ["2101-01-02 00:00Z (first bad)", Date.parse("2101-01-02T00:00:00Z")],
+    ["2200-06-01", Date.parse("2200-06-01T12:00:00Z")], ["2500-01-01", Date.parse("2500-01-01T00:00:00Z")]];
+  for (const [name, ms] of BAD) {
+    try { await clockCase(T, (set) => set(() => ms), null); } catch (e) { throw new Error("EW25 bad clock " + name + ": " + e.message); }
+  }
+  const body = m.pickEnergyWindow(T.fix("ok-last-month"));
+  const GOOD = [["2020-02-01 00:00Z (first good)", Date.parse("2020-02-01T00:00:00Z"), "2020-01-01", "2020-01-31"],
+    ["2026-12-06", Date.parse("2026-12-06T12:00:00Z"), "2026-11-01", "2026-11-30"],
+    ["2101-01-01 23:59:59Z (last good)", Date.parse("2101-01-01T23:59:59Z"), "2100-12-01", "2100-12-31"]];
+  for (const [name, ms, s0, e0] of GOOD) {
+    const calls = [];
+    const cards = [];
+    const c = m.createEnergyWindowController({ nowFn: () => ms, fetchFn: (s, e, seq) => { calls.push([s, e, seq]); return Promise.resolve({ ok: false, code: 0, error: m.E_UNREACH }); }, onCard: (x) => cards.push(x) });
+    await c.start();
+    want(calls.map((x) => [x[0], x[1]]), [[s0, e0]], "EW25 good clock " + name + " sends Last month");
+    ok(cards[cards.length - 1].message !== m.E_CLOCK && cards[cards.length - 1].presets.every((p) => !p.disabled || p.id === "monthSoFar"), "EW25 good clock " + name + " presets enabled");
+  }
+  // information scent: with a dead RTC the custom range gets no "starts in the future" hint and no skew note.
+  const cards = [];
+  const c = m.createEnergyWindowController({ nowFn: () => 0, fetchFn: () => Promise.resolve({ ok: true, body }), onCard: (x) => cards.push(x) });
+  c.setCustom("2026-11-01", "2026-11-30");
+  await c.apply();
+  const last = cards[cards.length - 1];
+  ok(last.hint === null && last.skewNote === null && last.clockNote === m.E_CLOCK && last.value === "175.0 kWh", "EW25 epoch-0 clock: no hint, no skew note, clock note, number shown");
+}
+
 function tally(items) {
   let pass = 0, fail = 0, skip = 0;
   const skipped = [];
@@ -939,7 +972,7 @@ if (demo.pass !== 1 || demo.skip !== 1 || demo.line !== "1/1 PASS, EW16 SKIP") {
   process.exit(1);
 }
 
-const FNS = { EW1: rowEW1, EW2: rowEW2, EW3: rowEW3, EW4: rowEW4, EW5: rowEW5, EW6: rowEW6, EW7: rowEW7, EW8: rowEW8, EW9: rowEW9, EW10: rowEW10, EW11: rowEW11, EW12: rowEW12, EW13: rowEW13, EW14: rowEW14, EW15: rowEW15, EW16: rowEW16, EW17: rowEW17, EW18: rowEW18, EW19: rowEW19, EW20: rowEW20, EW21: rowEW21, EW22: rowEW22, EW23: rowEW23, EW24: rowEW24 };
+const FNS = { EW1: rowEW1, EW2: rowEW2, EW3: rowEW3, EW4: rowEW4, EW5: rowEW5, EW6: rowEW6, EW7: rowEW7, EW8: rowEW8, EW9: rowEW9, EW10: rowEW10, EW11: rowEW11, EW12: rowEW12, EW13: rowEW13, EW14: rowEW14, EW15: rowEW15, EW16: rowEW16, EW17: rowEW17, EW18: rowEW18, EW19: rowEW19, EW20: rowEW20, EW21: rowEW21, EW22: rowEW22, EW23: rowEW23, EW24: rowEW24, EW25: rowEW25 };
 const root = ROOT_ARG ? path.resolve(ROOT_ARG) : REPO;
 const ids = ONLY.length ? ONLY : ROWS;
 console.log("node=" + process.version);
