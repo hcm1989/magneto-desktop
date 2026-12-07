@@ -2,8 +2,8 @@
 /**
  * CI (v1.91): desktop energy-window card, a port of magneto-web v1.90 (lib/energy-window.mjs @ 70fe70b3)
  * with N-133 (safe seq), N-134 (total clock), N-135 (slot drop guard, cargo), N-136 (T4/T6), N-137 (EW20 constructor, EW21 format).
- * Rows EW1-EW22. Plain and TZ=America/Los_Angeles end "21/21 PASS, EW16 SKIP". --post-build ends "22/22 PASS".
- * --only=EWn runs one row. --root=<dir> runs against another tree. Built-ins only. Loopback only. No token is printed.
+ * Rows EW1-EW26. Plain and TZ=America/Los_Angeles end "25/25 PASS, EW16 SKIP". --post-build ends "26/26 PASS".
+ * --only=EWn runs one row. --root=<dir> runs against another tree. --fail-on-main (needs --root) runs EW25,EW26 only. Built-ins only. Loopback only. No token is printed.
  * Case letters (N-137): EW20 is the constructor RangeError (paper case b). EW21 is the format RangeError (paper case c),
  * plus N-134 rows e1 (parts null / undefined / fake array) and f2 (Date.now throws).
  */
@@ -21,6 +21,8 @@ const ARGV = process.argv.slice(2);
 const POST = ARGV.includes("--post-build");
 const ONLY = (ARGV.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const ROOT_ARG = (ARGV.find((a) => a.startsWith("--root=")) || "").slice(7);
+const FAIL_ON_MAIN = ARGV.includes("--fail-on-main");
+const FAIL_ON_MAIN_ROWS = ["EW25", "EW26"];
 const DUMMY = "dummy-v191-not-a-token";
 const RUST_TOKEN = "t-energy-window";
 const LAN = ["192", "168", "68", "109"].join(".");
@@ -990,8 +992,10 @@ if (demo.pass !== 1 || demo.skip !== 1 || demo.line !== "1/1 PASS, EW16 SKIP") {
 }
 
 const FNS = { EW1: rowEW1, EW2: rowEW2, EW3: rowEW3, EW4: rowEW4, EW5: rowEW5, EW6: rowEW6, EW7: rowEW7, EW8: rowEW8, EW9: rowEW9, EW10: rowEW10, EW11: rowEW11, EW12: rowEW12, EW13: rowEW13, EW14: rowEW14, EW15: rowEW15, EW16: rowEW16, EW17: rowEW17, EW18: rowEW18, EW19: rowEW19, EW20: rowEW20, EW21: rowEW21, EW22: rowEW22, EW23: rowEW23, EW24: rowEW24, EW25: rowEW25, EW26: rowEW26 };
+if (FAIL_ON_MAIN && !ROOT_ARG) { console.log("FAIL-ON-MAIN STOP --fail-on-main requires --root=<absolute pre-slice tree>"); process.exit(1); }
+if (ROOT_ARG && (!path.isAbsolute(ROOT_ARG) || !fs.existsSync(path.join(ROOT_ARG, "package.json")))) { console.log("ROOT-LOAD STOP --root must be an absolute tree with package.json"); process.exit(1); }
 const root = ROOT_ARG ? path.resolve(ROOT_ARG) : REPO;
-const ids = ONLY.length ? ONLY : ROWS;
+const ids = FAIL_ON_MAIN ? FAIL_ON_MAIN_ROWS : ONLY.length ? ONLY : ROWS;
 console.log("node=" + process.version);
 const items = [];
 for (const id of ids) {
@@ -1006,5 +1010,5 @@ for (const id of ids) {
   }
 }
 const sum = tally(items);
-console.log(sum.line);
+console.log(FAIL_ON_MAIN ? "check-energy-window --fail-on-main: " + sum.line : sum.line);
 process.exit(sum.fail ? 1 : 0);

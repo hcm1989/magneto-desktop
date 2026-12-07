@@ -91,6 +91,28 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-months-cost.mjs
       - run: node scripts/check-energy-window.mjs
       - run: TZ=America/Los_Angeles node scripts/check-energy-window.mjs
+      - name: EW25-EW26 must fail on f53233cf (fail-on-main, v1.94)
+        env:
+          EW_BASE: f53233cf0b6bc65018ffc233586c00fd81da8ae3
+        run: |
+          git fetch --depth=1 --no-tags origin "$EW_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$EW_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$EW_BASE"
+          code=0
+          out="$(node scripts/check-energy-window.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^EW[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 2 ]; then echo "STOP want exactly two row lines"; exit 1; fi
+          for want in \
+            "EW25 FAIL EW25 bad clock epoch 0: start resolves to the clock text" \
+            "EW26 FAIL EW26 one ms over the cap falls back to 0: got 9007194959774720 want 0"
+          do
+            if [ "$(grep -cxF "$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line: $want"; exit 1; fi
+          done
+          if ! grep -qxF 'check-energy-window --fail-on-main: 0/2 PASS' <<<"$out"; then echo "STOP want 0/2 PASS"; exit 1; fi
+          if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
       - run: node scripts/check-integrity-card.mjs
       - run: node scripts/check-continuity-sessions.mjs
       - name: check-continuity-sessions --base (fail-on-main, v1.75)
