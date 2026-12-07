@@ -29,7 +29,7 @@ const MAIN_PREFIX_SHA = "1131296c578ff7ff2a4ff75377eff135ffbc92de31b0944e1e00b94
 const FIXTURES = ["ok-last-month", "ok-zero", "ok-tenths", "partial-late-end", "partial-late-start", "partial-late-both", "pending-this-month-open", "pending-end-yesterday-no-today", "pending-future", "unknown-missing-start", "unknown-decreased"];
 const PROBE_ISO = ["2026-03-29T00:59:59Z", "2026-03-29T22:59:59Z", "2026-03-29T23:00:00Z", "2026-10-24T23:00:00Z", "2026-10-25T23:59:59Z", "2026-07-01T22:59:59Z", "2026-07-01T23:00:00Z"];
 const PROBE_EXPECT = ["2026-03-29", "2026-03-29", "2026-03-30", "2026-10-25", "2026-10-25", "2026-07-01", "2026-07-02"];
-const ROWS = ["EW1", "EW2", "EW3", "EW4", "EW5", "EW6", "EW7", "EW8", "EW9", "EW10", "EW11", "EW12", "EW13", "EW14", "EW15", "EW16", "EW17", "EW18", "EW19", "EW20", "EW21", "EW22", "EW23", "EW24", "EW25"];
+const ROWS = ["EW1", "EW2", "EW3", "EW4", "EW5", "EW6", "EW7", "EW8", "EW9", "EW10", "EW11", "EW12", "EW13", "EW14", "EW15", "EW16", "EW17", "EW18", "EW19", "EW20", "EW21", "EW22", "EW23", "EW24", "EW25", "EW26"];
 const EM = "\u2014";
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const lf = (t) => String(t).replace(/\r\n/g, "\n");
@@ -953,6 +953,23 @@ async function rowEW25(T) {
   ok(last.hint === null && last.skewNote === null && last.clockNote === m.E_CLOCK && last.value === "175.0 kWh", "EW25 epoch-0 clock: no hint, no skew note, clock note, number shown");
 }
 
+// EW26 (N-140): wire seq = base + id keeps headroom 2^32 below 2^53. Vacuously true for any real clock (the edge is year 2248): a regression lock.
+async function rowEW26(T) {
+  const m = model(T);
+  const CAP = 2 ** 53 - 2 ** 32;
+  const atCap = CAP / 1024;
+  want(m.seqBase(atCap), CAP, "EW26 the cap itself is kept");
+  want(m.seqBase(atCap + 1), 0, "EW26 one ms over the cap falls back to 0");
+  want(m.seqBase(8796093022207), 0, "EW26 2248-09-26 edge falls back to 0");
+  ok(m.seqBase(Date.UTC(2026, 11, 6, 12)) > 0, "EW26 a sane clock keeps its base");
+  const seqs = [];
+  const c = m.createEnergyWindowController({ nowFn: () => 8796093022207, fetchFn: (s, e, seq) => { seqs.push(seq); return Promise.resolve({ ok: false, code: 0, error: m.E_UNREACH }); }, onCard: () => {} });
+  c.setCustom("2026-11-01", "2026-11-30");
+  for (let i = 0; i < 1030; i++) await c.apply();
+  want(seqs.length, 1030, "EW26 1030 requests");
+  ok(seqs.every((s, i) => isU64(s) && s <= 2 ** 53 - 1 && (i === 0 || s > seqs[i - 1])), "EW26 wire seqs are safe integers and strictly increase across 2^53 - 1024");
+}
+
 function tally(items) {
   let pass = 0, fail = 0, skip = 0;
   const skipped = [];
@@ -972,7 +989,7 @@ if (demo.pass !== 1 || demo.skip !== 1 || demo.line !== "1/1 PASS, EW16 SKIP") {
   process.exit(1);
 }
 
-const FNS = { EW1: rowEW1, EW2: rowEW2, EW3: rowEW3, EW4: rowEW4, EW5: rowEW5, EW6: rowEW6, EW7: rowEW7, EW8: rowEW8, EW9: rowEW9, EW10: rowEW10, EW11: rowEW11, EW12: rowEW12, EW13: rowEW13, EW14: rowEW14, EW15: rowEW15, EW16: rowEW16, EW17: rowEW17, EW18: rowEW18, EW19: rowEW19, EW20: rowEW20, EW21: rowEW21, EW22: rowEW22, EW23: rowEW23, EW24: rowEW24, EW25: rowEW25 };
+const FNS = { EW1: rowEW1, EW2: rowEW2, EW3: rowEW3, EW4: rowEW4, EW5: rowEW5, EW6: rowEW6, EW7: rowEW7, EW8: rowEW8, EW9: rowEW9, EW10: rowEW10, EW11: rowEW11, EW12: rowEW12, EW13: rowEW13, EW14: rowEW14, EW15: rowEW15, EW16: rowEW16, EW17: rowEW17, EW18: rowEW18, EW19: rowEW19, EW20: rowEW20, EW21: rowEW21, EW22: rowEW22, EW23: rowEW23, EW24: rowEW24, EW25: rowEW25, EW26: rowEW26 };
 const root = ROOT_ARG ? path.resolve(ROOT_ARG) : REPO;
 const ids = ONLY.length ? ONLY : ROWS;
 console.log("node=" + process.version);

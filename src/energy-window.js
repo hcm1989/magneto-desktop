@@ -139,10 +139,10 @@
     }
   }
 
-  /** Wire seq base. Number.isSafeInteger is applied to the product (N-133); anything else is 0. seq guard line 143 */
+  /** Wire seq base. isSafeInteger on the product (N-133), capped 2^32 below 2^53 so base + id stays exact (N-140); else 0. seq guard line 143 */
   function seqBase(nowMs) {
     var product = nowMs * 1024;
-    if (Number.isSafeInteger(product) && product >= 0) return product;
+    if (Number.isSafeInteger(product) && product >= 0 && product <= Math.pow(2, 53) - Math.pow(2, 32)) return product;
     return 0;
   }
 
