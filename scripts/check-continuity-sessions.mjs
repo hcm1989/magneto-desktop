@@ -29,7 +29,7 @@ const FOOTER_OK = "2026-11-06T15:41:00+00:00 \u00b7 12 \u00b7 open 1";
 const DOT = " \u00b7 ";
 
 const BASE_COMMIT = "7e60f08ef1ef8cb029663cfd527f2788781377fc";
-const BASE_CI_SHA = "ce5bf6c4212598ff4f2107eac4394b11d8b73f7186ae7e102a7b5aa3a81859ca";
+const BASE_CI_SHA = "80240f2c0bfefe6f6ada82b6fe8955ef4779473af60d559ec303a58b9efe42f8";
 const BASE_BLOBS = {
   "src/continuity.js": "4a537b60b80fce0f8ebeaa83d55798874425a861dea2d01f1b4ba5d2689d3c86",
   "src/errtext.js": "6118f15b93f767c36bab89a6928eb3aa06d2aebbcadb6e957d05df02a32c7d62",

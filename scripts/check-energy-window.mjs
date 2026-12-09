@@ -2,8 +2,8 @@
 /**
  * CI (v1.91): desktop energy-window card, a port of magneto-web v1.90 (lib/energy-window.mjs @ 70fe70b3)
  * with N-133 (safe seq), N-134 (total clock), N-135 (slot drop guard, cargo), N-136 (T4/T6), N-137 (EW20 constructor, EW21 format).
- * Rows EW1-EW22. Plain and TZ=America/Los_Angeles end "21/21 PASS, EW16 SKIP". --post-build ends "22/22 PASS".
- * --only=EWn runs one row. --root=<dir> runs against another tree. Built-ins only. Loopback only. No token is printed.
+ * Rows EW1-EW26. Plain and TZ=America/Los_Angeles end "25/25 PASS, EW16 SKIP". --post-build ends "26/26 PASS".
+ * --only=EWn runs one row. --root=<dir> runs against another tree. --fail-on-main (needs --root) runs EW25,EW26 only. Built-ins only. Loopback only. No token is printed.
  * Case letters (N-137): EW20 is the constructor RangeError (paper case b). EW21 is the format RangeError (paper case c),
  * plus N-134 rows e1 (parts null / undefined / fake array) and f2 (Date.now throws).
  */
@@ -21,6 +21,8 @@ const ARGV = process.argv.slice(2);
 const POST = ARGV.includes("--post-build");
 const ONLY = (ARGV.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const ROOT_ARG = (ARGV.find((a) => a.startsWith("--root=")) || "").slice(7);
+const FAIL_ON_MAIN = ARGV.includes("--fail-on-main");
+const FAIL_ON_MAIN_ROWS = ["EW25", "EW26"];
 const DUMMY = "dummy-v191-not-a-token";
 const RUST_TOKEN = "t-energy-window";
 const LAN = ["192", "168", "68", "109"].join(".");
@@ -29,7 +31,7 @@ const MAIN_PREFIX_SHA = "1131296c578ff7ff2a4ff75377eff135ffbc92de31b0944e1e00b94
 const FIXTURES = ["ok-last-month", "ok-zero", "ok-tenths", "partial-late-end", "partial-late-start", "partial-late-both", "pending-this-month-open", "pending-end-yesterday-no-today", "pending-future", "unknown-missing-start", "unknown-decreased"];
 const PROBE_ISO = ["2026-03-29T00:59:59Z", "2026-03-29T22:59:59Z", "2026-03-29T23:00:00Z", "2026-10-24T23:00:00Z", "2026-10-25T23:59:59Z", "2026-07-01T22:59:59Z", "2026-07-01T23:00:00Z"];
 const PROBE_EXPECT = ["2026-03-29", "2026-03-29", "2026-03-30", "2026-10-25", "2026-10-25", "2026-07-01", "2026-07-02"];
-const ROWS = ["EW1", "EW2", "EW3", "EW4", "EW5", "EW6", "EW7", "EW8", "EW9", "EW10", "EW11", "EW12", "EW13", "EW14", "EW15", "EW16", "EW17", "EW18", "EW19", "EW20", "EW21", "EW22"];
+const ROWS = ["EW1", "EW2", "EW3", "EW4", "EW5", "EW6", "EW7", "EW8", "EW9", "EW10", "EW11", "EW12", "EW13", "EW14", "EW15", "EW16", "EW17", "EW18", "EW19", "EW20", "EW21", "EW22", "EW23", "EW24", "EW25", "EW26"];
 const EM = "\u2014";
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const lf = (t) => String(t).replace(/\r\n/g, "\n");
@@ -798,19 +800,22 @@ async function rowEW21(T) {
   await good.start();
   ok(saneCalls.length === 1 && sane[sane.length - 1].presets.some((p) => !p.disabled), "control: presets enabled, one request");
   const RealParts = Intl.DateTimeFormat.prototype.formatToParts;
-  for (const parts of [null, undefined, { length: 3 }]) {
-    Intl.DateTimeFormat.prototype.formatToParts = function () { return parts; };
-    const cards = [];
-    let rejected = false;
-    const c = m.createEnergyWindowController({
-      nowFn: () => Date.parse("2026-12-06T12:00:00Z"),
-      fetchFn: () => Promise.resolve({ ok: false, code: 0, error: m.E_UNREACH }),
-      onCard: (card) => cards.push(card),
-    });
-    try { await Promise.resolve(c.start()); } catch (e) { rejected = true; }
-    ok(!rejected && cards.length >= 1 && cards[cards.length - 1].message === m.E_CLOCK, "e1 parts " + J(parts));
+  try {
+    for (const parts of [null, undefined, { length: 3 }]) {
+      Intl.DateTimeFormat.prototype.formatToParts = function () { return parts; };
+      const cards = [];
+      let rejected = false;
+      const c = m.createEnergyWindowController({
+        nowFn: () => Date.parse("2026-12-06T12:00:00Z"),
+        fetchFn: () => Promise.resolve({ ok: false, code: 0, error: m.E_UNREACH }),
+        onCard: (card) => cards.push(card),
+      });
+      try { await Promise.resolve(c.start()); } catch (e) { rejected = true; }
+      ok(!rejected && cards.length >= 1 && cards[cards.length - 1].message === m.E_CLOCK, "e1 parts " + J(parts));
+    }
+  } finally {
+    Intl.DateTimeFormat.prototype.formatToParts = RealParts;
   }
-  Intl.DateTimeFormat.prototype.formatToParts = RealParts;
   const cards = [];
   let rejected = false;
   const c = m.createEnergyWindowController({
@@ -868,6 +873,105 @@ async function rowEW22(T) {
   want(seen.length, before, "R3 older superseded does not retry");
 }
 
+// ---- v1.94 rows (N-140, N-141, N-142) ----
+// EW23 (N-142a, oracle hole N134d): a non-number clock is null at lisbonToday itself. The unit half is the kill:
+// once EW25 exists, the controller half is masked by the sane-clock window ("1796" would be a 1796 date, also clock-down).
+async function rowEW23(T) {
+  const m = model(T);
+  const bad = ["1796", "1e12", "2026-12-06", "", "0", true, null, undefined, {}, [], [1e12], { valueOf: () => 1e12 }];
+  for (const v of bad) {
+    want(m.lisbonToday(v), null, "EW23 lisbonToday(" + (typeof v === "string" ? J(v) : String(v)) + ")");
+    want(m.lisbonToday(() => v), null, "EW23 lisbonToday(() => " + (typeof v === "string" ? J(v) : String(v)) + ")");
+  }
+  ok(m.lisbonToday(Date.parse("2026-12-06T12:00:00Z")) === "2026-12-06", "EW23 control: a real number still gives a day");
+  await clockCase(T, (set) => set(() => "1796"), null);
+}
+// EW24 (N-142b, oracle hole T8): the clock dies with a request in flight and nothing else is called.
+// The held reply must be dropped, so clockDown must bump seq itself. (EW19 T6 never sees this: its next Apply bumps seq anyway.)
+async function rowEW24(T) {
+  const m = model(T);
+  const body = m.pickEnergyWindow(T.fix("ok-last-month"));
+  const sane = () => Date.parse("2026-12-06T12:00:00Z");
+  const arms = [["NaN", () => NaN], ["throws", () => { throw new Error("clock gone"); }]];
+  for (const how of ["again", "select"]) {
+    for (const [name, dead] of arms) {
+      const tag = "EW24 " + how + "/" + name;
+      let clock = sane;
+      let release = null;
+      const cards = [];
+      const calls = [];
+      const c = m.createEnergyWindowController({
+        nowFn: () => clock(),
+        fetchFn: (s, e, seq) => { calls.push([s, e, seq]); return new Promise((res) => { release = res; }); },
+        onCard: (x) => cards.push(x),
+      });
+      const pending = c.start();
+      ok(release !== null && cards[cards.length - 1].stateKey === "loading", tag + ": request in flight");
+      clock = dead;
+      await Promise.resolve(how === "again" ? c.again() : c.select("yesterday"));
+      let last = cards[cards.length - 1];
+      want([last.stateKey, last.message], ["error", m.E_CLOCK], tag + ": clock text after the clock died");
+      const n = cards.length;
+      release({ ok: true, body });
+      await pending;
+      want(calls.length, 1, tag + ": no second request");
+      want(cards.length, n, tag + ": the stale reply emits no card");
+      last = cards[cards.length - 1];
+      ok(last.stateKey === "error" && last.message === m.E_CLOCK && last.value === null && last.heading === null, tag + ": stale reply did not overwrite the clock text");
+    }
+  }
+}
+
+// EW25 (N-141): a wrong-but-finite clock is clock-down. The window is derived from validateRange, not typed twice:
+// the smallest Lisbon day whose four presets pass is 2020-02-01 (Last month = all of January), the largest is 2101-01-01.
+async function rowEW25(T) {
+  const m = model(T);
+  const rs = T.rd("src-tauri/src/lib.rs");
+  ok(rs.includes('start < "' + m.DATE_MIN + '" || end > "' + m.DATE_MAX + '" || start > "' + m.DATE_MAX + '" || end < "' + m.DATE_MIN + '"'), "EW25 JS and Rust bounds are the same literals");
+  const BAD = [["epoch 0", 0], ["minus 1", -1], ["2000-06-01", Date.parse("2000-06-01T12:00:00Z")], ["2020-01-01", Date.parse("2020-01-01T12:00:00Z")],
+    ["2020-01-31 23:59:59Z (last bad)", Date.parse("2020-01-31T23:59:59Z")], ["2101-01-02 00:00Z (first bad)", Date.parse("2101-01-02T00:00:00Z")],
+    ["2200-06-01", Date.parse("2200-06-01T12:00:00Z")], ["2500-01-01", Date.parse("2500-01-01T00:00:00Z")]];
+  for (const [name, ms] of BAD) {
+    try { await clockCase(T, (set) => set(() => ms), null); } catch (e) { throw new Error("EW25 bad clock " + name + ": " + e.message); }
+  }
+  const body = m.pickEnergyWindow(T.fix("ok-last-month"));
+  const GOOD = [["2020-02-01 00:00Z (first good)", Date.parse("2020-02-01T00:00:00Z"), "2020-01-01", "2020-01-31"],
+    ["2026-12-06", Date.parse("2026-12-06T12:00:00Z"), "2026-11-01", "2026-11-30"],
+    ["2101-01-01 23:59:59Z (last good)", Date.parse("2101-01-01T23:59:59Z"), "2100-12-01", "2100-12-31"]];
+  for (const [name, ms, s0, e0] of GOOD) {
+    const calls = [];
+    const cards = [];
+    const c = m.createEnergyWindowController({ nowFn: () => ms, fetchFn: (s, e, seq) => { calls.push([s, e, seq]); return Promise.resolve({ ok: false, code: 0, error: m.E_UNREACH }); }, onCard: (x) => cards.push(x) });
+    await c.start();
+    want(calls.map((x) => [x[0], x[1]]), [[s0, e0]], "EW25 good clock " + name + " sends Last month");
+    ok(cards[cards.length - 1].message !== m.E_CLOCK && cards[cards.length - 1].presets.every((p) => !p.disabled || p.id === "monthSoFar"), "EW25 good clock " + name + " presets enabled");
+  }
+  // information scent: with a dead RTC the custom range gets no "starts in the future" hint and no skew note.
+  const cards = [];
+  const c = m.createEnergyWindowController({ nowFn: () => 0, fetchFn: () => Promise.resolve({ ok: true, body }), onCard: (x) => cards.push(x) });
+  c.setCustom("2026-11-01", "2026-11-30");
+  await c.apply();
+  const last = cards[cards.length - 1];
+  ok(last.hint === null && last.skewNote === null && last.clockNote === m.E_CLOCK && last.value === "175.0 kWh", "EW25 epoch-0 clock: no hint, no skew note, clock note, number shown");
+}
+
+// EW26 (N-140): wire seq = base + id keeps headroom 2^32 below 2^53. Vacuously true for any real clock (the edge is year 2248): a regression lock.
+async function rowEW26(T) {
+  const m = model(T);
+  const CAP = 2 ** 53 - 2 ** 32;
+  const atCap = CAP / 1024;
+  want(m.seqBase(atCap), CAP, "EW26 the cap itself is kept");
+  want(m.seqBase(atCap + 1), 0, "EW26 one ms over the cap falls back to 0");
+  want(m.seqBase(8796093022207), 0, "EW26 2248-09-26 edge falls back to 0");
+  ok(m.seqBase(Date.UTC(2026, 11, 6, 12)) > 0, "EW26 a sane clock keeps its base");
+  const seqs = [];
+  const c = m.createEnergyWindowController({ nowFn: () => 8796093022207, fetchFn: (s, e, seq) => { seqs.push(seq); return Promise.resolve({ ok: false, code: 0, error: m.E_UNREACH }); }, onCard: () => {} });
+  c.setCustom("2026-11-01", "2026-11-30");
+  for (let i = 0; i < 1030; i++) await c.apply();
+  want(seqs.length, 1030, "EW26 1030 requests");
+  ok(seqs.every((s, i) => isU64(s) && s <= 2 ** 53 - 1 && (i === 0 || s > seqs[i - 1])), "EW26 wire seqs are safe integers and strictly increase across 2^53 - 1024");
+}
+
 function tally(items) {
   let pass = 0, fail = 0, skip = 0;
   const skipped = [];
@@ -887,9 +991,11 @@ if (demo.pass !== 1 || demo.skip !== 1 || demo.line !== "1/1 PASS, EW16 SKIP") {
   process.exit(1);
 }
 
-const FNS = { EW1: rowEW1, EW2: rowEW2, EW3: rowEW3, EW4: rowEW4, EW5: rowEW5, EW6: rowEW6, EW7: rowEW7, EW8: rowEW8, EW9: rowEW9, EW10: rowEW10, EW11: rowEW11, EW12: rowEW12, EW13: rowEW13, EW14: rowEW14, EW15: rowEW15, EW16: rowEW16, EW17: rowEW17, EW18: rowEW18, EW19: rowEW19, EW20: rowEW20, EW21: rowEW21, EW22: rowEW22 };
+const FNS = { EW1: rowEW1, EW2: rowEW2, EW3: rowEW3, EW4: rowEW4, EW5: rowEW5, EW6: rowEW6, EW7: rowEW7, EW8: rowEW8, EW9: rowEW9, EW10: rowEW10, EW11: rowEW11, EW12: rowEW12, EW13: rowEW13, EW14: rowEW14, EW15: rowEW15, EW16: rowEW16, EW17: rowEW17, EW18: rowEW18, EW19: rowEW19, EW20: rowEW20, EW21: rowEW21, EW22: rowEW22, EW23: rowEW23, EW24: rowEW24, EW25: rowEW25, EW26: rowEW26 };
+if (FAIL_ON_MAIN && !ROOT_ARG) { console.log("FAIL-ON-MAIN STOP --fail-on-main requires --root=<absolute pre-slice tree>"); process.exit(1); }
+if (ROOT_ARG && (!path.isAbsolute(ROOT_ARG) || !fs.existsSync(path.join(ROOT_ARG, "package.json")))) { console.log("ROOT-LOAD STOP --root must be an absolute tree with package.json"); process.exit(1); }
 const root = ROOT_ARG ? path.resolve(ROOT_ARG) : REPO;
-const ids = ONLY.length ? ONLY : ROWS;
+const ids = FAIL_ON_MAIN ? FAIL_ON_MAIN_ROWS : ONLY.length ? ONLY : ROWS;
 console.log("node=" + process.version);
 const items = [];
 for (const id of ids) {
@@ -904,5 +1010,5 @@ for (const id of ids) {
   }
 }
 const sum = tally(items);
-console.log(sum.line);
+console.log(FAIL_ON_MAIN ? "check-energy-window --fail-on-main: " + sum.line : sum.line);
 process.exit(sum.fail ? 1 : 0);
