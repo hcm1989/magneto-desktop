@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.97 — Mystique energy by ISO week
+
+Read-only **Mystique energy by ISO week** card in the Mystique group, directly after Mystique energy by month and before Energy cost by month. It shows kWh per ISO week (Monday 00:00 to Monday 00:00, Europe/Lisbon) from `GET /telemetry/mystique/energy/weeks?weeks=N` (magneto-api 0.123.0) through the Rust command `fetch_energy_weeks`. Chips are 8, 13, 26 and 57 (max). The choice is not saved. Rust accepts only those four values and aborts an older in-flight request when the sequence is higher. The card has its own 300 s scheduler. No totals, no euros, no writes. It is not part of the Mystique summary. Version **0.17.0**.
+
+- `scripts/check-energy-weeks.mjs` (EK1–EK20) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `6732ca1c`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (EK20).
+- The loopback fake is `scripts/fake-magneto-api-v197.mjs` on 127.0.0.1:8765. It is not in CI. The dummy token is named only in `scripts/` and `docs/v197-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v197-prove-steps.md`. No screenshots are committed. `src-tauri/gen/schemas/` is gitignored; nothing else under `gen/` is.
+
 ## v1.94 — desktop energy window nits (frontend and CI only, version 0.16.0)
 
 Frontend and test only: `src/energy-window.js`, `scripts/check-energy-window.mjs`, `.github/workflows/ci.yml` and the `BASE_CI_SHA` re-pin in `scripts/check-continuity-sessions.mjs`. No Rust, no `tauri.conf.json`, no CSP or capability change. Version stays **0.16.0**.

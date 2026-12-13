@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.16.0</title>
+    <title>Magneto — v0.17.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -318,6 +318,29 @@
       #months-cost .mc-sum { margin: 0.4rem 0 0.2rem; font-size: 0.8rem; color: #9ca3af; }
       #months-cost .mc-total { margin: 0.5rem 0 0; font-size: 0.9rem; color: #e5e7eb; font-variant-numeric: tabular-nums; }
       #months-cost .mc-foot { margin: 0.35rem 0 0; font-size: 0.78rem; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+      #energy-weeks { font-variant-numeric: tabular-nums; min-width: 0; }
+      #energy-weeks h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #energy-weeks .ekw-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+      #energy-weeks button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
+      #energy-weeks button[aria-pressed="true"] { border-color: #6ee7a8; color: #6ee7a8; }
+      #energy-weeks .ekw-caption, #energy-weeks .ekw-note, #energy-weeks .ekw-footer, #energy-weeks .ekw-loading, #energy-weeks .ekw-fold { margin: 0.2rem 0; font-size: 0.8rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #energy-weeks .ekw-heading { margin: 0.2rem 0; font-size: 0.9rem; }
+      #energy-weeks .ekw-amber { color: #fbbf24; }
+      #energy-weeks .ekw-grey { color: #6b7280; }
+      #energy-weeks .ekw-red { color: #f0a8a8; }
+      #energy-weeks .ekw-bars { display: flex; align-items: flex-end; gap: 0.2rem; height: 8.5rem; margin-top: 0.45rem; }
+      #energy-weeks .ekw-item { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; height: 100%; }
+      #energy-weeks .ekw-slot { position: relative; flex: 1 1 auto; min-height: 4.5rem; display: flex; align-items: flex-end; }
+      #energy-weeks .ekw-slot.ekw-unknown, #energy-weeks .ekw-slot.ekw-pending { border: 1px dashed #6b7280; }
+      #energy-weeks .ekw-fill { width: 100%; background: #7dd3fc; position: relative; min-height: 1px; }
+      #energy-weeks .ekw-slot.ekw-progress .ekw-fill { background: repeating-linear-gradient(-45deg, #7dd3fc, #7dd3fc 2px, transparent 2px, transparent 6px); outline: 1px solid #7dd3fc; }
+      #energy-weeks .ekw-cap { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #f0d78c; }
+      #energy-weeks .ekw-mark, #energy-weeks .ekw-tick { display: block; text-align: center; font-size: 0.62rem; line-height: 1.2; color: #9ca3af; overflow: hidden; }
+      #energy-weeks .ekw-chart.ekw-dim { opacity: 0.45; }
+      #energy-weeks table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+      #energy-weeks td { padding: 0.15rem 0.35rem 0.15rem 0; vertical-align: top; }
+
       #energy-window { position: relative; overflow: hidden; min-width: 0; }
       #energy-window h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
       #energy-window .ew-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
@@ -336,8 +359,8 @@
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.16.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.16.0)</p>
+      <h1>Magneto — v0.17.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.17.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -477,6 +500,18 @@
       <section id="mystique-energy-months" aria-label="Mystique energy by month">
         <h2>Mystique energy by month · read-only</h2>
         <p class="em-muted">loading…</p>
+      </section>
+
+      <!-- v1.97: read-only Mystique energy by ISO week — own 300 s scheduler. Chips 8/13/26/57. Rust command fetch_energy_weeks. -->
+      <section id="energy-weeks" data-energy-weeks="1" aria-labelledby="energy-weeks-title">
+        <h2 id="energy-weeks-title">Mystique energy by ISO week · read-only</h2>
+        <div class="ekw-chips" role="group" aria-label="Week count">
+          <button type="button" data-weeks="8" aria-pressed="true">8</button>
+          <button type="button" data-weeks="13" aria-pressed="false">13</button>
+          <button type="button" data-weeks="26" aria-pressed="false">26</button>
+          <button type="button" data-weeks="57" aria-pressed="false">57 (max)</button>
+        </div>
+        <div class="ekw-body" role="group" aria-live="polite" aria-busy="true"><p class="ekw-loading ekw-grey">loading 8 weeks...</p></div>
       </section>
 
       <!-- v1.88: read-only energy cost by month (web v1.87) — own 300 s chain; months=12 is a Rust constant; no controls -->
@@ -763,6 +798,7 @@
     <script src="relays.js"></script>
     <script src="link-health.js"></script>
     <script src="leaves-age.js"></script>
+    <script src="energy-weeks.js"></script>
     <script src="dht-stats.js"></script>
     <script src="energy-months.js"></script>
     <script src="integrity-card.js"></script>

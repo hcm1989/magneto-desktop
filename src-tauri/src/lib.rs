@@ -2728,6 +2728,217 @@ async fn fetch_energy_window(start: String, end: String, seq: u64) -> Result<ser
     }
 }
 
+// v1.97: GET /telemetry/mystique/energy/weeks?weeks=N (magneto-api 0.123.0). The webview is untrusted:
+// only the four chip values are ever requested, and the path is one of four static strings. seq orders this
+// one slot. A newer seq aborts the older request in both the header phase and the body phase.
+fn energy_weeks_path(weeks: i64) -> Option<&'static str> {
+    match weeks {
+        8 => Some("/telemetry/mystique/energy/weeks?weeks=8"),
+        13 => Some("/telemetry/mystique/energy/weeks?weeks=13"),
+        26 => Some("/telemetry/mystique/energy/weeks?weeks=26"),
+        57 => Some("/telemetry/mystique/energy/weeks?weeks=57"),
+        _ => None,
+    }
+}
+
+fn weeks_bearer(tok: &str) -> Result<reqwest::header::HeaderValue, ()> {
+    let mut value = reqwest::header::HeaderValue::from_str(&format!("Bearer {tok}")).map_err(|_| ())?;
+    value.set_sensitive(true);
+    Ok(value)
+}
+
+fn weeks_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+fn weeks_copy(obj: &serde_json::Map<String, serde_json::Value>, keys: &[&str]) -> serde_json::Map<String, serde_json::Value> {
+    let mut out = serde_json::Map::new();
+    for key in keys {
+        if let Some(v) = obj.get(*key) {
+            out.insert((*key).to_string(), v.clone());
+        }
+    }
+    out
+}
+
+fn weeks_snap(v: &serde_json::Value) -> serde_json::Value {
+    if v.is_null() {
+        return serde_json::Value::Null;
+    }
+    match v.as_object() {
+        Some(o) => serde_json::Value::Object(weeks_copy(o, &["wh", "t", "late", "date"])),
+        None => serde_json::Value::Null,
+    }
+}
+
+fn weeks_row(v: &serde_json::Value) -> serde_json::Value {
+    let Some(o) = v.as_object() else {
+        return serde_json::Value::Null;
+    };
+    let mut out = weeks_copy(o, &["week", "start_day", "end_day", "days_in_week", "days_covered", "status", "reason", "wh", "kwh"]);
+    if let Some(snap) = o.get("snap_start") {
+        out.insert("snap_start".into(), weeks_snap(snap));
+    }
+    if let Some(snap) = o.get("snap_end") {
+        out.insert("snap_end".into(), weeks_snap(snap));
+    }
+    serde_json::Value::Object(out)
+}
+
+/// Known keys only. An unknown key, including one planted in a row or a snapshot, is not copied.
+fn weeks_pick(v: &serde_json::Value) -> Option<serde_json::Value> {
+    let obj = v.as_object()?;
+    let weeks = obj.get("weeks")?.as_array()?;
+    let snaps = obj.get("snapshots")?.as_object()?;
+    let mut out = weeks_copy(obj, &["schema_version", "source", "tz", "as_of", "as_of_t", "today", "weeks_requested"]);
+    out.insert(
+        "snapshots".into(),
+        serde_json::Value::Object(weeks_copy(snaps, &["count", "first_day", "last_day", "retention_days"])),
+    );
+    out.insert("weeks".into(), serde_json::Value::Array(weeks.iter().map(weeks_row).collect()));
+    if let Some(totals) = obj.get("totals").and_then(|t| t.as_object()) {
+        out.insert(
+            "totals".into(),
+            serde_json::Value::Object(weeks_copy(
+                totals,
+                &["weeks_ok", "weeks_partial", "weeks_unknown", "weeks_pending", "weeks_in_progress"],
+            )),
+        );
+    }
+    Some(serde_json::Value::Object(out))
+}
+
+enum WeeksOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    Unavailable(Option<serde_json::Value>),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn weeks_result(outcome: WeeksOutcome) -> serde_json::Value {
+    match outcome {
+        WeeksOutcome::ClientBuild => weeks_pack(None, None, Some("unreachable")),
+        WeeksOutcome::Send { timeout: true } => weeks_pack(None, None, Some("timeout")),
+        WeeksOutcome::Send { timeout: false } => weeks_pack(None, None, Some("unreachable")),
+        WeeksOutcome::Status(401) => weeks_pack(Some(401), None, Some("unauthorized")),
+        WeeksOutcome::Status(404) => weeks_pack(Some(404), None, Some("not_found")),
+        WeeksOutcome::Status(code) => weeks_pack(Some(code), None, Some("http_error")),
+        WeeksOutcome::Unavailable(body) => weeks_pack(Some(503), None, Some(midnights_503(body.as_ref()))),
+        WeeksOutcome::BodyRead { timeout: true } => weeks_pack(None, None, Some("timeout")),
+        WeeksOutcome::BodyRead { timeout: false } => weeks_pack(Some(200), None, Some("bad_json")),
+        WeeksOutcome::Json(body) => match weeks_pick(&body) {
+            Some(picked) => weeks_pack(Some(200), Some(picked), None),
+            None => weeks_pack(Some(200), None, Some("bad_payload")),
+        },
+    }
+}
+
+struct WeeksSlot {
+    seq: u64,
+    gen: u64,
+    inflight: bool,
+    abort: Option<tokio::task::AbortHandle>,
+}
+
+static WEEKS_SLOT: std::sync::Mutex<WeeksSlot> = std::sync::Mutex::new(WeeksSlot { seq: 0, gen: 0, inflight: false, abort: None });
+
+fn weeks_lock() -> std::sync::MutexGuard<'static, WeeksSlot> {
+    WEEKS_SLOT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+struct WeeksClear {
+    gen: u64,
+}
+
+impl Drop for WeeksClear {
+    fn drop(&mut self) {
+        let mut slot = weeks_lock();
+        if slot.gen == self.gen {
+            slot.inflight = false;
+            slot.abort = None;
+        }
+    }
+}
+
+async fn weeks_perform(path: &'static str, tok: String, gen: u64) -> serde_json::Value {
+    let _guard = WeeksClear { gen };
+    let Ok(client) = http() else {
+        return weeks_result(WeeksOutcome::ClientBuild);
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return weeks_result(WeeksOutcome::ClientBuild);
+    };
+    let url = format!("{}{path}", base_url());
+    let res = match client.get(url).header(reqwest::header::AUTHORIZATION, auth).send().await {
+        Ok(r) => r,
+        Err(e) => return weeks_result(WeeksOutcome::Send { timeout: e.is_timeout() }),
+    };
+    let code = res.status().as_u16();
+    if code == 503 {
+        return weeks_result(WeeksOutcome::Unavailable(res.json::<serde_json::Value>().await.ok()));
+    }
+    if code != 200 {
+        return weeks_result(WeeksOutcome::Status(code));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => weeks_result(WeeksOutcome::Json(body)),
+        Err(e) => weeks_result(WeeksOutcome::BodyRead { timeout: e.is_timeout() }),
+    }
+}
+
+#[tauri::command]
+async fn fetch_energy_weeks(weeks: i64, seq: u64) -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(weeks_pack(None, None, Some("token_unset")));
+    };
+    let Some(path) = energy_weeks_path(weeks) else {
+        return Ok(weeks_pack(None, None, Some("invalid_weeks")));
+    };
+    let (old, gen) = {
+        let mut slot = weeks_lock();
+        if slot.inflight && seq <= slot.seq {
+            return Ok(weeks_pack(None, None, Some("superseded")));
+        }
+        let old = slot.abort.take();
+        slot.seq = seq;
+        slot.gen = slot.gen.wrapping_add(1);
+        slot.inflight = true;
+        (old, slot.gen)
+    };
+    if let Some(handle) = old {
+        handle.abort();
+    }
+    let join = tokio::spawn(weeks_perform(path, tok, gen));
+    let abort = join.abort_handle();
+    {
+        let mut slot = weeks_lock();
+        if slot.gen == gen {
+            slot.abort = Some(abort);
+        } else {
+            abort.abort();
+        }
+    }
+    match join.await {
+        Ok(value) => {
+            if weeks_lock().gen != gen {
+                Ok(weeks_pack(None, None, Some("superseded")))
+            } else {
+                Ok(value)
+            }
+        }
+        Err(_) => {
+            if weeks_lock().gen != gen {
+                Ok(weeks_pack(None, None, Some("superseded")))
+            } else {
+                Ok(weeks_pack(None, None, Some("unreachable")))
+            }
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     load_env();
@@ -2763,7 +2974,8 @@ pub fn run() {
             fetch_state_persist,
             fetch_midnights,
             fetch_months_cost,
-            fetch_energy_window
+            fetch_energy_window,
+            fetch_energy_weeks
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -6963,6 +7175,314 @@ mod energy_window_tests {
         std::thread::sleep(Duration::from_millis(700));
         let again = call(&rt, START, END, 40);
         assert_ne!(again["reason"], "superseded", "dropped command future left the slot wedged: {again}");
+    }
+}
+
+#[cfg(test)]
+mod energy_weeks_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-energy-weeks";
+    const OK: &str = include_str!("../../scripts/fixtures/energy-weeks-bodies/ok-8.json");
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime, weeks: i64, seq: u64) -> serde_json::Value {
+        rt.block_on(async { fetch_energy_weeks(weeks, seq).await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_slow(delay: Duration, headers: bool, body: &str) -> (String, Arc<Mutex<Vec<String>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            let mut n = 0u32;
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                n += 1;
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                lg.lock().unwrap().push(format!("accept {n} {line}"));
+                if n == 1 {
+                    let t0 = Instant::now();
+                    let _ = s.set_read_timeout(Some(Duration::from_millis(40)));
+                    if !headers {
+                        let _ = write!(
+                            s,
+                            "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                            body.len()
+                        );
+                        let _ = s.flush();
+                    }
+                    let mut closed = false;
+                    while t0.elapsed() < delay {
+                        let mut b = [0u8; 8];
+                        match s.read(&mut b) {
+                            Ok(0) => {
+                                closed = true;
+                                break;
+                            }
+                            Err(e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::TimedOut => {}
+                            Err(_) => {
+                                closed = true;
+                                break;
+                            }
+                            Ok(_) => {}
+                        }
+                    }
+                    lg.lock().unwrap().push(format!("first closed={closed}"));
+                    if !closed {
+                        if headers {
+                            let _ = write!(
+                                s,
+                                "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                                body.len()
+                            );
+                        } else {
+                            let _ = s.write_all(body.as_bytes());
+                        }
+                    }
+                } else {
+                    let _ = write!(
+                        s,
+                        "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                }
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    #[test]
+    fn allowlist_sends_only_the_four_paths() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let rt = rt();
+        for weeks in [0, 1, 7, 12, 14, 25, 27, 56, 58, -1, 80] {
+            let v = call(&rt, weeks, 1);
+            assert_eq!(v["reason"], "invalid_weeks", "{weeks}");
+            assert!(v["body"].is_null());
+        }
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "rejected weeks send nothing");
+        let paths = [
+            (8, "GET /telemetry/mystique/energy/weeks?weeks=8 HTTP/1.1"),
+            (13, "GET /telemetry/mystique/energy/weeks?weeks=13 HTTP/1.1"),
+            (26, "GET /telemetry/mystique/energy/weeks?weeks=26 HTTP/1.1"),
+            (57, "GET /telemetry/mystique/energy/weeks?weeks=57 HTTP/1.1"),
+        ];
+        for (i, (weeks, line)) in paths.iter().enumerate() {
+            let v = call(&rt, *weeks, (i as u64) + 2);
+            assert_eq!(v["code"], 200, "{weeks}");
+            assert!(v["reason"].is_null());
+            let got = log.lock().unwrap().clone();
+            assert_eq!(got[i].0, *line);
+            assert!(got[i].1, "bearer present");
+        }
+    }
+
+    #[test]
+    fn ok_strips_unknown_keys() {
+        let _g = env_lock();
+        let mut body: serde_json::Value = serde_json::from_str(OK).unwrap();
+        body.as_object_mut().unwrap().insert("drop_me_key".into(), json!("<script>drop-me"));
+        body["weeks"][0].as_object_mut().unwrap().insert("note".into(), json!("<img src=x>"));
+        body["weeks"][0]["snap_start"].as_object_mut().unwrap().insert("path".into(), json!("/var/lib/energy.db"));
+        let raw = body.to_string();
+        let (base, _) = serve(200, &raw);
+        env(&base);
+        let v = call(&rt(), 8, 3);
+        assert!(v["reason"].is_null());
+        let text = v["body"].to_string();
+        for planted in ["drop_me_key", "<script>", "<img", "/var/lib", "energy.db"] {
+            assert!(!text.contains(planted), "{planted} leaked");
+        }
+        assert_eq!(v["body"]["weeks_requested"], 8);
+        assert_eq!(v["body"]["weeks"].as_array().unwrap().len(), 8);
+        assert!(v["body"]["weeks"][0].get("note").is_none());
+        assert!(v["body"]["weeks"][0]["snap_start"].get("path").is_none());
+    }
+
+    #[test]
+    fn statuses_401_404_500_and_both_503s() {
+        let _g = env_lock();
+        let rt = rt();
+        let cases = [
+            (401, r#"{"detail":"Invalid token"}"#, 401, "unauthorized"),
+            (404, r#"{"detail":"Not Found"}"#, 404, "not_found"),
+            (500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#, 500, "http_error"),
+            (503, r#"{"detail":"no energy snapshots yet"}"#, 503, "wait"),
+            (503, r#"{"detail":"timezone unavailable"}"#, 503, "tz"),
+            (503, r#"{"detail":"<script>alert(1)</script>"}"#, 503, "http_error"),
+        ];
+        for (code, raw, want_code, reason) in cases {
+            let (base, _) = serve(code, raw);
+            env(&base);
+            let v = call(&rt, 8, 4);
+            assert_eq!(v["code"], want_code, "{reason}");
+            assert_eq!(v["reason"], reason, "{reason}");
+            assert!(v["body"].is_null());
+            let text = v.to_string();
+            for leaked in ["Invalid token", "Not Found", "not configured", "<script>", "alert"] {
+                assert!(!text.contains(leaked), "{leaked}");
+            }
+        }
+    }
+
+    #[test]
+    fn bad_json_and_non_object() {
+        let _g = env_lock();
+        let rt = rt();
+        let (base, _) = serve(200, "{");
+        env(&base);
+        assert_eq!(call(&rt, 8, 5), json!({"code": 200, "body": null, "reason": "bad_json"}));
+        for raw in ["[1,2]", "null", r#""<script>""#, r#"{"schema_version":1}"#] {
+            let (base, _) = serve(200, raw);
+            env(&base);
+            let v = call(&rt, 8, 6);
+            assert_eq!(v["reason"], "bad_payload", "{raw}");
+            assert!(v["body"].is_null());
+        }
+    }
+
+    #[test]
+    fn timeout_and_unreachable() {
+        let _g = env_lock();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let refused = format!("http://{}", l.local_addr().unwrap());
+        drop(l);
+        env(&refused);
+        let rt = rt();
+        assert_eq!(call(&rt, 8, 7)["reason"], "unreachable");
+        let (base, _) = serve_slow(Duration::from_secs(6), true, OK);
+        env(&base);
+        let t0 = Instant::now();
+        let v = call(&rt, 8, 8);
+        let elapsed = t0.elapsed();
+        assert_eq!(v["reason"], "timeout");
+        assert!(v["body"].is_null());
+        assert!(elapsed >= Duration::from_millis(4500) && elapsed < Duration::from_secs(8), "{elapsed:?}");
+    }
+
+    #[test]
+    fn supersede_during_headers() {
+        let _g = env_lock();
+        let (base, log) = serve_slow(Duration::from_millis(1500), true, OK);
+        env(&base);
+        let rt = rt();
+        let (older, late, newer, elapsed) = rt.block_on(async {
+            let older = tokio::spawn(fetch_energy_weeks(8, 20));
+            tokio::time::sleep(Duration::from_millis(40)).await;
+            let late = fetch_energy_weeks(8, 10).await.unwrap();
+            let t0 = Instant::now();
+            let newer = fetch_energy_weeks(13, 21).await.unwrap();
+            let older = older.await.unwrap().unwrap();
+            (older, late, newer, t0.elapsed())
+        });
+        assert_eq!(late["reason"], "superseded");
+        assert_eq!(older["reason"], "superseded");
+        assert_eq!(newer["code"], 200, "{newer}");
+        assert!(elapsed < Duration::from_millis(800), "header abort took {elapsed:?}");
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(2) && !log.lock().unwrap().iter().any(|l| l.contains("closed=")) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let lines = log.lock().unwrap().clone();
+        assert!(lines.iter().any(|l| l.contains("closed=true")), "{lines:?}");
+        assert_eq!(lines.iter().filter(|l| l.starts_with("accept")).count(), 2, "{lines:?}");
+    }
+
+    #[test]
+    fn supersede_during_body() {
+        let _g = env_lock();
+        let (base, log) = serve_slow(Duration::from_millis(1500), false, OK);
+        env(&base);
+        let rt = rt();
+        let (older, newer, elapsed) = rt.block_on(async {
+            let older = tokio::spawn(fetch_energy_weeks(8, 30));
+            tokio::time::sleep(Duration::from_millis(40)).await;
+            let t0 = Instant::now();
+            let newer = fetch_energy_weeks(26, 31).await.unwrap();
+            let older = older.await.unwrap().unwrap();
+            (older, newer, t0.elapsed())
+        });
+        assert_eq!(older["reason"], "superseded");
+        assert_eq!(newer["code"], 200, "{newer}");
+        assert!(elapsed < Duration::from_millis(800), "body abort took {elapsed:?}");
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(2) && !log.lock().unwrap().iter().any(|l| l.contains("closed=")) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(log.lock().unwrap().iter().any(|l| l.contains("closed=true")));
+    }
+
+    #[test]
+    fn empty_token_sends_nothing() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let rt = rt();
+        for blank in ["", "   ", "\t"] {
+            std::env::set_var("MAGNETO_API_TOKEN", blank);
+            assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(blank));
+            let n = log.lock().unwrap().len();
+            let v = call(&rt, 8, 9);
+            assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+            std::thread::sleep(Duration::from_millis(80));
+            assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
+            assert_eq!(std::env::var("MAGNETO_API_TOKEN").as_deref(), Ok(blank));
+        }
     }
 }
 

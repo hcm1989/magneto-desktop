@@ -2207,3 +2207,27 @@ const energyMonths = window.EnergyMonths.createEnergyMonthsScheduler({
 });
 window.energyMonths = energyMonths;
 // v1.66 energy-months wiring end
+
+// v1.97 energy-weeks wiring begin
+// Own 300 s scheduler. Not on the 12 s tick and not in the Mystique summary.
+const energyWeeks = window.EnergyWeeks.createEnergyWeeksScheduler({
+  invoke: function (weeks, seq) {
+    return invoke("fetch_energy_weeks", { weeks: weeks, seq: seq });
+  },
+});
+window.energyWeeks = energyWeeks;
+const energyWeeksHost = document.getElementById("energy-weeks");
+if (energyWeeksHost) {
+  energyWeeksHost.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    var raw = t.getAttribute("data-weeks");
+    if (raw == null && t.closest) {
+      var b = t.closest("[data-weeks]");
+      raw = b ? b.getAttribute("data-weeks") : null;
+    }
+    if (raw == null) return;
+    energyWeeks.setWeeks(Number(raw));
+  });
+}
+// v1.97 energy-weeks wiring end

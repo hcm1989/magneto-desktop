@@ -1,0 +1,1335 @@
+{
+ "schema_version": 1,
+ "source": "magneto-api Lisbon-midnight energy_wh snapshots",
+ "tz": "Europe/Lisbon",
+ "as_of": "2026-12-09T12:00:00+00:00",
+ "as_of_t": 1796817600.0,
+ "today": "2026-12-09",
+ "weeks_requested": 57,
+ "snapshots": {
+  "count": 404,
+  "first_day": "2025-11-01",
+  "last_day": "2026-12-09",
+  "retention_days": 400
+ },
+ "weeks": [
+  {
+   "week": "2025-W46",
+   "start_day": "2025-11-10",
+   "end_day": "2025-11-16",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 940304,
+    "t": "2025-11-10T00:00:04+00:00",
+    "late": false,
+    "date": "2025-11-10"
+   },
+   "snap_end": {
+    "wh": 948025,
+    "t": "2025-11-17T00:00:04+00:00",
+    "late": false,
+    "date": "2025-11-17"
+   },
+   "wh": 7721,
+   "kwh": 7.7
+  },
+  {
+   "week": "2025-W47",
+   "start_day": "2025-11-17",
+   "end_day": "2025-11-23",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 948025,
+    "t": "2025-11-17T00:00:04+00:00",
+    "late": false,
+    "date": "2025-11-17"
+   },
+   "snap_end": {
+    "wh": 955844,
+    "t": "2025-11-24T00:00:04+00:00",
+    "late": false,
+    "date": "2025-11-24"
+   },
+   "wh": 7819,
+   "kwh": 7.8
+  },
+  {
+   "week": "2025-W48",
+   "start_day": "2025-11-24",
+   "end_day": "2025-11-30",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 955844,
+    "t": "2025-11-24T00:00:04+00:00",
+    "late": false,
+    "date": "2025-11-24"
+   },
+   "snap_end": {
+    "wh": 963761,
+    "t": "2025-12-01T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-01"
+   },
+   "wh": 7917,
+   "kwh": 7.9
+  },
+  {
+   "week": "2025-W49",
+   "start_day": "2025-12-01",
+   "end_day": "2025-12-07",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 963761,
+    "t": "2025-12-01T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-01"
+   },
+   "snap_end": {
+    "wh": 971776,
+    "t": "2025-12-08T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-08"
+   },
+   "wh": 8015,
+   "kwh": 8.0
+  },
+  {
+   "week": "2025-W50",
+   "start_day": "2025-12-08",
+   "end_day": "2025-12-14",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 971776,
+    "t": "2025-12-08T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-08"
+   },
+   "snap_end": {
+    "wh": 979889,
+    "t": "2025-12-15T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-15"
+   },
+   "wh": 8113,
+   "kwh": 8.1
+  },
+  {
+   "week": "2025-W51",
+   "start_day": "2025-12-15",
+   "end_day": "2025-12-21",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 979889,
+    "t": "2025-12-15T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-15"
+   },
+   "snap_end": {
+    "wh": 988100,
+    "t": "2025-12-22T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-22"
+   },
+   "wh": 8211,
+   "kwh": 8.2
+  },
+  {
+   "week": "2025-W52",
+   "start_day": "2025-12-22",
+   "end_day": "2025-12-28",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 988100,
+    "t": "2025-12-22T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-22"
+   },
+   "snap_end": {
+    "wh": 996409,
+    "t": "2025-12-29T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-29"
+   },
+   "wh": 8309,
+   "kwh": 8.3
+  },
+  {
+   "week": "2026-W01",
+   "start_day": "2025-12-29",
+   "end_day": "2026-01-04",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 996409,
+    "t": "2025-12-29T00:00:04+00:00",
+    "late": false,
+    "date": "2025-12-29"
+   },
+   "snap_end": {
+    "wh": 1004816,
+    "t": "2026-01-05T00:00:04+00:00",
+    "late": false,
+    "date": "2026-01-05"
+   },
+   "wh": 8407,
+   "kwh": 8.4
+  },
+  {
+   "week": "2026-W02",
+   "start_day": "2026-01-05",
+   "end_day": "2026-01-11",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1004816,
+    "t": "2026-01-05T00:00:04+00:00",
+    "late": false,
+    "date": "2026-01-05"
+   },
+   "snap_end": {
+    "wh": 1013321,
+    "t": "2026-01-12T00:00:04+00:00",
+    "late": false,
+    "date": "2026-01-12"
+   },
+   "wh": 8505,
+   "kwh": 8.5
+  },
+  {
+   "week": "2026-W03",
+   "start_day": "2026-01-12",
+   "end_day": "2026-01-18",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1013321,
+    "t": "2026-01-12T00:00:04+00:00",
+    "late": false,
+    "date": "2026-01-12"
+   },
+   "snap_end": {
+    "wh": 1021924,
+    "t": "2026-01-19T00:00:04+00:00",
+    "late": false,
+    "date": "2026-01-19"
+   },
+   "wh": 8603,
+   "kwh": 8.6
+  },
+  {
+   "week": "2026-W04",
+   "start_day": "2026-01-19",
+   "end_day": "2026-01-25",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1021924,
+    "t": "2026-01-19T00:00:04+00:00",
+    "late": false,
+    "date": "2026-01-19"
+   },
+   "snap_end": {
+    "wh": 1030625,
+    "t": "2026-01-26T00:00:04+00:00",
+    "late": false,
+    "date": "2026-01-26"
+   },
+   "wh": 8701,
+   "kwh": 8.7
+  },
+  {
+   "week": "2026-W05",
+   "start_day": "2026-01-26",
+   "end_day": "2026-02-01",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1030625,
+    "t": "2026-01-26T00:00:04+00:00",
+    "late": false,
+    "date": "2026-01-26"
+   },
+   "snap_end": {
+    "wh": 1039424,
+    "t": "2026-02-02T00:00:04+00:00",
+    "late": false,
+    "date": "2026-02-02"
+   },
+   "wh": 8799,
+   "kwh": 8.8
+  },
+  {
+   "week": "2026-W06",
+   "start_day": "2026-02-02",
+   "end_day": "2026-02-08",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1039424,
+    "t": "2026-02-02T00:00:04+00:00",
+    "late": false,
+    "date": "2026-02-02"
+   },
+   "snap_end": {
+    "wh": 1048321,
+    "t": "2026-02-09T00:00:04+00:00",
+    "late": false,
+    "date": "2026-02-09"
+   },
+   "wh": 8897,
+   "kwh": 8.9
+  },
+  {
+   "week": "2026-W07",
+   "start_day": "2026-02-09",
+   "end_day": "2026-02-15",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1048321,
+    "t": "2026-02-09T00:00:04+00:00",
+    "late": false,
+    "date": "2026-02-09"
+   },
+   "snap_end": {
+    "wh": 1057316,
+    "t": "2026-02-16T00:00:04+00:00",
+    "late": false,
+    "date": "2026-02-16"
+   },
+   "wh": 8995,
+   "kwh": 9.0
+  },
+  {
+   "week": "2026-W08",
+   "start_day": "2026-02-16",
+   "end_day": "2026-02-22",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1057316,
+    "t": "2026-02-16T00:00:04+00:00",
+    "late": false,
+    "date": "2026-02-16"
+   },
+   "snap_end": {
+    "wh": 1066409,
+    "t": "2026-02-23T00:00:04+00:00",
+    "late": false,
+    "date": "2026-02-23"
+   },
+   "wh": 9093,
+   "kwh": 9.1
+  },
+  {
+   "week": "2026-W09",
+   "start_day": "2026-02-23",
+   "end_day": "2026-03-01",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1066409,
+    "t": "2026-02-23T00:00:04+00:00",
+    "late": false,
+    "date": "2026-02-23"
+   },
+   "snap_end": {
+    "wh": 1075600,
+    "t": "2026-03-02T00:00:04+00:00",
+    "late": false,
+    "date": "2026-03-02"
+   },
+   "wh": 9191,
+   "kwh": 9.2
+  },
+  {
+   "week": "2026-W10",
+   "start_day": "2026-03-02",
+   "end_day": "2026-03-08",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1075600,
+    "t": "2026-03-02T00:00:04+00:00",
+    "late": false,
+    "date": "2026-03-02"
+   },
+   "snap_end": {
+    "wh": 1084889,
+    "t": "2026-03-09T00:00:04+00:00",
+    "late": false,
+    "date": "2026-03-09"
+   },
+   "wh": 9289,
+   "kwh": 9.3
+  },
+  {
+   "week": "2026-W11",
+   "start_day": "2026-03-09",
+   "end_day": "2026-03-15",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1084889,
+    "t": "2026-03-09T00:00:04+00:00",
+    "late": false,
+    "date": "2026-03-09"
+   },
+   "snap_end": {
+    "wh": 1094276,
+    "t": "2026-03-16T00:00:04+00:00",
+    "late": false,
+    "date": "2026-03-16"
+   },
+   "wh": 9387,
+   "kwh": 9.4
+  },
+  {
+   "week": "2026-W12",
+   "start_day": "2026-03-16",
+   "end_day": "2026-03-22",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1094276,
+    "t": "2026-03-16T00:00:04+00:00",
+    "late": false,
+    "date": "2026-03-16"
+   },
+   "snap_end": {
+    "wh": 1103761,
+    "t": "2026-03-23T00:00:04+00:00",
+    "late": false,
+    "date": "2026-03-23"
+   },
+   "wh": 9485,
+   "kwh": 9.5
+  },
+  {
+   "week": "2026-W13",
+   "start_day": "2026-03-23",
+   "end_day": "2026-03-29",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1103761,
+    "t": "2026-03-23T00:00:04+00:00",
+    "late": false,
+    "date": "2026-03-23"
+   },
+   "snap_end": {
+    "wh": 1113344,
+    "t": "2026-03-30T00:00:04+01:00",
+    "late": false,
+    "date": "2026-03-30"
+   },
+   "wh": 9583,
+   "kwh": 9.6
+  },
+  {
+   "week": "2026-W14",
+   "start_day": "2026-03-30",
+   "end_day": "2026-04-05",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1113344,
+    "t": "2026-03-30T00:00:04+01:00",
+    "late": false,
+    "date": "2026-03-30"
+   },
+   "snap_end": {
+    "wh": 1123025,
+    "t": "2026-04-06T00:00:04+01:00",
+    "late": false,
+    "date": "2026-04-06"
+   },
+   "wh": 9681,
+   "kwh": 9.7
+  },
+  {
+   "week": "2026-W15",
+   "start_day": "2026-04-06",
+   "end_day": "2026-04-12",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1123025,
+    "t": "2026-04-06T00:00:04+01:00",
+    "late": false,
+    "date": "2026-04-06"
+   },
+   "snap_end": {
+    "wh": 1132804,
+    "t": "2026-04-13T00:00:04+01:00",
+    "late": false,
+    "date": "2026-04-13"
+   },
+   "wh": 9779,
+   "kwh": 9.8
+  },
+  {
+   "week": "2026-W16",
+   "start_day": "2026-04-13",
+   "end_day": "2026-04-19",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1132804,
+    "t": "2026-04-13T00:00:04+01:00",
+    "late": false,
+    "date": "2026-04-13"
+   },
+   "snap_end": {
+    "wh": 1142681,
+    "t": "2026-04-20T00:00:04+01:00",
+    "late": false,
+    "date": "2026-04-20"
+   },
+   "wh": 9877,
+   "kwh": 9.9
+  },
+  {
+   "week": "2026-W17",
+   "start_day": "2026-04-20",
+   "end_day": "2026-04-26",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1142681,
+    "t": "2026-04-20T00:00:04+01:00",
+    "late": false,
+    "date": "2026-04-20"
+   },
+   "snap_end": {
+    "wh": 1152656,
+    "t": "2026-04-27T00:00:04+01:00",
+    "late": false,
+    "date": "2026-04-27"
+   },
+   "wh": 9975,
+   "kwh": 10.0
+  },
+  {
+   "week": "2026-W18",
+   "start_day": "2026-04-27",
+   "end_day": "2026-05-03",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1152656,
+    "t": "2026-04-27T00:00:04+01:00",
+    "late": false,
+    "date": "2026-04-27"
+   },
+   "snap_end": {
+    "wh": 1162729,
+    "t": "2026-05-04T00:00:04+01:00",
+    "late": false,
+    "date": "2026-05-04"
+   },
+   "wh": 10073,
+   "kwh": 10.1
+  },
+  {
+   "week": "2026-W19",
+   "start_day": "2026-05-04",
+   "end_day": "2026-05-10",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1162729,
+    "t": "2026-05-04T00:00:04+01:00",
+    "late": false,
+    "date": "2026-05-04"
+   },
+   "snap_end": {
+    "wh": 1172900,
+    "t": "2026-05-11T00:00:04+01:00",
+    "late": false,
+    "date": "2026-05-11"
+   },
+   "wh": 10171,
+   "kwh": 10.2
+  },
+  {
+   "week": "2026-W20",
+   "start_day": "2026-05-11",
+   "end_day": "2026-05-17",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1172900,
+    "t": "2026-05-11T00:00:04+01:00",
+    "late": false,
+    "date": "2026-05-11"
+   },
+   "snap_end": {
+    "wh": 1183169,
+    "t": "2026-05-18T00:00:04+01:00",
+    "late": false,
+    "date": "2026-05-18"
+   },
+   "wh": 10269,
+   "kwh": 10.3
+  },
+  {
+   "week": "2026-W21",
+   "start_day": "2026-05-18",
+   "end_day": "2026-05-24",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1183169,
+    "t": "2026-05-18T00:00:04+01:00",
+    "late": false,
+    "date": "2026-05-18"
+   },
+   "snap_end": {
+    "wh": 1193536,
+    "t": "2026-05-25T00:00:04+01:00",
+    "late": false,
+    "date": "2026-05-25"
+   },
+   "wh": 10367,
+   "kwh": 10.4
+  },
+  {
+   "week": "2026-W22",
+   "start_day": "2026-05-25",
+   "end_day": "2026-05-31",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1193536,
+    "t": "2026-05-25T00:00:04+01:00",
+    "late": false,
+    "date": "2026-05-25"
+   },
+   "snap_end": {
+    "wh": 1204001,
+    "t": "2026-06-01T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-01"
+   },
+   "wh": 10465,
+   "kwh": 10.5
+  },
+  {
+   "week": "2026-W23",
+   "start_day": "2026-06-01",
+   "end_day": "2026-06-07",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1204001,
+    "t": "2026-06-01T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-01"
+   },
+   "snap_end": {
+    "wh": 1214564,
+    "t": "2026-06-08T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-08"
+   },
+   "wh": 10563,
+   "kwh": 10.6
+  },
+  {
+   "week": "2026-W24",
+   "start_day": "2026-06-08",
+   "end_day": "2026-06-14",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1214564,
+    "t": "2026-06-08T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-08"
+   },
+   "snap_end": {
+    "wh": 1225225,
+    "t": "2026-06-15T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-15"
+   },
+   "wh": 10661,
+   "kwh": 10.7
+  },
+  {
+   "week": "2026-W25",
+   "start_day": "2026-06-15",
+   "end_day": "2026-06-21",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1225225,
+    "t": "2026-06-15T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-15"
+   },
+   "snap_end": {
+    "wh": 1235984,
+    "t": "2026-06-22T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-22"
+   },
+   "wh": 10759,
+   "kwh": 10.8
+  },
+  {
+   "week": "2026-W26",
+   "start_day": "2026-06-22",
+   "end_day": "2026-06-28",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1235984,
+    "t": "2026-06-22T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-22"
+   },
+   "snap_end": {
+    "wh": 1246841,
+    "t": "2026-06-29T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-29"
+   },
+   "wh": 10857,
+   "kwh": 10.9
+  },
+  {
+   "week": "2026-W27",
+   "start_day": "2026-06-29",
+   "end_day": "2026-07-05",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1246841,
+    "t": "2026-06-29T00:00:04+01:00",
+    "late": false,
+    "date": "2026-06-29"
+   },
+   "snap_end": {
+    "wh": 1257796,
+    "t": "2026-07-06T00:00:04+01:00",
+    "late": false,
+    "date": "2026-07-06"
+   },
+   "wh": 10955,
+   "kwh": 11.0
+  },
+  {
+   "week": "2026-W28",
+   "start_day": "2026-07-06",
+   "end_day": "2026-07-12",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1257796,
+    "t": "2026-07-06T00:00:04+01:00",
+    "late": false,
+    "date": "2026-07-06"
+   },
+   "snap_end": {
+    "wh": 1268849,
+    "t": "2026-07-13T00:00:04+01:00",
+    "late": false,
+    "date": "2026-07-13"
+   },
+   "wh": 11053,
+   "kwh": 11.1
+  },
+  {
+   "week": "2026-W29",
+   "start_day": "2026-07-13",
+   "end_day": "2026-07-19",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1268849,
+    "t": "2026-07-13T00:00:04+01:00",
+    "late": false,
+    "date": "2026-07-13"
+   },
+   "snap_end": {
+    "wh": 1280000,
+    "t": "2026-07-20T00:00:04+01:00",
+    "late": false,
+    "date": "2026-07-20"
+   },
+   "wh": 11151,
+   "kwh": 11.2
+  },
+  {
+   "week": "2026-W30",
+   "start_day": "2026-07-20",
+   "end_day": "2026-07-26",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1280000,
+    "t": "2026-07-20T00:00:04+01:00",
+    "late": false,
+    "date": "2026-07-20"
+   },
+   "snap_end": {
+    "wh": 1291249,
+    "t": "2026-07-27T00:00:04+01:00",
+    "late": false,
+    "date": "2026-07-27"
+   },
+   "wh": 11249,
+   "kwh": 11.2
+  },
+  {
+   "week": "2026-W31",
+   "start_day": "2026-07-27",
+   "end_day": "2026-08-02",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1291249,
+    "t": "2026-07-27T00:00:04+01:00",
+    "late": false,
+    "date": "2026-07-27"
+   },
+   "snap_end": {
+    "wh": 1302596,
+    "t": "2026-08-03T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-03"
+   },
+   "wh": 11347,
+   "kwh": 11.3
+  },
+  {
+   "week": "2026-W32",
+   "start_day": "2026-08-03",
+   "end_day": "2026-08-09",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1302596,
+    "t": "2026-08-03T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-03"
+   },
+   "snap_end": {
+    "wh": 1314041,
+    "t": "2026-08-10T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-10"
+   },
+   "wh": 11445,
+   "kwh": 11.4
+  },
+  {
+   "week": "2026-W33",
+   "start_day": "2026-08-10",
+   "end_day": "2026-08-16",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1314041,
+    "t": "2026-08-10T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-10"
+   },
+   "snap_end": {
+    "wh": 1325584,
+    "t": "2026-08-17T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-17"
+   },
+   "wh": 11543,
+   "kwh": 11.5
+  },
+  {
+   "week": "2026-W34",
+   "start_day": "2026-08-17",
+   "end_day": "2026-08-23",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1325584,
+    "t": "2026-08-17T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-17"
+   },
+   "snap_end": {
+    "wh": 1337225,
+    "t": "2026-08-24T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-24"
+   },
+   "wh": 11641,
+   "kwh": 11.6
+  },
+  {
+   "week": "2026-W35",
+   "start_day": "2026-08-24",
+   "end_day": "2026-08-30",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1337225,
+    "t": "2026-08-24T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-24"
+   },
+   "snap_end": {
+    "wh": 1348964,
+    "t": "2026-08-31T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-31"
+   },
+   "wh": 11739,
+   "kwh": 11.7
+  },
+  {
+   "week": "2026-W36",
+   "start_day": "2026-08-31",
+   "end_day": "2026-09-06",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1348964,
+    "t": "2026-08-31T00:00:04+01:00",
+    "late": false,
+    "date": "2026-08-31"
+   },
+   "snap_end": {
+    "wh": 1360801,
+    "t": "2026-09-07T00:00:04+01:00",
+    "late": false,
+    "date": "2026-09-07"
+   },
+   "wh": 11837,
+   "kwh": 11.8
+  },
+  {
+   "week": "2026-W37",
+   "start_day": "2026-09-07",
+   "end_day": "2026-09-13",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1360801,
+    "t": "2026-09-07T00:00:04+01:00",
+    "late": false,
+    "date": "2026-09-07"
+   },
+   "snap_end": {
+    "wh": 1372736,
+    "t": "2026-09-14T00:00:04+01:00",
+    "late": false,
+    "date": "2026-09-14"
+   },
+   "wh": 11935,
+   "kwh": 11.9
+  },
+  {
+   "week": "2026-W38",
+   "start_day": "2026-09-14",
+   "end_day": "2026-09-20",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1372736,
+    "t": "2026-09-14T00:00:04+01:00",
+    "late": false,
+    "date": "2026-09-14"
+   },
+   "snap_end": {
+    "wh": 1384769,
+    "t": "2026-09-21T00:00:04+01:00",
+    "late": false,
+    "date": "2026-09-21"
+   },
+   "wh": 12033,
+   "kwh": 12.0
+  },
+  {
+   "week": "2026-W39",
+   "start_day": "2026-09-21",
+   "end_day": "2026-09-27",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1384769,
+    "t": "2026-09-21T00:00:04+01:00",
+    "late": false,
+    "date": "2026-09-21"
+   },
+   "snap_end": {
+    "wh": 1396900,
+    "t": "2026-09-28T00:00:04+01:00",
+    "late": false,
+    "date": "2026-09-28"
+   },
+   "wh": 12131,
+   "kwh": 12.1
+  },
+  {
+   "week": "2026-W40",
+   "start_day": "2026-09-28",
+   "end_day": "2026-10-04",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1396900,
+    "t": "2026-09-28T00:00:04+01:00",
+    "late": false,
+    "date": "2026-09-28"
+   },
+   "snap_end": {
+    "wh": 1409129,
+    "t": "2026-10-05T00:00:04+01:00",
+    "late": false,
+    "date": "2026-10-05"
+   },
+   "wh": 12229,
+   "kwh": 12.2
+  },
+  {
+   "week": "2026-W41",
+   "start_day": "2026-10-05",
+   "end_day": "2026-10-11",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1409129,
+    "t": "2026-10-05T00:00:04+01:00",
+    "late": false,
+    "date": "2026-10-05"
+   },
+   "snap_end": {
+    "wh": 1421456,
+    "t": "2026-10-12T00:00:04+01:00",
+    "late": false,
+    "date": "2026-10-12"
+   },
+   "wh": 12327,
+   "kwh": 12.3
+  },
+  {
+   "week": "2026-W42",
+   "start_day": "2026-10-12",
+   "end_day": "2026-10-18",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1421456,
+    "t": "2026-10-12T00:00:04+01:00",
+    "late": false,
+    "date": "2026-10-12"
+   },
+   "snap_end": {
+    "wh": 1433881,
+    "t": "2026-10-19T00:00:04+01:00",
+    "late": false,
+    "date": "2026-10-19"
+   },
+   "wh": 12425,
+   "kwh": 12.4
+  },
+  {
+   "week": "2026-W43",
+   "start_day": "2026-10-19",
+   "end_day": "2026-10-25",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1433881,
+    "t": "2026-10-19T00:00:04+01:00",
+    "late": false,
+    "date": "2026-10-19"
+   },
+   "snap_end": {
+    "wh": 1446404,
+    "t": "2026-10-26T00:00:04+00:00",
+    "late": false,
+    "date": "2026-10-26"
+   },
+   "wh": 12523,
+   "kwh": 12.5
+  },
+  {
+   "week": "2026-W44",
+   "start_day": "2026-10-26",
+   "end_day": "2026-11-01",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1446404,
+    "t": "2026-10-26T00:00:04+00:00",
+    "late": false,
+    "date": "2026-10-26"
+   },
+   "snap_end": {
+    "wh": 1459025,
+    "t": "2026-11-02T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-02"
+   },
+   "wh": 12621,
+   "kwh": 12.6
+  },
+  {
+   "week": "2026-W45",
+   "start_day": "2026-11-02",
+   "end_day": "2026-11-08",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1459025,
+    "t": "2026-11-02T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-02"
+   },
+   "snap_end": {
+    "wh": 1471744,
+    "t": "2026-11-09T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-09"
+   },
+   "wh": 12719,
+   "kwh": 12.7
+  },
+  {
+   "week": "2026-W46",
+   "start_day": "2026-11-09",
+   "end_day": "2026-11-15",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1471744,
+    "t": "2026-11-09T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-09"
+   },
+   "snap_end": {
+    "wh": 1484561,
+    "t": "2026-11-16T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-16"
+   },
+   "wh": 12817,
+   "kwh": 12.8
+  },
+  {
+   "week": "2026-W47",
+   "start_day": "2026-11-16",
+   "end_day": "2026-11-22",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1484561,
+    "t": "2026-11-16T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-16"
+   },
+   "snap_end": {
+    "wh": 1497476,
+    "t": "2026-11-23T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-23"
+   },
+   "wh": 12915,
+   "kwh": 12.9
+  },
+  {
+   "week": "2026-W48",
+   "start_day": "2026-11-23",
+   "end_day": "2026-11-29",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1497476,
+    "t": "2026-11-23T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-23"
+   },
+   "snap_end": {
+    "wh": 1510489,
+    "t": "2026-11-30T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-30"
+   },
+   "wh": 13013,
+   "kwh": 13.0
+  },
+  {
+   "week": "2026-W49",
+   "start_day": "2026-11-30",
+   "end_day": "2026-12-06",
+   "days_in_week": 7,
+   "days_covered": 7,
+   "status": "ok",
+   "reason": null,
+   "snap_start": {
+    "wh": 1510489,
+    "t": "2026-11-30T00:00:04+00:00",
+    "late": false,
+    "date": "2026-11-30"
+   },
+   "snap_end": {
+    "wh": 1523600,
+    "t": "2026-12-07T00:00:04+00:00",
+    "late": false,
+    "date": "2026-12-07"
+   },
+   "wh": 13111,
+   "kwh": 13.1
+  },
+  {
+   "week": "2026-W50",
+   "start_day": "2026-12-07",
+   "end_day": "2026-12-13",
+   "days_in_week": 7,
+   "days_covered": 2,
+   "status": "in_progress",
+   "reason": null,
+   "snap_start": {
+    "wh": 1523600,
+    "t": "2026-12-07T00:00:04+00:00",
+    "late": false,
+    "date": "2026-12-07"
+   },
+   "snap_end": {
+    "wh": 1527364,
+    "t": "2026-12-09T00:00:04+00:00",
+    "late": false,
+    "date": "2026-12-09"
+   },
+   "wh": 3764,
+   "kwh": 3.8
+  }
+ ],
+ "totals": {
+  "weeks_ok": 56,
+  "weeks_partial": 0,
+  "weeks_unknown": 0,
+  "weeks_pending": 0,
+  "weeks_in_progress": 1
+ }
+}
