@@ -19,7 +19,7 @@ const CONTINUITY_SHA = "5a057be5a72bae1be95a7b72f92f55d740f01a0ee93eeb5156ba7d51
 const ENERGY_COST_SHA = "56b75801f72c960f666efb9a66bd2ad203c6ee7c469b875fc28d04e7f2e3e796";
 const ENERGY_BLOCK_SHA = "b7552e777359ed78b9e415829200d088012abd9b31394364b10f221befa30ec6";
 const CONTINUITY_BLOCK_SHA = "4348db667d30493cd60bbd77c9bf2380ba81808a54cb5c8ab397364a4269ca97";
-const LOCK_SHA = "7bc73f2954bcc6e3beed40c63b252cdf70db052e5fd00b0086e25c02e6de1a80";
+const LOCK_SHA = "acda4cf84f47606b0f74f634d69e9e235202846b7e388ce6ed96be17f9204b12";
 const BODIES = [
   "ok.json", "partial.json", "missing.json", "decreased.json", "pending.json",
   "cur-missing.json", "first-after-snap.json", "whole-kwh.json", "today-missing.json",
@@ -456,7 +456,7 @@ const close = html.indexOf('aria-label="Sabretooth"');
 ok("W1", bill >= 0 && sec > bill && close > sec, "section after #bill-check and before Sabretooth");
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 ok("W1", scripts.indexOf("energy-months.js") === scripts.indexOf("dht-stats.js") + 1 && (scripts[scripts.indexOf("energy-months.js") + 1] === "integrity-card.js" && scripts[scripts.indexOf("integrity-card.js") + 1] === "energy-window.js" && scripts[scripts.indexOf("energy-window.js") + 1] === "months-cost.js" && scripts[scripts.indexOf("months-cost.js") + 1] === "midnights.js" && scripts[scripts.indexOf("midnights.js") + 1] === "main.js"), "script tag after dht-stats.js and before main.js");
-ok("W1", html.includes("<title>Magneto \u2014 v0.16.0</title>") && html.includes("<h1>Magneto \u2014 v0.16.0</h1>") && html.includes("desktop v0.16.0)") && conf.includes('"title": "Magneto \u2014 v0.16.0"'), "titles v1.66");
+ok("W1", html.includes("<title>Magneto \u2014 v0.17.0</title>") && html.includes("<h1>Magneto \u2014 v0.17.0</h1>") && html.includes("desktop v0.17.0)") && conf.includes('"title": "Magneto \u2014 v0.17.0"'), "titles v1.66");
 ok("W1", !/updateGroupCollapse[\s\S]{0,800}mystique-energy-months/.test(main), "not wired into the group summary");
 
 // W4 value-label style. A painted kWh mark is one decimal place, five characters at most ("242.7", "471.7").
@@ -568,11 +568,11 @@ if (EM) {
   ok("W2", false, "energy-months.js absent");
 }
 
-ok("W3", /"version": "0.16.0"/.test(pkg), "package.json 0.16.0");
-ok("W3", /^version = "0.16.0"$/m.test(cargo), "Cargo.toml 0.16.0");
-ok("W3", /"version": "0.16.0"/.test(conf), "tauri.conf.json 0.16.0");
+ok("W3", /"version": "0.17.0"/.test(pkg), "package.json 0.17.0");
+ok("W3", /^version = "0.17.0"$/m.test(cargo), "Cargo.toml 0.17.0");
+ok("W3", /"version": "0.17.0"/.test(conf), "tauri.conf.json 0.17.0");
 const lockLines = lock ? lock.split("\n") : [];
-ok("W3", lockLines[1799] === 'version = "0.16.0"', "Cargo.lock:1800 is 0.16.0");
+ok("W3", lockLines[1799] === 'version = "0.17.0"', "Cargo.lock:1800 is 0.17.0");
 ok("W3", !!lock && sha(Buffer.from(lock)) === LOCK_SHA, "Cargo.lock sha256 " + (lock ? sha(Buffer.from(lock)) : "missing"));
 
 const scopeFiles = [];

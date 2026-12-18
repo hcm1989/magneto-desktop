@@ -1,0 +1,47 @@
+{
+ "schema_version": 1,
+ "source": "magneto-api Lisbon-midnight energy_wh snapshots",
+ "tz": "Europe/Lisbon",
+ "as_of": "2026-12-09T12:00:00+00:00",
+ "as_of_t": 1796817600.0,
+ "today": "2026-12-09",
+ "weeks_requested": 1,
+ "snapshots": {
+  "count": 70,
+  "first_day": "2026-10-01",
+  "last_day": "2026-12-09",
+  "retention_days": 400
+ },
+ "weeks": [
+  {
+   "week": "2026-W50",
+   "start_day": "2026-12-07",
+   "end_day": "2026-12-13",
+   "days_in_week": 7,
+   "days_covered": 2,
+   "status": "in_progress",
+   "reason": null,
+   "snap_start": {
+    "wh": 1523600,
+    "t": "2026-12-07T00:00:04+00:00",
+    "late": false,
+    "date": "2026-12-07"
+   },
+   "snap_end": {
+    "wh": 1527364,
+    "t": "2026-12-09T00:00:04+00:00",
+    "late": false,
+    "date": "2026-12-09"
+   },
+   "wh": 3764,
+   "kwh": 3.8
+  }
+ ],
+ "totals": {
+  "weeks_ok": 0,
+  "weeks_partial": 0,
+  "weeks_unknown": 0,
+  "weeks_pending": 0,
+  "weeks_in_progress": 1
+ }
+}
