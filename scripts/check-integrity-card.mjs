@@ -303,7 +303,7 @@ ok((lib.match(/async fn fetch_mystique_integrity\(\)/g) || []).length === 1, "on
 ok(/generate_handler!\[[\s\S]*?fetch_mystique_integrity[\s\S]*?\]/.test(lib), "command registered");
 ok(ci.includes("node scripts/check-integrity-card.mjs"), "CI runs this check");
 ok(ci.includes("cargo test --locked integrity_tests"), "CI runs integrity_tests");
-ok(ci.includes("test result: ok. 167 passed; 0 failed"), "CI expects 143 passed");
+ok(ci.includes("test result: ok. 175 passed; 0 failed"), "CI expects 143 passed");
 
 const anchors = [
   ["pub struct IngestHealthOk {", -1, 96, "0bfa280c06ef595ba231101c93bd52f3ddaf47704130fc661d3023f2c6698e4b"],
@@ -336,7 +336,7 @@ ok(readme.includes("Version 0.16.0 unchanged (Q-4); the title identifies the bui
 const pkg = JSON.parse(text("package.json"));
 const conf = JSON.parse(text("src-tauri/tauri.conf.json"));
 const cargo = text("src-tauri/Cargo.toml");
-ok(pkg.version === "0.17.0" && conf.version === "0.17.0" && /^version = "0.17.0"$/m.test(cargo), "version stays 0.17.0");
+ok(pkg.version === "0.18.0" && conf.version === "0.18.0" && /^version = "0.18.0"$/m.test(cargo), "version stays 0.18.0");
 
 console.log("check-integrity-card: " + pass + "/" + (pass + fail));
 process.exit(fail ? 1 : 0);

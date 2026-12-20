@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.100 — Energy cost by ISO week
+
+Read-only **Energy cost by week** card in the Mystique group, directly after Energy cost by month and before Midnight meter readings. It shows the API's own EUR per ISO week from `GET /telemetry/mystique/energy/weeks/cost?weeks=N` (magneto-api 0.124.0, `api:app/main.py:601-631`, `api:app/energy_weeks_cost.py:1-109`) through the Rust command `fetch_energy_weeks_cost`. Chips are 8, 13, 26 and 57 (max). The choice is not saved. Rust accepts only those four values and aborts an older in-flight request when the sequence is higher. The card has its own 300 s scheduler. Displayed euros are the API values; pending, unknown and Monday `days_covered === 0` rows show a dash, never 0. It is not part of the Mystique summary. Version **0.18.0**.
+
+- `scripts/check-weeks-cost.mjs` (WKC1–WKC16) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `446ec4b9`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (WKC16).
+- The loopback fake is `scripts/fake-magneto-api-v1100.mjs` on 127.0.0.1:8765. It is not in CI. The dummy token is named only in `scripts/` and `docs/v1100-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v1100-prove-steps.md`. No screenshots are committed.
+
 ## v1.97 — Mystique energy by ISO week
 
 Read-only **Mystique energy by ISO week** card in the Mystique group, directly after Mystique energy by month and before Energy cost by month. It shows kWh per ISO week (Monday 00:00 to Monday 00:00, Europe/Lisbon) from `GET /telemetry/mystique/energy/weeks?weeks=N` (magneto-api 0.123.0) through the Rust command `fetch_energy_weeks`. Chips are 8, 13, 26 and 57 (max). The choice is not saved. Rust accepts only those four values and aborts an older in-flight request when the sequence is higher. The card has its own 300 s scheduler. No totals, no euros, no writes. It is not part of the Mystique summary. Version **0.17.0**.

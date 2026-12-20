@@ -1,0 +1,16 @@
+file	sha256	source	case
+decreased.json	cc412c9d499789f189b4662115149e11fe724d5dd421bf2d92a165caf2674bc0	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	unknown counter decreased weeks=8
+dst-mar-167h.json	2a1ce67ee73ec4fb01af27a338dd62a1f074a3b8025c0e08ce6df5681094ec9d	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	DST 167h 2026-W13 weeks=8 power_eur=1.98 no snap keys
+dst-oct-169h.json	a6bbf4d8f878fb45e1cfdb52dc14375777d9615f93416a98ec39518597e87604	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	DST 169h 2026-W43 weeks=8 power_eur=1.98 no snap keys
+full-57.json	950db63ac68dae9b61ae665831e66ae40fcf0953116a881df4b90406e574d97b	magneto-desktop generated from energy-weeks-bodies using magneto-api 0.124.0 bill-check rounding (fixture only)	full history weeks=57 priced=57 generated from energy-weeks full-57 via bill-check rounding
+http-statuses.json	4cd0171c754080c8287a0e23452950a2a290eb6388ddf03340a9d6acae80080e	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	statuses: 422 58/0/abc, 401 x2, 404 neighbour, 503 empty
+ok-13.json	6347eea1538c77be0b4e9ae4b311b3ee46209cec5cfd991e43b7b64f89b725b6	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	young-history weeks=13 first=2026-10-12 priced=9
+ok-8.json	b151cfa289c065d952bbb356b2d16aa663a7065345fc3429617d9de550906180	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	worked-example weeks=8 first=2026-10-12 last=2026-12-09 today=2026-12-09 priced=8 total=24.95
+partial-late-monday.json	babb104c989c0e80e74561c5f55c5a1e2e1469327785dbe1a6fe031c936847b3	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	partial late Monday weeks=8 priced=8
+pending-monday.json	00fca52db6ae22be84fd271325661acf7e10f1e65ef7d9d14728364c8336960c	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	pending Monday 2026-12-07 weeks=8 pending=2
+stale.json	2c98aeeaca46a984395ef8d7ba1db6bf94a7c67fd0607cf3eeabababe7873a46	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	stale last_day=2026-11-20 today=2026-12-09
+vacuous-all-unknown.json	6cf5e24bbe571b37abda6b3e37e1178c28416b655bb5e313a47bd74097f8a56c	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	vacuous priced=0 Monday days_covered=0
+w53-year-edge.json	90ab98bee862cf0905e359035e07ae1829853f8a5889d02bf3433ae909580e19	magneto-desktop generated from energy-weeks-bodies using magneto-api 0.124.0 bill-check rounding (fixture only)	ISO W53 year edge weeks=8 generated from energy-weeks w53-year-edge
+young-26.json	33add72ab3d414ebfcc6e6416412f90ff7da09b0b7c8a25dbff51cfa9fb390a4	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	young-history weeks=26 first=2026-10-12 priced=9
+young-57.json	91083cc4fc06de36cd5d9d264e0fb7eed03c3054e384537ae8133326cbcd8284	magneto-api 36928ed4 via magneto-web 6d36a3ee weeks-cost-bodies (verbatim)	young-history weeks=57 first=2026-10-12 priced=9 unknown=48
+zero-kwh.json	7803ebff90852f08ed8d5d27a7d4c95072aa5c824c15f053c263f3293dee44a5	magneto-desktop generated from energy-weeks-bodies using magneto-api 0.124.0 bill-check rounding (fixture only)	zero kWh weeks=8 generated from energy-weeks zero-kwh; power still priced
