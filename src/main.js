@@ -2231,3 +2231,27 @@ if (energyWeeksHost) {
   });
 }
 // v1.97 energy-weeks wiring end
+
+// v1.100 weeks-cost wiring begin
+// Own 300 s scheduler. Not on the 12 s tick and not in the Mystique summary.
+const weeksCost = window.WeeksCost.createWeeksCostScheduler({
+  invoke: function (weeks, seq) {
+    return invoke("fetch_energy_weeks_cost", { weeks: weeks, seq: seq });
+  },
+});
+window.weeksCost = weeksCost;
+const weeksCostHost = document.getElementById("weeks-cost");
+if (weeksCostHost) {
+  weeksCostHost.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    var raw = t.getAttribute("data-weeks");
+    if (raw == null && t.closest) {
+      var b = t.closest("[data-weeks]");
+      raw = b ? b.getAttribute("data-weeks") : null;
+    }
+    if (raw == null) return;
+    weeksCost.setWeeks(Number(raw));
+  });
+}
+// v1.100 weeks-cost wiring end

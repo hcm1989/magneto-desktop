@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.17.0</title>
+    <title>Magneto — v0.18.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -355,12 +355,45 @@
       #energy-window .ew-grey { color: #6b7280; }
       #energy-window .ew-msg, #energy-window .ew-note, #energy-window .ew-hint, #energy-window .ew-tz, #energy-window .ew-skew, #energy-window .ew-foot, #energy-window .ew-clock, #energy-window .ew-custom-msg, #energy-window .ew-retention, #energy-window .ew-audit-line { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
       #energy-window .ew-heading { margin: 0.2rem 0; font-size: 0.9rem; }
+
+      #weeks-cost { position: relative; overflow: hidden; cursor: default; min-width: 0; }
+      #weeks-cost .wc-accent { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, rgba(110,231,168,0.85), rgba(110,231,168,0.15) 55%, rgba(110,231,168,0) 100%); }
+      #weeks-cost .wc-head { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 0.35rem; }
+      #weeks-cost h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0; }
+      #weeks-cost .wc-pill { font-size: 0.78rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+      #weeks-cost .wc-green { color: #6ee7a8; }
+      #weeks-cost .wc-amber { color: #fbbf24; }
+      #weeks-cost .wc-grey { color: #6b7280; }
+      #weeks-cost .wc-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #weeks-cost .wc-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.55rem; }
+      #weeks-cost button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; min-height: 24px; }
+      #weeks-cost button[aria-pressed="true"] { border-color: #6ee7a8; color: #6ee7a8; }
+      #weeks-cost .wc-list { list-style: none; margin: 0; padding: 0; }
+      #weeks-cost .wc-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 0.15rem 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+      #weeks-cost .wc-num { color: #e5e7eb; }
+      #weeks-cost .wc-muted { color: #9ca3af; }
+      #weeks-cost .wc-label { min-width: 11rem; }
+      #weeks-cost .wc-value { min-width: 6rem; text-align: right; }
+      #weeks-cost .wc-note { color: #9ca3af; overflow-wrap: anywhere; }
+      #weeks-cost .wc-msg { margin: 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #weeks-cost .wc-msg.wc-err { color: #f0a8a8; }
+      #weeks-cost .wc-msg.wc-loading, #weeks-cost .wc-msg.wc-grey { color: #6b7280; }
+      #weeks-cost .wc-data { min-width: 0; }
+      #weeks-cost .wc-dim { opacity: 0.6; }
+      #weeks-cost .wc-switch { opacity: 0.45; }
+      #weeks-cost .wc-sum { margin: 0.4rem 0 0.2rem; font-size: 0.8rem; color: #9ca3af; }
+      #weeks-cost .wc-total { margin: 0.5rem 0 0; font-size: 0.9rem; color: #e5e7eb; font-variant-numeric: tabular-nums; }
+      #weeks-cost .wc-foot { margin: 0.35rem 0 0; font-size: 0.78rem; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      #weeks-cost .wc-amber { color: #fbbf24; }
+      #weeks-cost table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 0.35rem; font-variant-numeric: tabular-nums; }
+      #weeks-cost th, #weeks-cost td { padding: 0.15rem 0.5rem 0.15rem 0; vertical-align: top; }
+      #weeks-cost .wc-right { text-align: right; white-space: nowrap; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.17.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.17.0)</p>
+      <h1>Magneto — v0.18.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.18.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -523,6 +556,23 @@
         </div>
         <p class="mc-caption">Each month's kWh priced by the API (energy + daily power), no VAT. A month the API cannot price shows a dash, never 0.</p>
         <div class="mc-body" role="group" aria-label="Energy cost by month · read-only: loading"><p class="mc-msg mc-loading">loading…</p></div>
+      </section>
+
+      <!-- v1.100: read-only energy cost by ISO week (web v1.99) — own 300 s chain; chips 8/13/26/57; Rust command fetch_energy_weeks_cost -->
+      <section id="weeks-cost" data-weeks-cost="1" aria-labelledby="weeks-cost-title" title="Euros per ISO week from the API's priced weekly energy (read-only). Pending and unknown weeks are not priced. Information only, not a bill.">
+        <div class="wc-accent" aria-hidden="true"></div>
+        <div class="wc-head">
+          <h2 id="weeks-cost-title">Energy cost by week · read-only</h2>
+          <span class="wc-pill" hidden></span>
+        </div>
+        <p class="wc-caption">Each ISO week's kWh priced by the API (energy + daily power), no VAT. A week the API cannot price shows a dash, never 0.</p>
+        <div class="wc-chips" role="group" aria-label="Weeks shown">
+          <button type="button" data-weeks="8" aria-pressed="true">8</button>
+          <button type="button" data-weeks="13" aria-pressed="false">13</button>
+          <button type="button" data-weeks="26" aria-pressed="false">26</button>
+          <button type="button" data-weeks="57" aria-pressed="false">57 (max)</button>
+        </div>
+        <div class="wc-body" role="group" aria-label="Energy cost by week · read-only: loading"><p class="wc-msg wc-loading">loading…</p></div>
       </section>
 
       <!-- v1.85: read-only midnight meter readings (web v1.84) — own 300 s chain; days=31 is a Rust constant; no controls -->
@@ -798,6 +848,7 @@
     <script src="relays.js"></script>
     <script src="link-health.js"></script>
     <script src="leaves-age.js"></script>
+    <script src="weeks-cost.js"></script>
     <script src="energy-weeks.js"></script>
     <script src="dht-stats.js"></script>
     <script src="energy-months.js"></script>
