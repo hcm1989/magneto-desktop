@@ -263,26 +263,27 @@ function rowDWNC5(T) {
   reject("M11 power rate zero", (b) => { b.prices.power_eur_per_day = 0; });
   reject("M11 power rate negative", (b) => { b.prices.power_eur_per_day = -1; });
   reject("M12 cents mismatch", (b) => { b.total_eur = Math.round(b.total_eur * 100 + 1) / 100; });
-  reject("M13 priced true on pending", (b) => {
-    Object.assign(b, { status: "pending", priced: true, reason: null });
-  });
-  reject("M13 priced true on unknown", (b) => {
-    Object.assign(b, { status: "unknown", priced: true, reason: "missing snapshot" });
-  });
+  const pendingPriced = clone(T.fix("pending-open"));
+  pendingPriced.priced = true;
+  ok(m.normalizeWindowCost(pendingPriced, pendingPriced.start, pendingPriced.end).ok === false, "M13 priced true on pending");
+  const unknownPriced = clone(T.fix("unknown-missing"));
+  unknownPriced.priced = true;
+  ok(m.normalizeWindowCost(unknownPriced, unknownPriced.start, unknownPriced.end).ok === false, "M13 priced true on unknown");
   reject("M14 priced false with 0.00", (b) => {
     Object.assign(b, { status: "pending", priced: false, energy_eur: 0, power_eur: 0, total_eur: 0, wh: 0, kwh: 0 });
   });
   reject("M15 NaN EUR", (b) => { b.energy_eur = Number.NaN; });
   reject("M15 Infinity EUR", (b) => { b.total_eur = Infinity; });
-  reject("M15 negative EUR", (b) => { b.power_eur = -0.01; });
+  reject("M15 negative EUR", (b) => { b.energy_eur = 2.02; b.power_eur = -0.01; b.total_eur = 2.01; });
   reject("M16 days mismatch", (b) => { b.days = 6; });
   const forged = base();
   forged.status = "ok";
   forged.reason = "missing snapshot";
   const m17 = m.normalizeWindowCost(forged, forged.start, forged.end);
   ok(m17.ok === false, "M17 forged ok with missing snapshot reason");
-  reject("M18 start echo", (b) => { b.start = "2026-11-22"; }, "2026-11-23", "2026-11-29");
-  reject("M18 end echo", (b) => { b.end = "2026-11-28"; }, "2026-11-23", "2026-11-29");
+  const echoBody = T.fix("ok-7d");
+  ok(m.normalizeWindowCost(echoBody, "2026-11-22", "2026-11-28").ok === false, "M18 start echo");
+  ok(m.normalizeWindowCost(echoBody, "2026-11-23", "2026-11-28").ok === false, "M18 end echo");
   const s2 = base(); s2.schema_version = 2;
   want(m.normalizeWindowCost(s2, s2.start, s2.end).error, m.E_SCHEMA, "schema 2");
 }
@@ -353,15 +354,14 @@ async function rowDWNC8(T) {
   want(calls[0].start, "2026-11-24", "M24 last7 start");
   want(calls[0].end, "2026-11-30", "M24 last7 end");
   const first = calls[0];
-  void ctrl.select("yesterday");
+  void ctrl.again();
   await flush();
-  want(calls.length, 2, "preset fetches");
+  want(calls.length, 2, "same-range again fetches");
   first.resolve({ ok: true, body: T.fix("ok-7d") });
   await flush();
-  ok(ctrl.getState().selected === "yesterday" || views[views.length - 1].stateKey === "loading", "M24 late last7 did not replace yesterday");
-  const yBody = T.fix("ok-single-day");
-  calls[1].resolve({ ok: true, body: Object.assign(clone(yBody), { start: calls[1].start, end: calls[1].end }) });
-  await flush();
+  want(ctrl.getState().phase, "loading", "M24 stale first reply leaves phase loading");
+  want(ctrl.getState().data, null, "M24 stale first reply leaves data null");
+  want(views[views.length - 1].stateKey, "loading", "M24 stale first reply leaves card loading");
   ctrl.stop();
 }
 
@@ -374,6 +374,7 @@ function rowDWNC9(T) {
   const utcHm = new Date(Date.parse(spring.as_of)).toISOString().slice(11, 16);
   ok(utcHm === "11:00", "UTC clock of the same instant is 11:00");
   ok(card.footer.indexOf("11:00") < 0, "M22 footer is not the UTC clock");
+  want(m.lisbonToday(Date.UTC(2026, 5, 15, 23, 30, 0)), "2026-06-16", "M22 lisbonToday WEST boundary");
   const fall = show(m, T.fix("dst-fall-25h")).card;
   ok(fall.footer && fall.footer.includes("(Lisbon)"), "M23 fall as of Lisbon");
   ok(card.footer.includes("(Lisbon)"), "M23 as of labelled Lisbon");
