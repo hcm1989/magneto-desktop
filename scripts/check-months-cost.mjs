@@ -44,7 +44,7 @@ const TEXT_NAMES = ["UNAUTH", "TOKEN_UNSET", "E_OLD_API", "E_BAD", "E_SCHEMA", "
 const FIXTURES = ["ok", "mixed", "pending", "young", "priced-2", "mid-month"];
 const ALL_ROWS = ["MC1", "MC2", "MC3", "MC4", "MC5", "MC6", "MC7", "MC8", "MC9", "MC10", "MC11", "MC12", "MC13", "MC14", "MC15", "MC16", "MC17", "MC18"];
 const CARGO_TESTS = 10;
-const UNFILTERED = 175;
+const UNFILTERED = 185;
 const EM = "\u2014";
 const NB = "\u00a0";
 const SEP = " \u00b7 ";
@@ -654,9 +654,9 @@ function ciSteps(ciText) {
 async function rowMC14(T) {
   ciSteps(T.rd(".github/workflows/ci.yml"));
   const pkg = JSON.parse(T.rd("package.json"));
-  want(pkg.version, "0.18.0", "package version unchanged");
+  want(pkg.version, "0.19.0", "package version unchanged");
   want(J(pkg.devDependencies) + "|" + J(pkg.dependencies), '{"@tauri-apps/cli":"^2.0.0"}|undefined', "no new dependency");
-  want(JSON.parse(T.rd("src-tauri/tauri.conf.json")).version, "0.18.0", "tauri version unchanged");
+  want(JSON.parse(T.rd("src-tauri/tauri.conf.json")).version, "0.19.0", "tauri version unchanged");
   ok(fs.existsSync(path.join(T.root, "scripts/fake-magneto-api-v188.mjs")) && fs.existsSync(path.join(T.root, "scripts/gen-months-cost-golden.mjs")), "fake and golden generator present");
 }
 

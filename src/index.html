@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.18.0</title>
+    <title>Magneto — v0.19.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -388,12 +388,27 @@
       #weeks-cost table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 0.35rem; font-variant-numeric: tabular-nums; }
       #weeks-cost th, #weeks-cost td { padding: 0.15rem 0.5rem 0.15rem 0; vertical-align: top; }
       #weeks-cost .wc-right { text-align: right; white-space: nowrap; }
+
+      #window-cost { position: relative; overflow: hidden; min-width: 0; }
+      #window-cost h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #window-cost .wnc-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #window-cost .wnc-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+      #window-cost button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
+      #window-cost button[aria-pressed="true"] { border-color: #6ee7a8; color: #6ee7a8; }
+      #window-cost button:disabled { opacity: 0.45; }
+      #window-cost input { color-scheme: dark; font: inherit; color: #e5e7eb; background: #111827; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.2rem 0.4rem; }
+      #window-cost .wnc-value { font-size: 1.35rem; font-variant-numeric: tabular-nums; margin: 0.2rem 0; }
+      #window-cost .wnc-green { color: #6ee7a8; }
+      #window-cost .wnc-amber { color: #fbbf24; }
+      #window-cost .wnc-grey { color: #6b7280; }
+      #window-cost .wnc-msg, #window-cost .wnc-note, #window-cost .wnc-hint, #window-cost .wnc-tz, #window-cost .wnc-skew, #window-cost .wnc-foot, #window-cost .wnc-clock, #window-cost .wnc-custom-msg, #window-cost .wnc-retention, #window-cost .wnc-audit-line, #window-cost .wnc-split, #window-cost .wnc-kwh, #window-cost .wnc-pill { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #window-cost .wnc-heading { margin: 0.2rem 0; font-size: 0.9rem; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.18.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.18.0)</p>
+      <h1>Magneto — v0.19.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.19.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -611,6 +626,34 @@
         <details data-audit>
           <summary>How this was measured</summary>
           <div class="ew-audit"></div>
+        </details>
+      </section>
+
+      <!-- v1.103: read-only energy cost in a date range (web v1.102). No poll. Rust command fetch_energy_window_cost. -->
+      <section id="window-cost" data-window-cost="1" aria-labelledby="window-cost-title">
+        <h2 id="window-cost-title">Energy cost in a date range · read-only</h2>
+        <p class="wnc-caption">Presets use the Europe/Lisbon calendar and end at yesterday. Until today's midnight reading is stored, Yesterday, Last 7 days, This month so far, and (on the 1st) Last month stay pending. The figure is the API's own EUR (energy + daily power), no VAT. Nothing is estimated.</p>
+        <div class="wnc-presets" role="group" aria-label="Range presets">
+          <button type="button" data-preset="yesterday">Yesterday</button>
+          <button type="button" data-preset="last7">Last 7 days</button>
+          <button type="button" data-preset="monthSoFar">This month so far</button>
+          <button type="button" data-preset="lastMonth">Last month</button>
+        </div>
+        <details data-custom>
+          <summary>Custom range</summary>
+          <label for="wnc-from">From (inclusive)</label>
+          <input id="wnc-from" type="date" min="2020-01-01" max="2100-12-31">
+          <label for="wnc-to">To (inclusive)</label>
+          <input id="wnc-to" type="date" min="2020-01-01" max="2100-12-31">
+          <button type="button" data-apply>Apply</button>
+          <p class="wnc-custom-msg"></p>
+          <p class="wnc-retention">readings are kept 400 days</p>
+        </details>
+        <div class="wnc-result" role="group" aria-live="polite" aria-busy="true" tabindex="-1"><p class="wnc-msg">loading…</p></div>
+        <button type="button" data-again hidden>Check again</button>
+        <details data-audit>
+          <summary>How this was measured</summary>
+          <div class="wnc-audit"></div>
         </details>
       </section>
 
@@ -847,6 +890,7 @@
     <script src="bus.js"></script>
     <script src="relays.js"></script>
     <script src="link-health.js"></script>
+    <script src="window-cost.js"></script>
     <script src="leaves-age.js"></script>
     <script src="weeks-cost.js"></script>
     <script src="energy-weeks.js"></script>

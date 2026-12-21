@@ -1,0 +1,10 @@
+file	sha256	source	case
+ok-7d.json	4c905533ec8fc1d5875ea5b85241d33b6fe624d7d4b84491e6867817c0a17999	magneto-api 617f4166 app.main route via TestClient (synthetic snapshots)	7d 0.2 kWh energy 0.03 power 1.98 total 2.01 status=ok days=7 priced=True total=2.01
+ok-single-day.json	e355cf07afe8903f62e982cdfc78eeb8a12079d85d6f4b2a763556b1aae72c78	magneto-api 617f4166 app.main route via TestClient (synthetic snapshots)	single day 6.0 kWh 0.98+0.28=1.26 status=ok days=1 priced=True total=1.26
+partial-late.json	8781ef57ad401f0b2271757c0e379798d17f6b2f2d49cbac3c5155cc40e1b80d	magneto-api 617f4166 app.main route via TestClient (synthetic snapshots)	late end boundary partial priced status=partial days=1 priced=True total=2.11
+pending-open.json	dfb197baa69cfa97d2b22a9ba2ca173eded26866ece12e43ef3b959f6860ce85	magneto-api 617f4166 app.main route via TestClient (synthetic snapshots)	open window pending unpriced status=pending days=31 priced=False total=None
+unknown-missing.json	21aa04cb15bfe1bdba0e469e5cc7934ae58309429cec31f5d410f9b748464e67	magneto-api 617f4166 app.main route via TestClient (synthetic snapshots)	missing start snapshot status=unknown days=47 priced=False total=None
+unknown-decreased.json	fb81cd578856c586037bb4c1e0bc10e5f390741f836e3bccf84c2a3582b91355	magneto-api 617f4166 app.main route via TestClient (synthetic snapshots)	counter decreased status=unknown days=1 priced=False total=None
+dst-spring-23h.json	15d83b51f8ccd7706e0ca050b13c576d2c84d5056170b917816fdf92d0213787	magneto-api 617f4166 app.main route via TestClient (synthetic snapshots)	Lisbon spring 23h +00:00 to +01:00 status=ok days=1 priced=True total=1.77
+dst-fall-25h.json	6adc6ce1e99f2e25b6e8d9bdf71ca8272c0dd419203d4157592a578796fa4556	magneto-api 617f4166 app.main route via TestClient (synthetic snapshots)	Lisbon fall 25h +01:00 to +00:00 status=ok days=1 priced=True total=1.77
+half-cent-50d.json	b1d4e3e6e8e56e42820e16f94fc80674b9f8b067fc23bb1b9b0650a5d669271e	magneto-api 617f4166 app.main route via TestClient (synthetic snapshots)	50d power 14.17 half-up status=ok days=50 priced=True total=14.17

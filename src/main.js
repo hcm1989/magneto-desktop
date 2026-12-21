@@ -2255,3 +2255,42 @@ if (weeksCostHost) {
   });
 }
 // v1.100 weeks-cost wiring end
+
+// v1.103 window-cost wiring begin
+// On-demand only. Not on the 12 s tick and not on Refresh. fetch_energy_window_cost(start, end, seq).
+let windowCostCtrl = null;
+function startWindowCost() {
+  const host = document.getElementById("window-cost");
+  if (!host || !window.WindowCost || windowCostCtrl) return;
+  const WC = window.WindowCost;
+  if (typeof host.querySelector !== "function") return;
+  const from = host.querySelector("#wnc-from");
+  const to = host.querySelector("#wnc-to");
+  const applyBtn = host.querySelector("[data-apply]");
+  const againBtn = host.querySelector("[data-again]");
+  if (!from || !to || !applyBtn || !againBtn) return;
+  WC.renderWindowCostCard(host, WC.buildWindowCostCard(WC.createWindowCostState()));
+  windowCostCtrl = WC.createWindowCostController({
+    fetchFn: async (s, e, seq) => {
+      try {
+        return WC.fromInvoke(await invoke("fetch_energy_window_cost", { start: s, end: e, seq: seq }));
+      } catch (e2) {
+        return WC.fromInvoke(null);
+      }
+    },
+    onCard: (card) => WC.renderWindowCostCard(host, card),
+    doc: document,
+  });
+  host.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => { void windowCostCtrl.select(btn.getAttribute("data-preset")); });
+  });
+  const pushCustom = () => windowCostCtrl.setCustom(from.value, to.value);
+  from.addEventListener("input", pushCustom);
+  to.addEventListener("input", pushCustom);
+  applyBtn.addEventListener("click", () => { void windowCostCtrl.apply(); });
+  againBtn.addEventListener("click", () => { void windowCostCtrl.again(); });
+  void windowCostCtrl.start();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startWindowCost);
+else startWindowCost();
+// v1.103 window-cost wiring end

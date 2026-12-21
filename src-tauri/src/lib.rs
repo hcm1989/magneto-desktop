@@ -2976,7 +2976,8 @@ pub fn run() {
             fetch_months_cost,
             fetch_energy_window,
             fetch_energy_weeks,
-            fetch_energy_weeks_cost
+            fetch_energy_weeks_cost,
+            fetch_energy_window_cost
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -3179,6 +3180,174 @@ async fn fetch_energy_weeks_cost(weeks: i64, seq: u64) -> Result<serde_json::Val
                 Ok(weeks_cost_pack(None, None, Some("superseded")))
             } else {
                 Ok(weeks_cost_pack(None, None, Some("unreachable")))
+            }
+        }
+    }
+}
+
+// v1.103: GET /telemetry/mystique/energy/window/cost?start=&end= (magneto-api 0.125.0).
+// Reuses ew_validate / ew_canon / ew_snap / midnights_503 / weeks_bearer. seq orders this one slot.
+const ENERGY_WINDOW_COST_PATH: &str = "/telemetry/mystique/energy/window/cost";
+
+fn window_cost_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+const WINDOW_COST_TOP_KEYS: [&str; 17] = [
+    "schema_version", "source", "tz", "as_of", "as_of_t", "today", "start", "end", "days", "status",
+    "late", "priced", "wh", "kwh", "energy_eur", "power_eur", "total_eur",
+];
+const WINDOW_COST_PRICE_KEYS: [&str; 5] = ["energy_eur_per_kwh", "power_eur_per_day", "source", "vat_included", "rounding"];
+const WINDOW_COST_SNAP_KEYS: [&str; 4] = ["count", "first_day", "last_day", "retention_days"];
+
+/// Allowlist the 22 contract keys. Missing or non-object prices / snapshots is a bad payload.
+fn window_cost_pick(v: &serde_json::Value) -> Option<serde_json::Value> {
+    let obj = v.as_object()?;
+    let prices = obj.get("prices")?.as_object()?;
+    let snapshots = obj.get("snapshots")?.as_object()?;
+    let status = obj.get("status").and_then(|s| s.as_str()).unwrap_or("");
+    let mut out = weeks_copy(obj, &WINDOW_COST_TOP_KEYS);
+    if !out.contains_key("source") {
+        out.insert("source".into(), serde_json::Value::from(""));
+    }
+    out.insert("reason".into(), ew_canon(status, obj.get("reason")));
+    out.insert("prices".into(), serde_json::Value::Object(weeks_copy(prices, &WINDOW_COST_PRICE_KEYS)));
+    out.insert("snap_start".into(), ew_snap(obj.get("snap_start")?)?);
+    out.insert("snap_end".into(), ew_snap(obj.get("snap_end")?)?);
+    out.insert(
+        "snapshots".into(),
+        serde_json::Value::Object(weeks_copy(snapshots, &WINDOW_COST_SNAP_KEYS)),
+    );
+    Some(serde_json::Value::Object(out))
+}
+
+enum WindowCostOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    Unavailable(Option<serde_json::Value>),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn window_cost_result(outcome: WindowCostOutcome) -> serde_json::Value {
+    match outcome {
+        WindowCostOutcome::ClientBuild => window_cost_pack(None, None, Some("unreachable")),
+        WindowCostOutcome::Send { timeout: true } => window_cost_pack(None, None, Some("timeout")),
+        WindowCostOutcome::Send { timeout: false } => window_cost_pack(None, None, Some("unreachable")),
+        WindowCostOutcome::Status(401) => window_cost_pack(Some(401), None, Some("unauthorized")),
+        WindowCostOutcome::Status(404) => window_cost_pack(Some(404), None, Some("not_found")),
+        WindowCostOutcome::Status(code) => window_cost_pack(Some(code), None, Some("http_error")),
+        WindowCostOutcome::Unavailable(body) => window_cost_pack(Some(503), None, Some(midnights_503(body.as_ref()))),
+        WindowCostOutcome::BodyRead { timeout: true } => window_cost_pack(None, None, Some("timeout")),
+        WindowCostOutcome::BodyRead { timeout: false } => window_cost_pack(Some(200), None, Some("bad_json")),
+        WindowCostOutcome::Json(body) => match window_cost_pick(&body) {
+            Some(picked) => window_cost_pack(Some(200), Some(picked), None),
+            None => window_cost_pack(Some(200), None, Some("bad_payload")),
+        },
+    }
+}
+
+struct WindowCostSlot {
+    seq: u64,
+    gen: u64,
+    inflight: bool,
+    abort: Option<tokio::task::AbortHandle>,
+}
+
+static WINDOW_COST_SLOT: std::sync::Mutex<WindowCostSlot> =
+    std::sync::Mutex::new(WindowCostSlot { seq: 0, gen: 0, inflight: false, abort: None });
+
+fn window_cost_lock() -> std::sync::MutexGuard<'static, WindowCostSlot> {
+    WINDOW_COST_SLOT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+struct WindowCostClear {
+    gen: u64,
+}
+
+impl Drop for WindowCostClear {
+    fn drop(&mut self) {
+        let mut slot = window_cost_lock();
+        if slot.gen == self.gen {
+            slot.inflight = false;
+            slot.abort = None;
+        }
+    }
+}
+
+async fn window_cost_perform(start: String, end: String, tok: String, gen: u64) -> serde_json::Value {
+    let _guard = WindowCostClear { gen };
+    let Ok(client) = http() else {
+        return window_cost_result(WindowCostOutcome::ClientBuild);
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return window_cost_result(WindowCostOutcome::ClientBuild);
+    };
+    let url = format!("{}{ENERGY_WINDOW_COST_PATH}?start={start}&end={end}", base_url());
+    let res = match client.get(url).header(reqwest::header::AUTHORIZATION, auth).send().await {
+        Ok(r) => r,
+        Err(e) => return window_cost_result(WindowCostOutcome::Send { timeout: e.is_timeout() }),
+    };
+    let code = res.status().as_u16();
+    if code == 503 {
+        return window_cost_result(WindowCostOutcome::Unavailable(res.json::<serde_json::Value>().await.ok()));
+    }
+    if code != 200 {
+        return window_cost_result(WindowCostOutcome::Status(code));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => window_cost_result(WindowCostOutcome::Json(body)),
+        Err(e) => window_cost_result(WindowCostOutcome::BodyRead { timeout: e.is_timeout() }),
+    }
+}
+
+#[tauri::command]
+async fn fetch_energy_window_cost(start: String, end: String, seq: u64) -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(window_cost_pack(None, None, Some("token_unset")));
+    };
+    if ew_validate(&start, &end).is_err() {
+        return Ok(window_cost_pack(None, None, Some("invalid_range")));
+    }
+    let (old, gen) = {
+        let mut slot = window_cost_lock();
+        if slot.inflight && seq <= slot.seq {
+            return Ok(window_cost_pack(None, None, Some("superseded")));
+        }
+        let old = slot.abort.take();
+        slot.seq = seq;
+        slot.gen = slot.gen.wrapping_add(1);
+        slot.inflight = true;
+        (old, slot.gen)
+    };
+    if let Some(handle) = old {
+        handle.abort();
+    }
+    let join = tokio::spawn(window_cost_perform(start, end, tok, gen));
+    let abort = join.abort_handle();
+    {
+        let mut slot = window_cost_lock();
+        if slot.gen == gen {
+            slot.abort = Some(abort);
+        } else {
+            abort.abort();
+        }
+    }
+    match join.await {
+        Ok(value) => {
+            if window_cost_lock().gen != gen {
+                Ok(window_cost_pack(None, None, Some("superseded")))
+            } else {
+                Ok(value)
+            }
+        }
+        Err(_) => {
+            if window_cost_lock().gen != gen {
+                Ok(window_cost_pack(None, None, Some("superseded")))
+            } else {
+                Ok(window_cost_pack(None, None, Some("unreachable")))
             }
         }
     }
@@ -8316,6 +8485,322 @@ mod weeks_cost_tests {
         let (base401, _) = serve(401, r#"{"detail":"Invalid token"}"#);
         env(&base401);
         let u = call(&rt(), 8, 41);
+        assert_eq!(u["reason"], "unauthorized");
+        assert!(!u.to_string().contains(TOKEN));
+    }
+}
+
+#[cfg(test)]
+mod window_cost_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-window-cost";
+    const START: &str = "2026-11-23";
+    const END: &str = "2026-11-29";
+    const OK: &str = include_str!("../../scripts/fixtures/window-cost-bodies/ok-7d.json");
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime, start: &str, end: &str, seq: u64) -> serde_json::Value {
+        rt.block_on(async { fetch_energy_window_cost(start.into(), end.into(), seq).await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_slow(delay: Duration, headers: bool, body: &str) -> (String, Arc<Mutex<Vec<String>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            let mut n = 0u32;
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                n += 1;
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                lg.lock().unwrap().push(format!("accept {n} {line}"));
+                if n == 1 {
+                    let t0 = Instant::now();
+                    let _ = s.set_read_timeout(Some(Duration::from_millis(40)));
+                    if !headers {
+                        let _ = write!(
+                            s,
+                            "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                            body.len()
+                        );
+                        let _ = s.flush();
+                    }
+                    let mut closed = false;
+                    while t0.elapsed() < delay {
+                        let mut b = [0u8; 8];
+                        match s.read(&mut b) {
+                            Ok(0) => {
+                                closed = true;
+                                break;
+                            }
+                            Err(e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::TimedOut => {}
+                            Err(_) => {
+                                closed = true;
+                                break;
+                            }
+                            Ok(_) => {}
+                        }
+                    }
+                    lg.lock().unwrap().push(format!("first closed={closed}"));
+                    if !closed {
+                        if headers {
+                            let _ = write!(
+                                s,
+                                "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                                body.len()
+                            );
+                        } else {
+                            let _ = s.write_all(body.as_bytes());
+                        }
+                    }
+                } else {
+                    let _ = write!(
+                        s,
+                        "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                }
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    #[test]
+    fn ew_validate_parity_400_days() {
+        assert!(ew_validate("2020-01-01", "2021-02-03").is_ok(), "400 days");
+        assert_eq!(ew_validate("2020-01-01", "2021-02-04"), Err("period too long"));
+        assert_eq!(ew_validate("2026-02-02", "2026-02-01"), Err("end before start"));
+        assert_eq!(ew_validate("2026-1-01", "2026-11-30"), Err("bad date"));
+        assert_eq!(ew_validate("2019-12-31", "2020-01-01"), Err("date out of bounds"));
+    }
+
+    #[test]
+    fn window_cost_pick_22_keys_and_rejects_missing() {
+        let body: serde_json::Value = serde_json::from_str(OK).unwrap();
+        let picked = window_cost_pick(&body).expect("pick");
+        let keys: Vec<&str> = picked.as_object().unwrap().keys().map(|k| k.as_str()).collect();
+        assert_eq!(keys.len(), 22, "{keys:?}");
+        for k in [
+            "schema_version", "source", "tz", "as_of", "as_of_t", "today", "start", "end", "days", "status",
+            "reason", "late", "priced", "wh", "kwh", "energy_eur", "power_eur", "total_eur", "prices",
+            "snap_start", "snap_end", "snapshots",
+        ] {
+            assert!(picked.get(k).is_some(), "{k}");
+        }
+        assert!(picked["prices"].is_object());
+        assert!(picked["snapshots"].is_object());
+        let mut missing_prices = body.clone();
+        missing_prices.as_object_mut().unwrap().remove("prices");
+        assert!(window_cost_pick(&missing_prices).is_none());
+        let mut missing_snaps = body.clone();
+        missing_snaps.as_object_mut().unwrap().remove("snapshots");
+        assert!(window_cost_pick(&missing_snaps).is_none());
+        let mut bad_prices = body.clone();
+        bad_prices["prices"] = json!("nope");
+        assert!(window_cost_pick(&bad_prices).is_none());
+        let mut planted = body;
+        planted.as_object_mut().unwrap().insert("drop_me_key".into(), json!("<script>drop-me"));
+        let stripped = window_cost_pick(&planted).unwrap();
+        assert!(stripped.get("drop_me_key").is_none());
+        assert!(!stripped.to_string().contains("drop-me"));
+    }
+
+    #[test]
+    fn midnights_503_tz_wait_split() {
+        assert_eq!(midnights_503(Some(&json!({"detail": "timezone unavailable"}))), "tz");
+        assert_eq!(midnights_503(Some(&json!({"detail": "no energy snapshots yet"}))), "wait");
+        assert_eq!(midnights_503(Some(&json!({"detail": "other"}))), "http_error");
+    }
+
+    #[test]
+    fn statuses_401_404_422_and_both_503s() {
+        let _g = env_lock();
+        let rt = rt();
+        let cases = [
+            (401, r#"{"detail":"Invalid token"}"#, 401, "unauthorized"),
+            (404, r#"{"detail":"Not Found"}"#, 404, "not_found"),
+            (422, r#"{"detail":[{"msg":"bad range"}]}"#, 422, "http_error"),
+            (500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#, 500, "http_error"),
+            (503, r#"{"detail":"timezone unavailable"}"#, 503, "tz"),
+            (503, r#"{"detail":"no energy snapshots yet"}"#, 503, "wait"),
+            (503, r#"{"detail":"<script>alert(1)</script>"}"#, 503, "http_error"),
+        ];
+        for (code, raw, want_code, reason) in cases {
+            let (base, _) = serve(code, raw);
+            env(&base);
+            let v = call(&rt, START, END, 4);
+            assert_eq!(v["code"], want_code, "{reason}");
+            assert_eq!(v["reason"], reason, "{reason}");
+            assert!(v["body"].is_null());
+            let text = v.to_string();
+            for leaked in ["Invalid token", "Not Found", "not configured", "<script>", "alert", TOKEN, "bad range"] {
+                assert!(!text.contains(leaked), "{leaked}");
+            }
+        }
+    }
+
+    #[test]
+    fn invalid_range_sends_nothing() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let rt = rt();
+        let v = call(&rt, "2026-11-29", "2026-11-23", 1);
+        assert_eq!(v["reason"], "invalid_range");
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "rejected range sends nothing");
+        let ok = call(&rt, START, END, 2);
+        assert_eq!(ok["code"], 200);
+        assert!(ok["reason"].is_null());
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /telemetry/mystique/energy/window/cost?start=2026-11-23&end=2026-11-29 HTTP/1.1");
+        assert!(got[0].1, "bearer present");
+        assert!(!ok.to_string().contains(TOKEN));
+    }
+
+    #[test]
+    fn window_cost_perform_uses_sensitive_weeks_bearer() {
+        let auth = weeks_bearer(TOKEN).expect("bearer");
+        assert!(auth.is_sensitive(), "weeks_bearer marks the header sensitive");
+        let src = include_str!("lib.rs");
+        let start = src.find("async fn window_cost_perform").expect("perform");
+        let end = src[start..].find("async fn fetch_energy_window_cost").expect("command") + start;
+        let body = &src[start..end];
+        assert!(body.contains("weeks_bearer(&tok)"), "perform builds auth via weeks_bearer");
+        assert!(body.contains("reqwest::header::AUTHORIZATION"));
+    }
+
+    #[test]
+    fn supersede_during_headers() {
+        let _g = env_lock();
+        let (base, log) = serve_slow(Duration::from_millis(1500), true, OK);
+        env(&base);
+        let rt = rt();
+        let (older, late, newer, elapsed) = rt.block_on(async {
+            let older = tokio::spawn(fetch_energy_window_cost(START.into(), END.into(), 20));
+            tokio::time::sleep(Duration::from_millis(40)).await;
+            let late = fetch_energy_window_cost(START.into(), END.into(), 10).await.unwrap();
+            let t0 = Instant::now();
+            let newer = fetch_energy_window_cost(START.into(), END.into(), 21).await.unwrap();
+            let older = older.await.unwrap().unwrap();
+            (older, late, newer, t0.elapsed())
+        });
+        assert_eq!(late["reason"], "superseded");
+        assert_eq!(older["reason"], "superseded");
+        assert_eq!(newer["code"], 200, "{newer}");
+        assert!(elapsed < Duration::from_millis(800), "header abort took {elapsed:?}");
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(2) && !log.lock().unwrap().iter().any(|l| l.contains("closed=")) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let lines = log.lock().unwrap().clone();
+        assert!(lines.iter().any(|l| l.contains("closed=true")), "{lines:?}");
+        assert_eq!(lines.iter().filter(|l| l.starts_with("accept")).count(), 2, "{lines:?}");
+    }
+
+    #[test]
+    fn supersede_during_body() {
+        let _g = env_lock();
+        let (base, log) = serve_slow(Duration::from_millis(1500), false, OK);
+        env(&base);
+        let rt = rt();
+        let (older, newer, elapsed) = rt.block_on(async {
+            let older = tokio::spawn(fetch_energy_window_cost(START.into(), END.into(), 30));
+            tokio::time::sleep(Duration::from_millis(40)).await;
+            let t0 = Instant::now();
+            let newer = fetch_energy_window_cost(START.into(), END.into(), 31).await.unwrap();
+            let older = older.await.unwrap().unwrap();
+            (older, newer, t0.elapsed())
+        });
+        assert_eq!(older["reason"], "superseded");
+        assert_eq!(newer["code"], 200, "{newer}");
+        assert!(elapsed < Duration::from_millis(800), "body abort took {elapsed:?}");
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(2) && !log.lock().unwrap().iter().any(|l| l.contains("closed=")) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(log.lock().unwrap().iter().any(|l| l.contains("closed=true")));
+    }
+
+    #[test]
+    fn empty_token_sends_nothing() {
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let rt = rt();
+        for blank in ["", "   ", "\t"] {
+            std::env::set_var("MAGNETO_API_TOKEN", blank);
+            let n = log.lock().unwrap().len();
+            let v = call(&rt, START, END, 9);
+            assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+            std::thread::sleep(Duration::from_millis(80));
+            assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
+        }
+    }
+
+    #[test]
+    fn token_never_in_returned_envelope() {
+        let _g = env_lock();
+        let (base, _) = serve(200, OK);
+        env(&base);
+        let v = call(&rt(), START, END, 40);
+        assert!(v["reason"].is_null());
+        assert!(!v.to_string().contains(TOKEN));
+        let (base401, _) = serve(401, r#"{"detail":"Invalid token"}"#);
+        env(&base401);
+        let u = call(&rt(), START, END, 41);
         assert_eq!(u["reason"], "unauthorized");
         assert!(!u.to_string().contains(TOKEN));
     }
