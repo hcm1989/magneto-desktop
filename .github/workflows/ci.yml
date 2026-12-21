@@ -95,6 +95,8 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-energy-weeks.mjs
       - run: node scripts/check-weeks-cost.mjs
       - run: TZ=America/Los_Angeles node scripts/check-weeks-cost.mjs
+      - run: node scripts/check-window-cost.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-window-cost.mjs
       - name: EW25-EW26 must fail on f53233cf (fail-on-main, v1.94)
         env:
           EW_BASE: f53233cf0b6bc65018ffc233586c00fd81da8ae3
@@ -162,6 +164,29 @@ jobs:
             if [ "$(grep -cxF "$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line: $want"; exit 1; fi
           done
           if ! grep -qxF 'check-weeks-cost --fail-on-main: 0/3 PASS' <<<"$out"; then echo "STOP want 0/3 PASS"; exit 1; fi
+          if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
+      - name: DWNC10-DWNC12 must fail on 15d063b6 (fail-on-main, v1.103)
+        env:
+          WINDOW_COST_BASE: 15d063b64420ef40f623e8d681517ea17f48bf31
+        run: |
+          git fetch --depth=1 --no-tags origin "$WINDOW_COST_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$WINDOW_COST_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$WINDOW_COST_BASE"
+          code=0
+          out="$(node scripts/check-window-cost.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^DWNC[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 3 ]; then echo "STOP want exactly three row lines"; exit 1; fi
+          for want in \
+            "DWNC10 FAIL DWNC10 no data-window-cost section after energy-window" \
+            "DWNC11 FAIL DWNC11 no v1.103 window-cost wiring in src/main.js" \
+            "DWNC12 FAIL DWNC12 fetch_energy_window_cost not in generate_handler!"
+          do
+            if [ "$(grep -cxF "$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line: $want"; exit 1; fi
+          done
+          if ! grep -qxF 'check-window-cost --fail-on-main: 0/3 PASS' <<<"$out"; then echo "STOP want 0/3 PASS"; exit 1; fi
           if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
       - run: node scripts/check-integrity-card.mjs
       - run: node scripts/check-continuity-sessions.mjs
@@ -360,12 +385,18 @@ jobs:
           out=$(cargo test --locked weeks_cost_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 8 passed; 0 failed' || { echo "FAIL: expected 8 passed in weeks_cost_tests"; exit 1; }
+      - name: cargo test --locked (window cost, v1.103)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked window_cost_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in window_cost_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 175 passed; 0 failed' || { echo "FAIL: expected 175 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 185 passed; 0 failed' || { echo "FAIL: expected 185 passed; 0 failed in the unfiltered run"; exit 1; }
       - name: cargo build --locked (app binary for the v1.85 leak scan)
         working-directory: src-tauri
         run: cargo build --locked
@@ -375,6 +406,7 @@ jobs:
       - run: node scripts/check-energy-window.mjs --post-build
       - run: node scripts/check-energy-weeks.mjs --post-build
       - run: node scripts/check-weeks-cost.mjs --post-build
+      - run: node scripts/check-window-cost.mjs --post-build
       - name: check-midnights and check-months-cost on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1; v1.88 N-69)
         env:
           MIDNIGHTS_DEBUG: '1'
@@ -394,3 +426,5 @@ jobs:
           ENERGY_WEEKS_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-energy-weeks.mjs" --post-build
           node "$aged/scripts/check-weeks-cost.mjs"
           WEEKS_COST_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-weeks-cost.mjs" --post-build
+          node "$aged/scripts/check-window-cost.mjs"
+          WINDOW_COST_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-window-cost.mjs" --post-build

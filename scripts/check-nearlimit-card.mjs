@@ -117,8 +117,8 @@ assert(fn.length > 0 && !/innerHTML|insertAdjacentHTML/.test(fn) && /createEleme
 assert(/renderOfflineLine\(host, line\);\s*renderPowerNear\(mOff\);/.test(main), "rendered with the banner (same state, no new chain)");
 assert(!/setTimeout|setInterval|invoke\(/.test(fn), "no timer, no invoke");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-nearlimit-card.mjs"), "CI runs check-nearlimit-card");
-assert(html.includes("<title>Magneto — v0.18.0</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v0.18.0"'), "titles v1.52");
-assert(JSON.parse(read("package.json") || "{}").version === "0.18.0", "package 0.18.0");
+assert(html.includes("<title>Magneto — v0.19.0</title>") && read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v0.19.0"'), "titles v1.52");
+assert(JSON.parse(read("package.json") || "{}").version === "0.19.0", "package 0.19.0");
 
 if (fails.length) { console.error(`check-nearlimit-card: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
 console.log(`OK check-nearlimit-card.mjs (${n} asserts)`);

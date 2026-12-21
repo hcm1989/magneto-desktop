@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.103 — Energy cost in a date range
+
+Read-only **Energy cost in a date range** card in the Mystique group, directly after Energy in a date range. It shows the API's own EUR for a Lisbon window from `GET /telemetry/mystique/energy/window/cost?start=YYYY-MM-DD&end=YYYY-MM-DD` (magneto-api 0.125.0, `api:app/main.py:606`, `api:app/main.py:628-640`, `api:app/energy_window_cost.py:1-77`, `api:app/energy_window.py:35-133`) through the Rust command `fetch_energy_window_cost`. Presets are Yesterday, Last 7 days, This month so far, and Last month. The card auto-loads Last 7 days once on mount and is on-demand only: no poll. Rust re-validates the range, aborts an older in-flight request when the sequence is higher, and returns `{code, body, reason}` with a closed reason set. Displayed euros are the API values; pending and unknown show a dash, never 0. Version **0.19.0**.
+
+- `scripts/check-window-cost.mjs` (DWNC1–DWNC17) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `15d063b6`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DWNC16).
+- The loopback fake is `scripts/fake-magneto-api-v1103.mjs` on 127.0.0.1:8765. It is not in CI. The dummy token is named only in `scripts/` and `docs/v1103-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v1103-prove-steps.md`. No screenshots are committed.
+
 ## v1.100 — Energy cost by ISO week
 
 Read-only **Energy cost by week** card in the Mystique group, directly after Energy cost by month and before Midnight meter readings. It shows the API's own EUR per ISO week from `GET /telemetry/mystique/energy/weeks/cost?weeks=N` (magneto-api 0.124.0, `api:app/main.py:601-631`, `api:app/energy_weeks_cost.py:1-109`) through the Rust command `fetch_energy_weeks_cost`. Chips are 8, 13, 26 and 57 (max). The choice is not saved. Rust accepts only those four values and aborts an older in-flight request when the sequence is higher. The card has its own 300 s scheduler. Displayed euros are the API values; pending, unknown and Monday `days_covered === 0` rows show a dash, never 0. It is not part of the Mystique summary. Version **0.18.0**.

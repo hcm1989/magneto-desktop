@@ -97,8 +97,8 @@ for (const f of ["src/hours.js", "src/days.js"]) {
   assert(!/innerHTML/.test(s), `T4 ${f}: no innerHTML`);
 }
 const html = read("src/index.html"), conf = read("src-tauri/tauri.conf.json");
-assert(html.includes("<title>Magneto — v0.18.0</title>") && html.includes("<h1>Magneto — v0.18.0</h1>") && conf.includes('"title": "Magneto — v0.18.0"'), "T4 titles v1.52");
-assert(/^version = "0\.18\.0"$/m.test(read("src-tauri/Cargo.toml")) && JSON.parse(conf).version === "0.18.0", "T4 versions stay 0.18.0");
+assert(html.includes("<title>Magneto — v0.19.0</title>") && html.includes("<h1>Magneto — v0.19.0</h1>") && conf.includes('"title": "Magneto — v0.19.0"'), "T4 titles v1.52");
+assert(/^version = "0\.19\.0"$/m.test(read("src-tauri/Cargo.toml")) && JSON.parse(conf).version === "0.19.0", "T4 versions stay 0.19.0");
 
 if (fails.length) { for (const f of fails) console.log("FAIL", f); console.log(`check-bar-sr: ${fails.length} of ${n} asserts FAILED`); process.exit(1); }
 console.log(`check-bar-sr: ${n} asserts OK`);

@@ -1,0 +1,45 @@
+{
+ "schema_version": 1,
+ "source": "magneto-api Lisbon-midnight energy_wh snapshots",
+ "tz": "Europe/Lisbon",
+ "as_of": "2026-12-01T12:00:00+00:00",
+ "as_of_t": 1796126400.0,
+ "today": "2026-12-01",
+ "start": "2026-10-25",
+ "end": "2026-10-25",
+ "days": 1,
+ "status": "ok",
+ "reason": null,
+ "late": false,
+ "priced": true,
+ "wh": 9100,
+ "kwh": 9.1,
+ "energy_eur": 1.49,
+ "power_eur": 0.28,
+ "total_eur": 1.77,
+ "prices": {
+  "energy_eur_per_kwh": 0.1638,
+  "power_eur_per_day": 0.2833,
+  "source": "bill_check",
+  "vat_included": false,
+  "rounding": "half-up to 0.01: energy = kwh x price, power = days x price, total = energy + power"
+ },
+ "snap_start": {
+  "wh": 2000000,
+  "t": "2026-10-25T00:00:04+01:00",
+  "late": false,
+  "date": "2026-10-25"
+ },
+ "snap_end": {
+  "wh": 2009100,
+  "t": "2026-10-26T00:00:04+00:00",
+  "late": false,
+  "date": "2026-10-26"
+ },
+ "snapshots": {
+  "count": 2,
+  "first_day": "2026-10-25",
+  "last_day": "2026-10-26",
+  "retention_days": 400
+ }
+}
