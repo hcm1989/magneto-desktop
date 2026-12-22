@@ -248,6 +248,9 @@ function rowDED3(T) {
   const miss = clone(T.fix("unknown-missing"));
   miss.days[0].wh = 0; miss.days[0].kwh = null;
   ok(m.normalizeEnergyDaily(miss, miss.days_requested).ok === false, "unknown wh:0 kwh:null");
+  const badReason = clone(T.fix("unknown-missing"));
+  badReason.days[0].reason = "bogus";
+  ok(m.normalizeEnergyDaily(badReason, badReason.days_requested).ok === false, "unknown bad reason");
   const lateUnk = clone(T.fix("unknown-missing"));
   lateUnk.days[0].late = true;
   ok(m.normalizeEnergyDaily(lateUnk, lateUnk.days_requested).ok === true, "unknown late true accepted");
