@@ -1,0 +1,79 @@
+{
+ "schema_version": 1,
+ "source": "magneto-api Lisbon-midnight energy_wh snapshots",
+ "tz": "Europe/Lisbon",
+ "as_of": "2026-12-01T12:00:00+00:00",
+ "as_of_t": 1796126400.0,
+ "today": "2026-12-01",
+ "days_requested": 7,
+ "snapshots": {
+  "count": 7,
+  "first_day": "2026-11-24",
+  "last_day": "2026-11-30",
+  "retention_days": 400
+ },
+ "days": [
+  {
+   "day": "2026-11-25",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-26",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-27",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-28",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-29",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-30",
+   "status": "pending",
+   "reason": null,
+   "late": false,
+   "wh": null,
+   "kwh": null
+  },
+  {
+   "day": "2026-12-01",
+   "status": "pending",
+   "reason": null,
+   "late": false,
+   "wh": null,
+   "kwh": null
+  }
+ ],
+ "totals": {
+  "days_ok": 5,
+  "days_partial": 0,
+  "days_unknown": 0,
+  "days_pending": 2
+ }
+}

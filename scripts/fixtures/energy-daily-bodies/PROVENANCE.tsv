@@ -1,0 +1,12 @@
+file	sha256	source	case
+ok-31d.json	efa323ee2821c278fe69060f63ab433ab2c6167abd1c1012940f6981e6e4d1b3	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	31d closed days ok, today pending, today snap present
+ok-7d.json	c7bfd4be9eda2f84edb48ed1692b44911b94ce79734c71ddc9a9b6ae0dbdc218	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	7d; today midnight absent so yesterday pending (N-4)
+days-1-today-pending.json	6363fd923ec06c4aedaf589faeca490c5e6d0a1855296066e344c8764c6d0c1a	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	days=1 today pending with late:true
+yesterday-pending.json	f9440f6f4a9c82f25b4b8c01f4b49c0bdcc5e6549bacdeb792058f148e5b3660	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	days=2; today midnight absent so yesterday pending
+partial-late.json	641c66eadfd023e73fc621c3cd68d8357aa028ca1e49a53e4bda7c1fdd5e6632	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	late boundary snapshot yields partial
+unknown-missing.json	36a79703685c5303fb73cddc7ea06e5623050e99411058ffdd63ddce21c08841	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	gap in store yields unknown missing snapshot
+unknown-decreased.json	f5bd87139bfe9689106f290c1c767f3ef6999f9f42ac20e40e03d8d66a56ce90	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	counter decreased yields unknown
+dst-spring-23h.json	ae252a6ddce1f38fd3bca691eb9b61ff74307eb11fe651c0fd5aa7959808aa48	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	Lisbon spring 23h day 2026-03-29 status=ok
+dst-fall-25h.json	def887120caa1b99c09c5f7ebf3cbda590a3861bfe1ef2a6ef6ba195d3d9a90f	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	Lisbon fall 25h day 2026-10-25 status=ok
+young-399d.json	ec41ecd339294be09e7dd00bf54630d29cdd6d7c2de14916aaa5d5395d9a6ced	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	399d request against a young store
+zero-kwh.json	b2099c7ff1574985365cd52da1f6d0355636c1bd316932062d4add23cebcb277	magneto-api 24e7133c app.energy_daily.build_daily (synthetic snapshots)	measured zero Wh delta yields 0.0 kWh

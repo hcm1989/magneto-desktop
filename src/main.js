@@ -2294,3 +2294,41 @@ function startWindowCost() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startWindowCost);
 else startWindowCost();
 // v1.103 window-cost wiring end
+
+// v1.106 energy-daily wiring begin
+// On-demand only. Not on the 12 s tick and not on Refresh. fetch_energy_daily(days, seq).
+let energyDailyCtrl = null;
+function startEnergyDaily() {
+  const host = document.getElementById("energy-daily");
+  if (!host || !window.EnergyDaily || energyDailyCtrl) return;
+  const ED = window.EnergyDaily;
+  if (typeof host.querySelector !== "function") return;
+  const daysIn = host.querySelector("#edl-days");
+  const applyBtn = host.querySelector("[data-apply]");
+  const againBtn = host.querySelector("[data-again]");
+  if (!daysIn || !applyBtn || !againBtn) return;
+  ED.renderEnergyDailyCard(host, ED.buildEnergyDailyCard(ED.createEnergyDailyState()));
+  energyDailyCtrl = ED.createEnergyDailyController({
+    fetchFn: async (days, seq) => {
+      try {
+        const args = {};
+        args["days"] = days;
+        args["seq"] = seq;
+        return ED.fromInvoke(await invoke("fetch_energy_daily", args));
+      } catch (e2) {
+        return ED.fromInvoke(null);
+      }
+    },
+    onCard: (card) => ED.renderEnergyDailyCard(host, card),
+  });
+  host.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => { void energyDailyCtrl.select(Number(btn.getAttribute("data-preset"))); });
+  });
+  daysIn.addEventListener("input", () => energyDailyCtrl.setCustom(daysIn.value));
+  applyBtn.addEventListener("click", () => { void energyDailyCtrl.apply(); });
+  againBtn.addEventListener("click", () => { void energyDailyCtrl.again(); });
+  void energyDailyCtrl.start();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startEnergyDaily);
+else startEnergyDaily();
+// v1.106 energy-daily wiring end

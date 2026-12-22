@@ -395,7 +395,7 @@ function rowDWNC10(T) {
   ok(html.includes('src="window-cost.js"'), "script tag");
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((mm) => mm[1]);
   const iC = scripts.indexOf("window-cost.js");
-  ok(iC > 0 && scripts[iC - 1] === "link-health.js" && scripts[iC + 1] === "leaves-age.js", "script immediately before leaves-age.js");
+  ok(iC > 0 && scripts[iC - 1] === "link-health.js" && scripts[iC + 1] === "energy-daily.js", "script immediately before energy-daily.js");
   ok(scripts[scripts.indexOf("leaves-age.js") + 1] === "weeks-cost.js", "pinned tail starts at leaves-age");
   const block = html.slice(sectionAt, html.indexOf("</section>", sectionAt));
   ok(!/\sstyle=/.test(block), "no inline style on the card");
@@ -439,15 +439,15 @@ function rowDWNC13(T) {
   const cargo = T.rd("src-tauri/Cargo.toml");
   const lock = T.rd("src-tauri/Cargo.lock");
   const html = T.rd("src/index.html");
-  want(pkg.version, "0.19.0", "package");
-  want(conf.version, "0.19.0", "tauri");
-  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.19\.0"\n/.test(cargo), "cargo");
+  want(pkg.version, "0.20.0", "package");
+  want(conf.version, "0.20.0", "tauri");
+  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.20\.0"\n/.test(cargo), "cargo");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.19.0", "lock package");
-  ok(html.includes("<title>Magneto \u2014 v0.19.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.19.0</h1>"), "h1");
-  ok(html.includes("desktop v0.19.0)"), "subtitle");
-  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.19.0", "window title");
+  want(m && m[1], "0.20.0", "lock package");
+  ok(html.includes("<title>Magneto \u2014 v0.20.0</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.20.0</h1>"), "h1");
+  ok(html.includes("desktop v0.20.0)"), "subtitle");
+  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.20.0", "window title");
   const card = T.rd("src/window-cost.js");
   ok(!/eurh|EDP_/.test(card.replace(/\/\*[\s\S]*?\*\//g, "")), "M28 zero tariff math names");
   ok(!card.includes("0.1638") && !card.includes("0.2833"), "M28 no hardcoded tariff");
@@ -461,7 +461,7 @@ function rowDWNC14(T) {
   ok(ci.includes("node scripts/check-window-cost.mjs --post-build"), "post-build step");
   ok(ci.includes("cargo test --locked window_cost_tests"), "cargo filter");
   ok(ci.includes("test result: ok. 10 passed; 0 failed") || ci.includes("10 passed"), "pinned window-cost count");
-  ok(ci.includes("test result: ok. 185 passed; 0 failed"), "unfiltered total");
+  ok(ci.includes("test result: ok. 195 passed; 0 failed"), "unfiltered total");
   ok(ci.includes("15d063b64420ef40f623e8d681517ea17f48bf31"), "fail-on-main pin");
   ok(ci.includes("check-window-cost.mjs --fail-on-main --root="), "fail-on-main command");
 }

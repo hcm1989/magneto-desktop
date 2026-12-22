@@ -1,0 +1,271 @@
+{
+ "schema_version": 1,
+ "source": "magneto-api Lisbon-midnight energy_wh snapshots",
+ "tz": "Europe/Lisbon",
+ "as_of": "2026-12-01T12:00:00+00:00",
+ "as_of_t": 1796126400.0,
+ "today": "2026-12-01",
+ "days_requested": 31,
+ "snapshots": {
+  "count": 31,
+  "first_day": "2026-11-01",
+  "last_day": "2026-12-01",
+  "retention_days": 400
+ },
+ "days": [
+  {
+   "day": "2026-11-01",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-02",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-03",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-04",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-05",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-06",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-07",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-08",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-09",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-10",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-11",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-12",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-13",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-14",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-15",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-16",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-17",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-18",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-19",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-20",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-21",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-22",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-23",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-24",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-25",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-26",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-27",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-28",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-29",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-11-30",
+   "status": "ok",
+   "reason": null,
+   "late": false,
+   "wh": 6000,
+   "kwh": 6.0
+  },
+  {
+   "day": "2026-12-01",
+   "status": "pending",
+   "reason": null,
+   "late": false,
+   "wh": null,
+   "kwh": null
+  }
+ ],
+ "totals": {
+  "days_ok": 30,
+  "days_partial": 0,
+  "days_unknown": 0,
+  "days_pending": 1
+ }
+}
