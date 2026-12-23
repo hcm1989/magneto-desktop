@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.20.0</title>
+    <title>Magneto — v0.21.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -418,12 +418,27 @@
       #energy-daily .edl-msg, #energy-daily .edl-note, #energy-daily .edl-stale, #energy-daily .edl-foot, #energy-daily .edl-counts, #energy-daily .edl-row, #energy-daily .edl-audit-line { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
       #energy-daily .edl-heading { margin: 0.2rem 0; font-size: 0.9rem; }
       #energy-daily .edl-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
+      #daily-cost { position: relative; overflow: hidden; min-width: 0; }
+      #daily-cost h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #daily-cost .dlc-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #daily-cost .dlc-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+      #daily-cost button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
+      #daily-cost button[aria-pressed="true"] { border-color: #6ee7a8; color: #6ee7a8; }
+      #daily-cost button:disabled { opacity: 0.45; }
+      #daily-cost input { color-scheme: dark; font: inherit; color: #e5e7eb; background: #111827; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.2rem 0.4rem; }
+      #daily-cost .dlc-value { font-size: 1.35rem; font-variant-numeric: tabular-nums; margin: 0.2rem 0; }
+      #daily-cost .dlc-green { color: #6ee7a8; }
+      #daily-cost .dlc-amber { color: #fbbf24; }
+      #daily-cost .dlc-grey { color: #6b7280; }
+      #daily-cost .dlc-msg, #daily-cost .dlc-note, #daily-cost .dlc-stale, #daily-cost .dlc-foot, #daily-cost .dlc-counts, #daily-cost .dlc-row, #daily-cost .dlc-audit-line, #daily-cost .dlc-split, #daily-cost .dlc-rates { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #daily-cost .dlc-heading { margin: 0.2rem 0; font-size: 0.9rem; }
+      #daily-cost .dlc-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.20.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.20.0)</p>
+      <h1>Magneto — v0.21.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.21.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -696,6 +711,30 @@
         </details>
       </section>
 
+      <!-- v1.109: read-only daily energy cost EUR (web v1.108). No poll. Rust command fetch_energy_daily_cost. Mounted after #energy-daily which closes at index.html:697 on 8d147442. -->
+      <section id="daily-cost" data-daily-cost="1" aria-labelledby="daily-cost-title">
+        <h2 id="daily-cost-title">Daily energy cost (EUR) · read-only</h2>
+        <p class="dlc-caption">Lisbon-midnight snapshot history priced by the API (energy + daily power), no VAT. Today stays pending until the next midnight reading is stored. Nothing is estimated.</p>
+        <div class="dlc-presets" role="group" aria-label="Day-range presets">
+          <button type="button" data-preset="7">7d</button>
+          <button type="button" data-preset="31">31d</button>
+          <button type="button" data-preset="90">90d</button>
+          <button type="button" data-preset="399">399d</button>
+        </div>
+        <details data-custom>
+          <summary>Custom days (1..399)</summary>
+          <label for="dlc-days">Days</label>
+          <input id="dlc-days" inputmode="numeric">
+          <button type="button" data-apply>Apply</button>
+        </details>
+        <div class="dlc-result" role="group" aria-live="polite" aria-busy="true" tabindex="-1"><p class="dlc-msg">loading…</p></div>
+        <button type="button" data-again hidden>Check again</button>
+        <details data-all>
+          <summary>All days</summary>
+          <div class="dlc-all"></div>
+        </details>
+      </section>
+
       </div>
       </details>
       <details class="mg-group" aria-label="Sabretooth" open>
@@ -931,6 +970,7 @@
     <script src="link-health.js"></script>
     <script src="window-cost.js"></script>
     <script src="energy-daily.js"></script>
+    <script src="daily-cost.js"></script>
     <script src="leaves-age.js"></script>
     <script src="weeks-cost.js"></script>
     <script src="energy-weeks.js"></script>

@@ -2332,3 +2332,42 @@ function startEnergyDaily() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startEnergyDaily);
 else startEnergyDaily();
 // v1.106 energy-daily wiring end
+
+// v1.109 daily-cost wiring begin
+// On-demand only. Not on the 12 s tick and not on Refresh. fetch_energy_daily_cost(days, seq).
+// Appended after src/main.js line 2334 on 8d147442 so MAIN_PREFIX_SHA 1..1866 stays frozen.
+let dailyCostCtrl = null;
+function startDailyCost() {
+  const host = document.getElementById("daily-cost");
+  if (!host || !window.DailyCost || dailyCostCtrl) return;
+  const DC = window.DailyCost;
+  if (typeof host.querySelector !== "function") return;
+  const daysIn = host.querySelector("#dlc-days");
+  const applyBtn = host.querySelector("[data-apply]");
+  const againBtn = host.querySelector("[data-again]");
+  if (!daysIn || !applyBtn || !againBtn) return;
+  DC.renderDailyCostCard(host, DC.buildDailyCostCard(DC.createDailyCostState()));
+  dailyCostCtrl = DC.createDailyCostController({
+    fetchFn: async (days, seq) => {
+      try {
+        const args = {};
+        args["days"] = days;
+        args["seq"] = seq;
+        return DC.fromInvoke(await invoke("fetch_energy_daily_cost", args));
+      } catch (e2) {
+        return DC.fromInvoke(null);
+      }
+    },
+    onCard: (card) => DC.renderDailyCostCard(host, card),
+  });
+  host.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => { void dailyCostCtrl.select(Number(btn.getAttribute("data-preset"))); });
+  });
+  daysIn.addEventListener("input", () => dailyCostCtrl.setCustom(daysIn.value));
+  applyBtn.addEventListener("click", () => { void dailyCostCtrl.apply(); });
+  againBtn.addEventListener("click", () => { void dailyCostCtrl.again(); });
+  void dailyCostCtrl.start();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startDailyCost);
+else startDailyCost();
+// v1.109 daily-cost wiring end

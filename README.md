@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.109 — Daily energy cost (EUR)
+
+Read-only **Daily energy cost (EUR)** card in the Mystique group, directly after Daily energy (kWh). It shows the API's own EUR per Lisbon calendar day from `GET /telemetry/mystique/energy/daily/cost?days=N` (magneto-api 0.127.0, `api:app/main.py:604-634`, `api:app/energy_daily_cost.py:1-115`) through the Rust command `fetch_energy_daily_cost`. Presets are 7d, 31d, 90d and 399d, plus a collapsed custom 1..399 input. The card auto-loads 31d once on mount and is on-demand only: no poll. Rust re-validates days, aborts an older in-flight request when the sequence is higher, and returns `{code, body, reason}` with a closed reason set. Displayed euros and `prices` metadata are the API values plus `no VAT`; pending and unknown show a dash, never 0,00 €. Measured `0 Wh` stays priced (`0,00 €` energy + daily power). When `days_priced === 0` the headline is a dash with a vacuously true note. Version **0.21.0**.
+
+- `scripts/check-daily-cost.mjs` (DDC1–DDC18) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `8d147442`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DDC16).
+- The loopback fake is `scripts/fake-magneto-api-v1109.mjs` on 127.0.0.1:8765. It is not in CI. The dummy token is named only in `scripts/` and `docs/v1109-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v1109-prove-steps.md`. No screenshots are committed.
+
 ## v1.106 — Daily energy (kWh)
 
 Read-only **Daily energy (kWh)** card in the Mystique group, directly after Energy cost in a date range. It shows the API's own kWh per Lisbon calendar day from `GET /telemetry/mystique/energy/daily?days=N` (magneto-api 0.126.0, `api:app/main.py:603-631`, `api:app/energy_daily.py:1-109`) through the Rust command `fetch_energy_daily`. Presets are 7d, 31d, 90d and 399d, plus a collapsed custom 1..399 input. The card auto-loads 31d once on mount and is on-demand only: no poll. Rust re-validates days, aborts an older in-flight request when the sequence is higher, and returns `{code, body, reason}` with a closed reason set. Displayed kWh are the API values; pending and unknown show a dash, never 0. Measured `0.0 kWh` stays distinct from a dash. Version **0.20.0**.

@@ -444,7 +444,7 @@ function rowDED10(T) {
   ok(html.includes('src="energy-daily.js"'), "script tag");
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((mm) => mm[1]);
   const iC = scripts.indexOf("energy-daily.js");
-  ok(iC > 0 && scripts[iC - 1] === "window-cost.js" && scripts[iC + 1] === "leaves-age.js", "script between window-cost.js and leaves-age.js");
+  ok(iC > 0 && scripts[iC - 1] === "window-cost.js" && scripts[iC + 1] === "daily-cost.js", "script between window-cost.js and daily-cost.js");
   const block = html.slice(sectionAt, html.indexOf("</section>", sectionAt));
   ok(!/\sstyle=/.test(block), "no inline style on the card");
   ok(html.includes(".edl-") && html.includes("#energy-daily"), "edl CSS");
@@ -490,15 +490,15 @@ function rowDED13(T) {
   const cargo = T.rd("src-tauri/Cargo.toml");
   const lock = T.rd("src-tauri/Cargo.lock");
   const html = T.rd("src/index.html");
-  want(pkg.version, "0.20.0", "package");
-  want(conf.version, "0.20.0", "tauri");
-  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.20\.0"\n/.test(cargo), "cargo");
+  want(pkg.version, "0.21.0", "package");
+  want(conf.version, "0.21.0", "tauri");
+  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.21\.0"\n/.test(cargo), "cargo");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.20.0", "lock package");
-  ok(html.includes("<title>Magneto \u2014 v0.20.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.20.0</h1>"), "h1");
-  ok(html.includes("desktop v0.20.0)"), "subtitle");
-  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.20.0", "window title");
+  want(m && m[1], "0.21.0", "lock package");
+  ok(html.includes("<title>Magneto \u2014 v0.21.0</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.21.0</h1>"), "h1");
+  ok(html.includes("desktop v0.21.0)"), "subtitle");
+  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.21.0", "window title");
   const card = T.rd("src/energy-daily.js");
   ok(!/eurh|EDP_/.test(card.replace(/\/\*[\s\S]*?\*\//g, "")), "zero tariff math names");
   ok(!card.includes("innerHTML") && !card.includes("outerHTML") && !card.includes("insertAdjacentHTML"), "no raw HTML");
@@ -511,7 +511,7 @@ function rowDED14(T) {
   ok(ci.includes("TZ=America/Los_Angeles node scripts/check-energy-daily.mjs"), "LA step");
   ok(ci.includes("node scripts/check-energy-daily.mjs --post-build"), "post-build step");
   ok(ci.includes("cargo test --locked energy_daily_tests"), "cargo filter");
-  ok(ci.includes("test result: ok. 195 passed; 0 failed"), "unfiltered total");
+  ok(ci.includes("test result: ok. 201 passed; 0 failed"), "unfiltered total");
   ok(ci.includes("07ac131cd6ede79111a1e9f9587d13d1bd647e7c"), "fail-on-main pin");
   ok(ci.includes("check-energy-daily.mjs --fail-on-main --root="), "fail-on-main command");
 }

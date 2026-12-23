@@ -1,0 +1,168 @@
+{
+ "schema_version": 1,
+ "source": "magneto-api Lisbon-midnight energy_wh snapshots",
+ "tz": "Europe/Lisbon",
+ "as_of": "2026-12-01T12:00:00+00:00",
+ "as_of_t": 1796126400.0,
+ "today": "2026-12-01",
+ "days_requested": 12,
+ "prices": {
+  "energy_eur_per_kwh": 0.1638,
+  "power_eur_per_day": 0.2833,
+  "source": "bill_check",
+  "vat_included": false,
+  "rounding": "per day, half-up to 0.01: energy = kwh x price, power = 1 x price, total = energy + power"
+ },
+ "snapshots": {
+  "count": 2,
+  "first_day": "2026-11-20",
+  "last_day": "2026-12-01",
+  "retention_days": 400
+ },
+ "days": [
+  {
+   "day": "2026-11-20",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-21",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-22",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-23",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-24",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-25",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-26",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-27",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-28",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-29",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-11-30",
+   "status": "unknown",
+   "reason": "missing snapshot",
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  },
+  {
+   "day": "2026-12-01",
+   "status": "pending",
+   "reason": null,
+   "late": false,
+   "wh": null,
+   "kwh": null,
+   "energy_eur": null,
+   "power_eur": null,
+   "total_eur": null
+  }
+ ],
+ "totals": {
+  "days_ok": 0,
+  "days_partial": 0,
+  "days_pending": 1,
+  "days_unknown": 11,
+  "days_priced": 0,
+  "days_unpriced": 12,
+  "kwh": null,
+  "energy_eur": null,
+  "power_eur": null,
+  "total_eur": null
+ }
+}
