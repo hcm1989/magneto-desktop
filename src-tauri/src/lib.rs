@@ -2978,7 +2978,8 @@ pub fn run() {
             fetch_energy_weeks,
             fetch_energy_weeks_cost,
             fetch_energy_window_cost,
-            fetch_energy_daily
+            fetch_energy_daily,
+            fetch_energy_daily_cost
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -3542,6 +3543,203 @@ async fn fetch_energy_daily(days: i64, seq: u64) -> Result<serde_json::Value, St
                 Ok(energy_daily_pack(None, None, Some("superseded")))
             } else {
                 Ok(energy_daily_pack(None, None, Some("unreachable")))
+            }
+        }
+    }
+}
+
+// v1.109: GET /telemetry/mystique/energy/daily/cost?days=N (magneto-api 0.127.0).
+// seq orders this one slot. A newer seq aborts the older request. Fail-closed pick:
+// exact key counts at every nesting level, and source must equal the contract literal.
+// N-3: schema_version is sealed and passed through; JS normalizeDailyCost emits E_SCHEMA
+// when schema_version != 1. WindowCostSlot lives at lib.rs:3252 on 8d147442.
+const DAILY_COST_PATH: &str = "/telemetry/mystique/energy/daily/cost";
+const DAILY_COST_SOURCE: &str = "magneto-api Lisbon-midnight energy_wh snapshots";
+const DAILY_COST_TOP_KEYS: [&str; 11] = [
+    "schema_version", "source", "tz", "as_of", "as_of_t", "today", "days_requested", "prices", "snapshots", "days", "totals",
+];
+const DAILY_COST_PRICE_KEYS: [&str; 5] = ["energy_eur_per_kwh", "power_eur_per_day", "source", "vat_included", "rounding"];
+const DAILY_COST_SNAP_KEYS: [&str; 4] = ["count", "first_day", "last_day", "retention_days"];
+const DAILY_COST_ROW_KEYS: [&str; 9] = ["day", "status", "reason", "late", "wh", "kwh", "energy_eur", "power_eur", "total_eur"];
+const DAILY_COST_TOTAL_KEYS: [&str; 10] = [
+    "days_ok", "days_partial", "days_pending", "days_unknown", "days_priced", "days_unpriced", "kwh", "energy_eur", "power_eur", "total_eur",
+];
+
+fn daily_cost_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+/// Fail-closed seal: exact 11 / 5 / 4 / 9 / 10 keys, source is the contract literal.
+/// schema_version is copied as-is (N-3); this pick does not reject schema_version != 1.
+fn daily_cost_pick(v: &serde_json::Value) -> Option<serde_json::Value> {
+    let obj = v.as_object()?;
+    if !energy_daily_exact_keys(obj, &DAILY_COST_TOP_KEYS) {
+        return None;
+    }
+    let source = obj.get("source")?.as_str()?;
+    if source != DAILY_COST_SOURCE {
+        return None;
+    }
+    let prices = obj.get("prices")?.as_object()?;
+    if !energy_daily_exact_keys(prices, &DAILY_COST_PRICE_KEYS) {
+        return None;
+    }
+    let snapshots = obj.get("snapshots")?.as_object()?;
+    if !energy_daily_exact_keys(snapshots, &DAILY_COST_SNAP_KEYS) {
+        return None;
+    }
+    let totals = obj.get("totals")?.as_object()?;
+    if !energy_daily_exact_keys(totals, &DAILY_COST_TOTAL_KEYS) {
+        return None;
+    }
+    let days = obj.get("days")?.as_array()?;
+    let mut sealed_days = Vec::with_capacity(days.len());
+    for row in days {
+        let row_obj = row.as_object()?;
+        if !energy_daily_exact_keys(row_obj, &DAILY_COST_ROW_KEYS) {
+            return None;
+        }
+        sealed_days.push(serde_json::Value::Object(weeks_copy(row_obj, &DAILY_COST_ROW_KEYS)));
+    }
+    let mut out = weeks_copy(obj, &DAILY_COST_TOP_KEYS);
+    out.insert("prices".into(), serde_json::Value::Object(weeks_copy(prices, &DAILY_COST_PRICE_KEYS)));
+    out.insert("snapshots".into(), serde_json::Value::Object(weeks_copy(snapshots, &DAILY_COST_SNAP_KEYS)));
+    out.insert("days".into(), serde_json::Value::Array(sealed_days));
+    out.insert("totals".into(), serde_json::Value::Object(weeks_copy(totals, &DAILY_COST_TOTAL_KEYS)));
+    Some(serde_json::Value::Object(out))
+}
+
+fn daily_cost_days_ok(days: i64) -> bool {
+    days >= 1 && days <= 399
+}
+
+enum DailyCostOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    Unavailable(Option<serde_json::Value>),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn daily_cost_result(outcome: DailyCostOutcome) -> serde_json::Value {
+    match outcome {
+        DailyCostOutcome::ClientBuild => daily_cost_pack(None, None, Some("unreachable")),
+        DailyCostOutcome::Send { timeout: true } => daily_cost_pack(None, None, Some("timeout")),
+        DailyCostOutcome::Send { timeout: false } => daily_cost_pack(None, None, Some("unreachable")),
+        DailyCostOutcome::Status(401) => daily_cost_pack(Some(401), None, Some("unauthorized")),
+        DailyCostOutcome::Status(404) => daily_cost_pack(Some(404), None, Some("not_found")),
+        DailyCostOutcome::Status(code) => daily_cost_pack(Some(code), None, Some("http_error")),
+        DailyCostOutcome::Unavailable(body) => daily_cost_pack(Some(503), None, Some(midnights_503(body.as_ref()))),
+        DailyCostOutcome::BodyRead { timeout: true } => daily_cost_pack(None, None, Some("timeout")),
+        DailyCostOutcome::BodyRead { timeout: false } => daily_cost_pack(Some(200), None, Some("bad_json")),
+        DailyCostOutcome::Json(body) => match daily_cost_pick(&body) {
+            Some(picked) => daily_cost_pack(Some(200), Some(picked), None),
+            None => daily_cost_pack(Some(200), None, Some("bad_payload")),
+        },
+    }
+}
+
+struct DailyCostSlot {
+    seq: u64,
+    gen: u64,
+    inflight: bool,
+    abort: Option<tokio::task::AbortHandle>,
+}
+
+static DAILY_COST_SLOT: std::sync::Mutex<DailyCostSlot> =
+    std::sync::Mutex::new(DailyCostSlot { seq: 0, gen: 0, inflight: false, abort: None });
+
+fn daily_cost_lock() -> std::sync::MutexGuard<'static, DailyCostSlot> {
+    DAILY_COST_SLOT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+struct DailyCostClear {
+    gen: u64,
+}
+
+impl Drop for DailyCostClear {
+    fn drop(&mut self) {
+        let mut slot = daily_cost_lock();
+        if slot.gen == self.gen {
+            slot.inflight = false;
+            slot.abort = None;
+        }
+    }
+}
+
+async fn daily_cost_perform(days: i64, tok: String, gen: u64) -> serde_json::Value {
+    let _guard = DailyCostClear { gen };
+    let Ok(client) = http() else {
+        return daily_cost_result(DailyCostOutcome::ClientBuild);
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return daily_cost_result(DailyCostOutcome::ClientBuild);
+    };
+    let url = base_url() + DAILY_COST_PATH + "?days=" + &days.to_string();
+    let res = match client.get(url).header(reqwest::header::AUTHORIZATION, auth).send().await {
+        Ok(r) => r,
+        Err(e) => return daily_cost_result(DailyCostOutcome::Send { timeout: e.is_timeout() }),
+    };
+    let code = res.status().as_u16();
+    if code == 503 {
+        return daily_cost_result(DailyCostOutcome::Unavailable(res.json::<serde_json::Value>().await.ok()));
+    }
+    if code != 200 {
+        return daily_cost_result(DailyCostOutcome::Status(code));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => daily_cost_result(DailyCostOutcome::Json(body)),
+        Err(e) => daily_cost_result(DailyCostOutcome::BodyRead { timeout: e.is_timeout() }),
+    }
+}
+
+#[tauri::command]
+async fn fetch_energy_daily_cost(days: i64, seq: u64) -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(daily_cost_pack(None, None, Some("token_unset")));
+    };
+    if !daily_cost_days_ok(days) {
+        return Ok(daily_cost_pack(None, None, Some("invalid_days")));
+    }
+    let (old, gen) = {
+        let mut slot = daily_cost_lock();
+        if slot.inflight && seq <= slot.seq {
+            return Ok(daily_cost_pack(None, None, Some("superseded")));
+        }
+        let old = slot.abort.take();
+        slot.seq = seq;
+        slot.gen = slot.gen.wrapping_add(1);
+        slot.inflight = true;
+        (old, slot.gen)
+    };
+    if let Some(handle) = old {
+        handle.abort();
+    }
+    let join = tokio::spawn(daily_cost_perform(days, tok, gen));
+    let abort = join.abort_handle();
+    {
+        let mut slot = daily_cost_lock();
+        if slot.gen == gen {
+            slot.abort = Some(abort);
+        } else {
+            abort.abort();
+        }
+    }
+    match join.await {
+        Ok(value) => {
+            if daily_cost_lock().gen != gen {
+                Ok(daily_cost_pack(None, None, Some("superseded")))
+            } else {
+                Ok(value)
+            }
+        }
+        Err(_) => {
+            if daily_cost_lock().gen != gen {
+                Ok(daily_cost_pack(None, None, Some("superseded")))
+            } else {
+                Ok(daily_cost_pack(None, None, Some("unreachable")))
             }
         }
     }
@@ -9334,5 +9532,322 @@ mod energy_daily_tests {
         let u = call(&rt(), 31, 41);
         assert_eq!(u["reason"], "unauthorized");
         assert!(!u.to_string().contains(TOKEN));
+    }
+}
+
+#[cfg(test)]
+mod daily_cost_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-daily-cost";
+    const OK: &str = include_str!("../../scripts/fixtures/daily-cost-bodies/ok-31d.json");
+
+    fn stop_if_ancestor_env() {
+        let mut dir = std::env::current_dir().expect("cwd");
+        loop {
+            if dir.join(".env").exists() {
+                panic!("STOP: ancestor .env present");
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime, days: i64, seq: u64) -> serde_json::Value {
+        rt.block_on(async { fetch_energy_daily_cost(days, seq).await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_slow(delay: Duration, headers: bool, body: &str) -> (String, Arc<Mutex<Vec<String>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            let mut n = 0u32;
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                n += 1;
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                lg.lock().unwrap().push(format!("accept {n} {line}"));
+                if n == 1 {
+                    let t0 = Instant::now();
+                    let _ = s.set_read_timeout(Some(Duration::from_millis(40)));
+                    if !headers {
+                        let _ = write!(
+                            s,
+                            "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                            body.len()
+                        );
+                        let _ = s.flush();
+                    }
+                    let mut closed = false;
+                    while t0.elapsed() < delay {
+                        let mut b = [0u8; 8];
+                        match s.read(&mut b) {
+                            Ok(0) => {
+                                closed = true;
+                                break;
+                            }
+                            Err(e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::TimedOut => {}
+                            Err(_) => {
+                                closed = true;
+                                break;
+                            }
+                            Ok(_) => {}
+                        }
+                    }
+                    lg.lock().unwrap().push(format!("first closed={closed}"));
+                    if !closed {
+                        if headers {
+                            let _ = write!(
+                                s,
+                                "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                                body.len()
+                            );
+                        } else {
+                            let _ = s.write_all(body.as_bytes());
+                        }
+                    }
+                } else {
+                    let _ = write!(
+                        s,
+                        "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                }
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    #[test]
+    fn daily_cost_token_unset_empty_string() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let rt = rt();
+        for blank in ["", "   ", "\t"] {
+            std::env::set_var("MAGNETO_API_TOKEN", blank);
+            let n = log.lock().unwrap().len();
+            let v = call(&rt, 31, 9);
+            assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+            std::thread::sleep(Duration::from_millis(80));
+            assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
+        }
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+    }
+
+    #[test]
+    fn daily_cost_invalid_days_sends_nothing() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        assert!(!daily_cost_days_ok(0));
+        assert!(!daily_cost_days_ok(-1));
+        assert!(!daily_cost_days_ok(400));
+        assert!(daily_cost_days_ok(1));
+        assert!(daily_cost_days_ok(31));
+        assert!(daily_cost_days_ok(399));
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let rt = rt();
+        for days in [0, -1, 400] {
+            let v = call(&rt, days, 1);
+            assert_eq!(v["reason"], "invalid_days");
+        }
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "rejected days sends nothing");
+        let ok = call(&rt, 31, 2);
+        assert_eq!(ok["code"], 200);
+        assert!(ok["reason"].is_null());
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /telemetry/mystique/energy/daily/cost?days=31 HTTP/1.1");
+        assert!(got[0].1, "bearer present");
+        assert!(!ok.to_string().contains(TOKEN));
+    }
+
+    #[test]
+    fn daily_cost_statuses_401_404_503() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let cases = [
+            (401, r#"{"detail":"Invalid token"}"#, 401, "unauthorized"),
+            (404, r#"{"detail":"Not Found"}"#, 404, "not_found"),
+            (503, r#"{"detail":"timezone unavailable"}"#, 503, "tz"),
+            (503, r#"{"detail":"no energy snapshots yet"}"#, 503, "wait"),
+            (500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#, 500, "http_error"),
+        ];
+        for (code, raw, want_code, reason) in cases {
+            let (base, _) = serve(code, raw);
+            env(&base);
+            let v = call(&rt, 31, 4);
+            assert_eq!(v["code"], want_code, "{reason}");
+            assert_eq!(v["reason"], reason, "{reason}");
+            assert!(v["body"].is_null());
+            let text = v.to_string();
+            for leaked in ["Invalid token", "Not Found", "not configured", TOKEN] {
+                assert!(!text.contains(leaked), "{leaked}");
+            }
+        }
+        let (base, _) = serve(200, "{");
+        env(&base);
+        let bad = call(&rt, 31, 5);
+        assert_eq!(bad["reason"], "bad_json");
+        assert_eq!(daily_cost_result(DailyCostOutcome::Status(401))["reason"], "unauthorized");
+        assert_eq!(daily_cost_result(DailyCostOutcome::Send { timeout: true })["reason"], "timeout");
+        let auth = weeks_bearer(TOKEN).expect("bearer");
+        assert!(auth.is_sensitive(), "weeks_bearer marks the header sensitive");
+        let src = include_str!("lib.rs");
+        let start = src.find("async fn daily_cost_perform").expect("perform");
+        let end = src[start..].find("async fn fetch_energy_daily_cost").expect("command") + start;
+        let body = &src[start..end];
+        assert!(body.contains("weeks_bearer(&tok)"), "perform builds auth via weeks_bearer");
+        assert!(body.contains("reqwest::header::AUTHORIZATION"));
+    }
+
+    #[test]
+    fn daily_cost_pick_allowlist_and_schema_passthrough() {
+        stop_if_ancestor_env();
+        let body: serde_json::Value = serde_json::from_str(OK).unwrap();
+        let picked = daily_cost_pick(&body).expect("pick");
+        assert_eq!(picked.as_object().unwrap().len(), 11);
+        assert_eq!(picked["source"], DAILY_COST_SOURCE);
+        assert_eq!(picked["schema_version"], 1);
+        let mut extra = body.clone();
+        extra.as_object_mut().unwrap().insert("priced".into(), json!(true));
+        assert!(daily_cost_pick(&extra).is_none());
+        let mut snap5 = body.clone();
+        snap5["snapshots"].as_object_mut().unwrap().insert("eur".into(), json!(1));
+        assert!(daily_cost_pick(&snap5).is_none());
+        let mut tot11 = body.clone();
+        tot11["totals"].as_object_mut().unwrap().insert("extra".into(), json!(0));
+        assert!(daily_cost_pick(&tot11).is_none());
+        let mut row10 = body.clone();
+        row10["days"][0].as_object_mut().unwrap().insert("priced".into(), json!(true));
+        assert!(daily_cost_pick(&row10).is_none());
+        let mut empty = body.clone();
+        empty["source"] = json!("");
+        assert!(daily_cost_pick(&empty).is_none());
+        let mut forged = body.clone();
+        forged["source"] = json!("forged source");
+        assert!(daily_cost_pick(&forged).is_none());
+        let mut schema2 = body;
+        schema2["schema_version"] = json!(2);
+        let passed = daily_cost_pick(&schema2).expect("N-3 schema_version 2 is sealed, not bad_payload");
+        assert_eq!(passed["schema_version"], 2);
+        assert_eq!(daily_cost_result(DailyCostOutcome::Json(schema2))["reason"], serde_json::Value::Null);
+        assert_eq!(daily_cost_result(DailyCostOutcome::Json(json!({"nope": true})))["reason"], "bad_payload");
+    }
+
+    #[test]
+    fn daily_cost_supersede_and_drop() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve_slow(Duration::from_millis(1500), true, OK);
+        env(&base);
+        let rt = rt();
+        let (older, late, newer, elapsed) = rt.block_on(async {
+            let older = tokio::spawn(fetch_energy_daily_cost(31, 20));
+            tokio::time::sleep(Duration::from_millis(40)).await;
+            let late = fetch_energy_daily_cost(31, 10).await.unwrap();
+            let t0 = Instant::now();
+            let newer = fetch_energy_daily_cost(31, 21).await.unwrap();
+            let older = older.await.unwrap().unwrap();
+            (older, late, newer, t0.elapsed())
+        });
+        assert_eq!(late["reason"], "superseded");
+        assert_eq!(older["reason"], "superseded");
+        assert_eq!(newer["code"], 200, "{newer}");
+        assert!(elapsed < Duration::from_millis(800), "header abort took {elapsed:?}");
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(2) && !log.lock().unwrap().iter().any(|l| l.contains("closed=")) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let lines = log.lock().unwrap().clone();
+        assert!(lines.iter().any(|l| l.contains("closed=true")), "{lines:?}");
+        assert_eq!(lines.iter().filter(|l| l.starts_with("accept")).count(), 2, "{lines:?}");
+        let slot = daily_cost_lock();
+        assert!(!slot.inflight, "Drop guard clears inflight");
+        assert!(slot.abort.is_none(), "Drop guard clears abort");
+    }
+
+    #[test]
+    fn daily_cost_200_roundtrip() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let v = call(&rt(), 31, 40);
+        assert_eq!(v["code"], 200);
+        assert!(v["reason"].is_null());
+        assert_eq!(v["body"]["days_requested"], 31);
+        assert_eq!(v["body"]["source"], DAILY_COST_SOURCE);
+        assert!(!v.to_string().contains(TOKEN));
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /telemetry/mystique/energy/daily/cost?days=31 HTTP/1.1");
+        let (base401, _) = serve(401, r#"{"detail":"Invalid token"}"#);
+        env(&base401);
+        let u = call(&rt(), 31, 41);
+        assert_eq!(u["reason"], "unauthorized");
+        assert!(!u.to_string().contains(TOKEN));
+        let mut forged: serde_json::Value = serde_json::from_str(OK).unwrap();
+        forged["source"] = json!("forged source");
+        let (base2, _) = serve(200, &forged.to_string());
+        env(&base2);
+        let payload = call(&rt(), 31, 42);
+        assert_eq!(payload["reason"], "bad_payload");
     }
 }

@@ -85,7 +85,7 @@ ok((conf.app.windows || []).every((w) => !w.url || !/^[a-z]+:/i.test(w.url)), "T
 // ---- M: markup ----
 const html = rd("src/index.html");
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-ok(scripts.length === 31, "M1 31 <script> tags, got " + scripts.length);
+ok(scripts.length === 32, "M1 32 <script> tags, got " + scripts.length);
 ok(scripts.every((m) => /\bsrc="[a-z-]+\.js"/.test(m[1]) && m[2].trim() === "" && fs.existsSync(path.join(ROOT, "src", m[1].match(/src="([^"]+)"/)[1]))), "M2 every script is a local src/*.js file with an empty body (no inline script — Tauri would hash-allow it)");
 ok(!/\son[a-z]+\s*=/i.test(html.replace(/<!--[\s\S]*?-->/g, "")), "M3 no on* event-handler attributes in index.html");
 ok(!/javascript:/i.test(html) && !/<(iframe|object|embed|base|form|link|img|svg|meta\s+http-equiv)\b/i.test(html), "M4 no javascript: URL, iframe, object, embed, base, form, link, img, svg or meta http-equiv");
@@ -97,7 +97,7 @@ ok(styleAttrs === 19, "M6 markup style attributes pinned at 19 (style-src-attr e
 const jsFiles = fs.readdirSync(path.join(ROOT, "src")).filter((f) => f.endsWith(".js"));
 const js = Object.fromEntries(jsFiles.map((f) => [f, stripComments(rd("src/" + f))]));
 const bad = (re) => Object.entries(js).filter(([, s]) => re.test(s)).map(([f]) => f);
-ok(jsFiles.length === 31, "J0 31 src/*.js files, got " + jsFiles.length);
+ok(jsFiles.length === 32, "J0 32 src/*.js files, got " + jsFiles.length);
 let b;
 ok((b = bad(/\beval\s*\(|\bnew\s+Function\b|(^|[^.\w])Function\s*\(|set(Timeout|Interval)\s*\(\s*["'`]/)).length === 0, "J1 no eval / Function / string timers: " + b);
 ok((b = bad(/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\bimport\s*\(|new\s+Worker|importScripts|navigator\.serviceWorker/)).length === 0, "J2 no direct network or workers in the webview (data only via invoke): " + b);
@@ -114,9 +114,9 @@ try { cap = JSON.parse(rd("src-tauri/capabilities/default.json")); } catch {}
 ok(J(caps) === J(["default.json"]) && J(cap.windows) === J(["main"]) && J(cap.permissions) === J(["core:default"]) && !cap.remote, "K1 one capability: window main, core:default only, no remote URLs");
 
 // ---- S ----
-ok(html.includes("<title>Magneto — v0.20.0</title>") && html.includes("<h1>Magneto — v0.20.0</h1>") && html.includes("desktop v0.20.0)") && confRaw.includes('"title": "Magneto — v0.20.0"'), "S1 titles v1.52");
+ok(html.includes("<title>Magneto — v0.21.0</title>") && html.includes("<h1>Magneto — v0.21.0</h1>") && html.includes("desktop v0.21.0)") && confRaw.includes('"title": "Magneto — v0.21.0"'), "S1 titles v1.52");
 let pkg = {}; try { pkg = JSON.parse(rd("package.json")); } catch {}
-ok(pkg.version === "0.20.0" && conf.version === "0.20.0" && J(Object.keys(pkg.dependencies || {})) === "[]" && J(Object.keys(pkg.devDependencies || {})) === J(["@tauri-apps/cli"]), "S2 package 0.20.0, no new deps");
+ok(pkg.version === "0.21.0" && conf.version === "0.21.0" && J(Object.keys(pkg.dependencies || {})) === "[]" && J(Object.keys(pkg.devDependencies || {})) === J(["@tauri-apps/cli"]), "S2 package 0.21.0, no new deps");
 
 console.log(`check-csp: ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

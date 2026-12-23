@@ -417,15 +417,15 @@ function rowWKC13(T) {
   const cargo = T.rd("src-tauri/Cargo.toml");
   const lock = T.rd("src-tauri/Cargo.lock");
   const html = T.rd("src/index.html");
-  want(pkg.version, "0.20.0", "package");
-  want(conf.version, "0.20.0", "tauri");
-  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.20\.0"\n/.test(cargo), "cargo");
+  want(pkg.version, "0.21.0", "package");
+  want(conf.version, "0.21.0", "tauri");
+  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.21\.0"\n/.test(cargo), "cargo");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.20.0", "lock package");
-  ok(html.includes("<title>Magneto \u2014 v0.20.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.20.0</h1>"), "h1");
-  ok(html.includes("desktop v0.20.0)"), "subtitle");
-  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.20.0", "window title");
+  want(m && m[1], "0.21.0", "lock package");
+  ok(html.includes("<title>Magneto \u2014 v0.21.0</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.21.0</h1>"), "h1");
+  ok(html.includes("desktop v0.21.0)"), "subtitle");
+  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.21.0", "window title");
   const card = T.rd("src/weeks-cost.js");
   ok(!/eurh|EDP_/.test(card.replace(/\/\*[\s\S]*?\*\//g, "")), "zero tariff math");
   ok(!card.includes("innerHTML") && !card.includes("outerHTML") && !card.includes("insertAdjacentHTML"), "no raw HTML");
@@ -438,7 +438,7 @@ function rowWKC14(T) {
   ok(ci.includes("node scripts/check-weeks-cost.mjs --post-build"), "post-build step");
   ok(ci.includes("cargo test --locked weeks_cost_tests"), "cargo filter");
   ok(ci.includes("test result: ok. 8 passed; 0 failed") || ci.includes("8 passed"), "pinned weeks-cost count");
-  ok(ci.includes("test result: ok. 195 passed; 0 failed"), "unfiltered total");
+  ok(ci.includes("test result: ok. 201 passed; 0 failed"), "unfiltered total");
   ok(ci.includes("446ec4b904e83b83f898ca22a2a054492d596f67"), "fail-on-main pin");
   ok(ci.includes("check-weeks-cost.mjs --fail-on-main --root="), "fail-on-main command");
 }
