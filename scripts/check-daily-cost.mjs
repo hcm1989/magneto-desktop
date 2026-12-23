@@ -151,8 +151,7 @@ function el(tag) {
 }
 
 const models = new Map();
-function model(T) {
-  if (models.has(T.root)) return models.get(T.root);
+function modelFromSrc(src, filename) {
   const c = {
     console, Intl, Date, Number, Math, JSON, Object, Array, String, Error, TypeError, RangeError, Promise, Map,
     setTimeout, clearTimeout, performance: { now: () => 0 }, globalThis: null,
@@ -170,10 +169,65 @@ function model(T) {
   c.addEventListener = () => {};
   c.removeEventListener = () => {};
   vm.createContext(c);
-  vm.runInContext(T.rd("src/daily-cost.js"), c, { filename: "daily-cost.js" });
+  vm.runInContext(src, c, { filename: filename || "daily-cost.js" });
   if (!c.DailyCost) throw new Error("window.DailyCost absent");
-  models.set(T.root, c.DailyCost);
   return c.DailyCost;
+}
+function model(T) {
+  if (models.has(T.root)) return models.get(T.root);
+  const loaded = modelFromSrc(T.rd("src/daily-cost.js"), "daily-cost.js");
+  models.set(T.root, loaded);
+  return loaded;
+}
+
+function alphaKeys(v) {
+  if (Array.isArray(v)) return v.map(alphaKeys);
+  if (v && typeof v === "object") {
+    const out = {};
+    for (const k of Object.keys(v).sort()) out[k] = alphaKeys(v[k]);
+    return out;
+  }
+  return v;
+}
+
+function ipcRoundtrip(m, T) {
+  for (const n of FIXTURES) {
+    const raw = T.fix(n);
+    const ipc = alphaKeys(clone(raw));
+    ok(Object.keys(ipc.totals).join(",") !== TOTAL_KEYS.join(","), n + " IPC alpha reorders totals keys");
+    ok(Object.keys(ipc).join(",") !== BODY_KEYS.join(","), n + " IPC alpha reorders body keys");
+    const rawN = m.normalizeDailyCost(raw, raw.days_requested);
+    const ipcN = m.normalizeDailyCost(ipc, ipc.days_requested);
+    ok(rawN.ok === true, n + " raw accepted: " + (rawN.error || ""));
+    ok(ipcN.ok === true, n + " IPC alpha accepted: " + (ipcN.error || ""));
+    want(ipcN, rawN, n + " normalize identical after IPC alpha keys");
+    const rawShow = show(m, raw);
+    const ipcShow = show(m, ipc);
+    want(ipcShow.state, rawShow.state, n + " state identical after IPC alpha keys");
+    want(ipcShow.card, rawShow.card, n + " card identical after IPC alpha keys");
+    want(visible(ipcShow.card), visible(rawShow.card), n + " render identical after IPC alpha keys");
+  }
+}
+
+function restoreKeysInOrder(src) {
+  const helper = [
+    "  function keysInOrder(v, keys) {",
+    "    if (!exactKeys(v, keys)) return false;",
+    "    var got = Object.keys(v);",
+    "    for (var i = 0; i < keys.length; i++) if (got[i] !== keys[i]) return false;",
+    "    return true;",
+    "  }",
+    "",
+  ].join("\n");
+  let mut = src;
+  if (!mut.includes("function keysInOrder")) {
+    mut = mut.replace("  function exactKeys(v, keys) {", helper + "  function exactKeys(v, keys) {");
+  }
+  mut = mut.replace(
+    "if (!exactKeys(tot, TOTAL_KEYS)) return bad();",
+    "if (!keysInOrder(tot, TOTAL_KEYS)) return bad();",
+  );
+  return mut;
 }
 
 function show(m, body) {
@@ -217,6 +271,21 @@ function rowDDC1(T) {
     want(r.view.days.map((row) => row.day), b.days.map((row) => row.day), n + " oldest-first preserved");
     want(b.days[b.days.length - 1].status, "pending", n + " today pending");
   }
+  ipcRoundtrip(m, T);
+  const src = T.rd("src/daily-cost.js");
+  ok(src.includes("if (!exactKeys(tot, TOTAL_KEYS)) return bad();"), "totals uses exactKeys");
+  ok(!src.includes("keysInOrder"), "keysInOrder absent");
+  const mutantSrc = restoreKeysInOrder(src);
+  ok(mutantSrc.includes("if (!keysInOrder(tot, TOTAL_KEYS)) return bad();"), "mutant restored keysInOrder on totals");
+  const mutant = modelFromSrc(mutantSrc, "daily-cost-keysInOrder-mutant.js");
+  ok(mutant.normalizeDailyCost(T.fix("ok-31d"), 31).ok === true, "mutant still accepts ordered fixture");
+  let killed = false;
+  try {
+    ipcRoundtrip(mutant, T);
+  } catch (e) {
+    killed = true;
+  }
+  ok(killed, "keysInOrder mutant killed by recursive alphabetical-key roundtrip");
 }
 
 function rowDDC2(T) {
@@ -268,6 +337,14 @@ function rowDDC3(T) {
   ok(T.rd("src/daily-cost.js").includes("if (energyC !== sumEnergyC || powerC !== sumPowerC || totalC !== sumTotalC) return bad();"), "dedicated totals cent-additivity");
   ok(T.rd("src/daily-cost.js").includes("if (totalC !== energyC + powerC) return bad();"), "dedicated totals energy+power additivity");
   reject("kwh tenth mismatch", (b) => { b.totals.kwh = 1; });
+  const missTot = reject("totals missing key", (b) => { delete b.totals.days_ok; });
+  want(missTot.error, m.E_BAD, "totals missing key is E_BAD");
+  const extraTot = reject("totals extra key", (b) => { b.totals.extra = 1; });
+  want(extraTot.error, m.E_BAD, "totals extra key is E_BAD");
+  const reordered = clone(T.fix("ok-31d"));
+  reordered.totals = alphaKeys(reordered.totals);
+  ok(Object.keys(reordered.totals).join(",") !== TOTAL_KEYS.join(","), "reordered totals keys");
+  ok(m.normalizeDailyCost(reordered, 31).ok === true, "reordered totals keys accepted");
   const intK = clone(T.fix("ok-31d"));
   ok(Number.isInteger(intK.totals.kwh), "fixture totals.kwh is integer");
   ok(m.normalizeDailyCost(intK, 31).ok, "integer totals.kwh accepted");
