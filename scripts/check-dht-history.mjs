@@ -915,12 +915,22 @@ function rowDDH16(T) {
   ok(fs.existsSync(path.join(T.root, "scripts/fake-magneto-api-v1112.mjs")), "fake API present");
 }
 
+function frozenBytes(T, rel) {
+  // CI converts src-tauri/icons/*.png to RGBA in the runner workspace only.
+  // Pin the committed blob when .git is present; otherwise hash the working tree
+  // so a clean checkout and a tarball both verify the same 286 frozen files.
+  if (rel.startsWith("src-tauri/icons/") && rel.endsWith(".png") && fs.existsSync(path.join(T.root, ".git"))) {
+    const shown = spawnSync("git", ["-C", T.root, "show", "HEAD:" + rel], { encoding: "buffer", maxBuffer: 16 << 20 });
+    if (shown.status === 0 && shown.stdout && shown.stdout.length) return shown.stdout;
+  }
+  return fs.readFileSync(path.join(T.root, rel));
+}
+
 function rowDDH17(T) {
   const names = Object.keys(FROZEN);
   want(names.length, 286, "286 frozen files");
   for (const rel of names) {
-    const buf = fs.readFileSync(path.join(T.root, rel));
-    want(sha(buf), FROZEN[rel], rel);
+    want(sha(frozenBytes(T, rel)), FROZEN[rel], rel);
   }
   const shots = [];
   const walk = (d, prefix) => {
