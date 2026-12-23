@@ -1,0 +1,16 @@
+file	scenario	window_s	status	generator	pin
+ok-1h.json	1 h window, both fields, complete	3600	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+ok-24h.json	24 h window, both fields, complete	86400	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+ok-15m.json	15 min window, both fields	900	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+ok-6h.json	6 h window, both fields, complete	21600	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+single-sample.json	one sample per field	3600	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+narrow-60s-empty-200.json	narrow 60 s window empty, last.temperature_c 16.4	60	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+no-humidity.json	temperature only, humidity count 0	3600	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+truncated.json	cap eviction inside the window	3600	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+building.json	short uptime, complete false	3600	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+link-down.json	broker link down, samples still 200	3600	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+dst-spring.json	Lisbon spring-forward as_of +01:00	3600	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+wall-step-back.json	NTP wall step backwards, non-monotonic sample walls	60	200	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+empty-ring-503.json	empty ring	3600	503	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+expired-ring-503.json	all-expired ring	3600	503	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29
+future-only-503.json	future-skewed-only ring	3600	503	python3 TestClient GET /telemetry/sabretooth/dht/history magneto-api@58351f29	58351f29

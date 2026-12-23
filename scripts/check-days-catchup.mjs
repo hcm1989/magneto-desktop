@@ -302,14 +302,14 @@ await check("V1 titles v1.52 (title, h1, sub line, window); versions 0.15.0", ()
   const why = [];
   const html = read("src/index.html");
   const conf = read("src-tauri/tauri.conf.json");
-  need(why, html.includes("<title>Magneto — v0.21.0</title>"), "<title>");
-  need(why, html.includes("<h1>Magneto — v0.21.0</h1>"), "<h1>");
-  need(why, html.includes("desktop v0.21.0)"), "sub line desktop v0.21.0");
-  need(why, conf.includes('"title": "Magneto — v0.21.0"'), "window title");
+  need(why, html.includes("<title>Magneto — v0.22.0</title>"), "<title>");
+  need(why, html.includes("<h1>Magneto — v0.22.0</h1>"), "<h1>");
+  need(why, html.includes("desktop v0.22.0)"), "sub line desktop v0.22.0");
+  need(why, conf.includes('"title": "Magneto — v0.22.0"'), "window title");
   need(why, !/v1\.40/.test(html + conf), "v1.40 left in index.html / tauri.conf.json");
-  want(why, JSON.parse(read("package.json") || "{}").version, "0.21.0", "package.json");
-  want(why, JSON.parse(conf || "{}").version, "0.21.0", "tauri.conf.json");
-  need(why, /(^|\n)\[package\][\s\S]*?\nversion = "0\.21\.0"/.test(read("src-tauri/Cargo.toml")), "Cargo.toml 0.21.0");
+  want(why, JSON.parse(read("package.json") || "{}").version, "0.22.0", "package.json");
+  want(why, JSON.parse(conf || "{}").version, "0.22.0", "tauri.conf.json");
+  need(why, /(^|\n)\[package\][\s\S]*?\nversion = "0\.22\.0"/.test(read("src-tauri/Cargo.toml")), "Cargo.toml 0.22.0");
   need(why, /<div id="energy-days"><\/div>/.test(html), "html host stays empty (first load is rendered in JS)");
   return why;
 });
@@ -319,7 +319,7 @@ await check("C1 CI runs check-days-catchup.mjs; cargo days_range 3 passed + unfi
   need(why, ci.includes("node scripts/check-days-catchup.mjs"), "ci.yml does not run check-days-catchup.mjs");
   need(why, ci.includes("node scripts/check-days-range.mjs"), "check-days-range.mjs dropped");
   need(why, /cargo test --locked days_range 2>&1\)[\s\S]{0,120}grep -q '3 passed'/.test(ci), "days_range 3 passed step");
-  need(why, ci.includes("test result: ok. 201 passed; 0 failed"), "unfiltered 70 pin (v1.52)");
+  need(why, ci.includes("test result: ok. 209 passed; 0 failed"), "unfiltered 70 pin (v1.52)");
   return why;
 });
 await check("S1 no new deps / lockfile / CSP / capability; days.js no raw HTML, listeners or timers", () => {
@@ -329,7 +329,7 @@ await check("S1 no new deps / lockfile / CSP / capability; days.js no raw HTML, 
   want(why, sha(J({ d: pkg.dependencies || null, dd: pkg.devDependencies || null })), "0cad88c74d3e2af0947218dc6c87116bda881e58534e09f7e25afaaecb0baf69", "package.json deps");
   const cdeps = (read("src-tauri/Cargo.toml").match(/\n\[dependencies\][\s\S]*?(?=\n\[|$)/) || [""])[0];
   want(why, sha(cdeps), "ccd456b6808d6a937ccaac3c13f3cf67e93021231f401c86a0c2a7c18912fce1", "Cargo.toml [dependencies]");
-  want(why, sha(read("src-tauri/Cargo.lock")), "66a3c9c597615a0400a997b08eb9fef5bc79df63f6fb5ce5aa657cf9fa80f911", "Cargo.lock");
+  want(why, sha(read("src-tauri/Cargo.lock")), "acf574d98ef6342eaea67ad4c26fe95fb1a57d98072855a5f49262e52962d86b", "Cargo.lock");
   want(why, sha(J((cj.app || {}).security)), "371e6968204be1e0e34a66ab527f1a7f3c4108a69b9e3b7b52122afaf01a61e1", "CSP / security");
   want(why, sha(read("src-tauri/capabilities/default.json")), "c1ba4ac93812a93ff9880baa2eadb805b15d42d284a46b6435b8c62d55028141", "capability");
   const d = strip(read("src/days.js"));

@@ -1,0 +1,59 @@
+{
+ "schema_version": 1,
+ "source": "dht_stats_ring",
+ "as_of": "2026-03-29T02:30:00+01:00",
+ "as_of_t": 1774747800.0,
+ "window_s": 3600,
+ "covered_s": 3600.0,
+ "complete": true,
+ "truncated": false,
+ "counter": {
+  "boot_t": 1774737800.0,
+  "start": "2026-03-28T22:43:20+00:00",
+  "uptime_s": 10000.0,
+  "memory_only": true,
+  "reset_on_restart": true
+ },
+ "api_mqtt": {
+  "link": "up",
+  "down_for_s": null,
+  "grace_s": 0.0
+ },
+ "last": {
+  "temperature_c": 20.0,
+  "humidity_pct": 45.0,
+  "last_live_at": "2026-03-29T02:30:00+01:00",
+  "last_live_at_t": 1774747800.0,
+  "age_s": 1.0
+ },
+ "temperature_c": {
+  "count": 1,
+  "min": 20.0,
+  "max": 20.0,
+  "last": 20.0,
+  "samples": [
+   [
+    1774747800.0,
+    20.0
+   ]
+  ]
+ },
+ "humidity_pct": {
+  "count": 1,
+  "min": 45.0,
+  "max": 45.0,
+  "last": 45.0,
+  "samples": [
+   [
+    1774747800.0,
+    45.0
+   ]
+  ]
+ },
+ "ring": {
+  "cap": 10800,
+  "kept_temperature_c": 1,
+  "kept_humidity_pct": 1,
+  "truncated_24h": false
+ }
+}

@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.112 — Sabretooth DHT history
+
+Read-only **Sabretooth DHT · history · read-only** card in the Sabretooth group, directly after Sabretooth DHT · 1 h / 24 h. It shows the API's own DHT11 samples from `GET /telemetry/sabretooth/dht/history?window_s=N` (magneto-api 0.128.0) through the Rust command `fetch_sabretooth_dht_history`. Presets are 15 min, 1 h, 6 h and 24 h, plus a collapsed custom 60..86400 s input. The card auto-loads 1 h once on mount and is on-demand only: no poll. Rust checks that `MAGNETO_API_TOKEN` is present, then re-validates the window, aborts an older in-flight request when the sequence is higher, and returns `{code, body, reason}` with a closed reason set. Displayed temperatures, humidities, counts and clocks are the API values; an empty window says `no samples in this window` and never draws 0. Axis labels, sample rows and the `as_of` footer use Europe/Lisbon and the suffix `(Lisbon)`. Version **0.22.0**.
+
+- `scripts/check-dht-history.mjs` (DDH1–DDH20) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `dd968631`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DDH20).
+- The loopback fake is `scripts/fake-magneto-api-v1112.mjs` on 127.0.0.1:8765. It is not in CI. The dummy token is named only in `scripts/` and `docs/v1112-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v1112-prove-steps.md`. No screenshots are committed.
+
 ## v1.109 — Daily energy cost (EUR)
 
 Read-only **Daily energy cost (EUR)** card in the Mystique group, directly after Daily energy (kWh). It shows the API's own EUR per Lisbon calendar day from `GET /telemetry/mystique/energy/daily/cost?days=N` (magneto-api 0.127.0, `api:app/main.py:604-634`, `api:app/energy_daily_cost.py:1-115`) through the Rust command `fetch_energy_daily_cost`. Presets are 7d, 31d, 90d and 399d, plus a collapsed custom 1..399 input. The card auto-loads 31d once on mount and is on-demand only: no poll. Rust re-validates days, aborts an older in-flight request when the sequence is higher, and returns `{code, body, reason}` with a closed reason set. Displayed euros and `prices` metadata are the API values plus `no VAT`; pending and unknown show a dash, never 0,00 €. Measured `0 Wh` stays priced (`0,00 €` energy + daily power). When `days_priced === 0` the headline is a dash with a vacuously true note. Version **0.21.0**.

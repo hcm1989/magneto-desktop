@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.21.0</title>
+    <title>Magneto — v0.22.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -433,12 +433,25 @@
       #daily-cost .dlc-msg, #daily-cost .dlc-note, #daily-cost .dlc-stale, #daily-cost .dlc-foot, #daily-cost .dlc-counts, #daily-cost .dlc-row, #daily-cost .dlc-audit-line, #daily-cost .dlc-split, #daily-cost .dlc-rates { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
       #daily-cost .dlc-heading { margin: 0.2rem 0; font-size: 0.9rem; }
       #daily-cost .dlc-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
+      #dht-history { position: relative; overflow: hidden; min-width: 0; }
+      #dht-history h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #dht-history .dhh-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #dht-history .dhh-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+      #dht-history button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
+      #dht-history button[aria-pressed="true"] { border-color: #7dd3fc; color: #7dd3fc; }
+      #dht-history button:disabled { opacity: 0.45; }
+      #dht-history input { color-scheme: dark; font: inherit; color: #e5e7eb; background: #111827; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.2rem 0.4rem; }
+      #dht-history .dhh-msg, #dht-history .dhh-foot, #dht-history .dhh-empty, #dht-history .dhh-row, #dht-history .dhh-axis { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #dht-history .dhh-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
+      #dht-history .dhh-grey { color: #6b7280; }
+      #dht-history .dhh-axis { display: flex; justify-content: space-between; font-size: 0.72rem; color: #6b7280; font-variant-numeric: tabular-nums; }
+      #dht-history .dhh-charts { min-width: 0; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.21.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.21.0)</p>
+      <h1>Magneto — v0.22.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.22.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -773,6 +786,30 @@
         <div class="ds-body" role="group" aria-label="Sabretooth DHT · 1 h / 24 h: loading"><p class="ds-msg ds-quiet" aria-hidden="true">loading…</p></div>
       </section>
 
+      <!-- v1.112: read-only Sabretooth DHT history (web v1.111). No poll. Rust command fetch_sabretooth_dht_history. Mounted after #dht-stats. -->
+      <section id="dht-history" data-dht-history="1" aria-labelledby="dht-history-title">
+        <h2 id="dht-history-title">Sabretooth DHT · history · read-only</h2>
+        <p class="dhh-caption">DHT11 · 1 °C / 1 % steps · panel air at the sensor, not room</p>
+        <div class="dhh-presets" role="group" aria-label="History window presets">
+          <button type="button" data-preset="900">15 min</button>
+          <button type="button" data-preset="3600" aria-pressed="true">1 h</button>
+          <button type="button" data-preset="21600">6 h</button>
+          <button type="button" data-preset="86400">24 h</button>
+          <button type="button" data-refresh>Refresh</button>
+        </div>
+        <details data-custom>
+          <summary>Custom window (60..86400 s)</summary>
+          <label for="dhh-window">Window seconds</label>
+          <input id="dhh-window" inputmode="numeric">
+          <button type="button" data-apply>Apply</button>
+        </details>
+        <div class="dhh-result" role="group" aria-live="polite" aria-busy="true"><p class="dhh-msg dhh-grey">loading…</p></div>
+        <details data-samples hidden>
+          <summary>Samples (0)</summary>
+          <div class="dhh-samples"></div>
+        </details>
+      </section>
+
       <!-- v1.29: read-only Relays card (reported by board, coil not verified) — own 10 s chain; no controls -->
       <section id="relay-state" data-relay-card="1" aria-labelledby="relay-state-title" title="Relay state as reported by Sabretooth over MQTT (read-only). The API cannot see whether the board is armed, so ON/OFF is the board's report, not a measured coil.">
         <div class="relay-head">
@@ -958,6 +995,7 @@
     <script src="hours.js"></script>
     <script src="days.js"></script>
     <script src="state-persist.js"></script>
+    <script src="dht-history.js"></script>
     <script src="ingest.js"></script>
     <script src="offline.js"></script>
     <script src="peak.js"></script>
