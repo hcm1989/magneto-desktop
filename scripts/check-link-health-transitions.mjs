@@ -1101,14 +1101,33 @@ function rustSourceKill(id, dir) {
     const fn = (lib.match(/async fn fetch_sabretooth_link_health_transitions\(window_s: i64, limit: i64\)[\s\S]*?\n\}/) || [""])[0];
     return !(fn.indexOf("token_unset") >= 0 && fn.indexOf("invalid_window") > fn.indexOf("token_unset"));
   }
-  if (id === "M17") return !/window_s >= 60 && window_s <= 86400/.test(lib);
-  if (id === "M18") return !/limit >= 1 && limit <= 500/.test(lib);
+  if (id === "M17") return !/fn transitions_window_ok\(window_s: i64\) -> bool \{\s*window_s >= 60 && window_s <= 86400/.test(lib);
+  if (id === "M18") return !/fn transitions_limit_ok\(limit: i64\) -> bool \{\s*limit >= 1 && limit <= 500/.test(lib);
   if (id === "M19") return !lib.includes("link_health_transitions_pack(Some(401), None, Some(\"unauthorized\"))");
   if (id === "M20") {
     const gh = lib.slice(lib.indexOf("generate_handler!"), lib.indexOf("]", lib.indexOf("generate_handler!")));
     return !gh.includes("fetch_sabretooth_link_health_transitions");
   }
   return false;
+}
+
+function convertIconsRgba(dir) {
+  const py = [
+    "from pathlib import Path",
+    "import os",
+    "try:",
+    "    from PIL import Image",
+    "except Exception:",
+    "    raise SystemExit(2)",
+    "root = Path(os.environ['DLT_ICON_ROOT']) / 'src-tauri' / 'icons'",
+    "if root.is_dir():",
+    "    for p in root.glob('*.png'):",
+    "        im = Image.open(p)",
+    "        if im.mode != 'RGBA':",
+    "            im.convert('RGBA').save(p)",
+  ].join("\n");
+  const r = spawnSync("python3", ["-c", py], { encoding: "utf8", env: { ...process.env, DLT_ICON_ROOT: dir } });
+  if (r.status !== 0) throw new Error("RGBA icon conversion failed");
 }
 
 async function runMutants(root) {
@@ -1129,8 +1148,8 @@ async function runMutants(root) {
     ["M14", "src/link-health-transitions.js", (s) => s.replace("return { data: null, error: null, code: null, seen: false, windowS: windowS, limit: limit, kept: false };", "return { data: prev && prev.data, error: null, code: null, seen: false, windowS: windowS, limit: limit, kept: false };")],
     ["M15", "src-tauri/src/lib.rs", (s) => s.replace("LinkHealthTransitionsOutcome::Status(401) | LinkHealthTransitionsOutcome::Status(403)", "LinkHealthTransitionsOutcome::Status(401)")],
     ["M16", "src-tauri/src/lib.rs", (s) => s.replace("    let Ok(tok) = token() else {\n        return Ok(link_health_transitions_pack(None, None, Some(\"token_unset\")));\n    };\n    if !transitions_window_ok(window_s) {\n        return Ok(link_health_transitions_pack(None, None, Some(\"invalid_window\")));\n    }\n    if !transitions_limit_ok(limit) {\n        return Ok(link_health_transitions_pack(None, None, Some(\"invalid_limit\")));\n    }", "    if !transitions_window_ok(window_s) {\n        return Ok(link_health_transitions_pack(None, None, Some(\"invalid_window\")));\n    }\n    if !transitions_limit_ok(limit) {\n        return Ok(link_health_transitions_pack(None, None, Some(\"invalid_limit\")));\n    }\n    let Ok(tok) = token() else {\n        return Ok(link_health_transitions_pack(None, None, Some(\"token_unset\")));\n    };")],
-    ["M17", "src-tauri/src/lib.rs", (s) => s.replace("window_s >= 60 && window_s <= 86400", "window_s >= 59 && window_s <= 86400")],
-    ["M18", "src-tauri/src/lib.rs", (s) => s.replace("limit >= 1 && limit <= 500", "limit >= 1 && limit <= 501")],
+    ["M17", "src-tauri/src/lib.rs", (s) => s.replace("fn transitions_window_ok(window_s: i64) -> bool {\n    window_s >= 60 && window_s <= 86400", "fn transitions_window_ok(window_s: i64) -> bool {\n    window_s >= 59 && window_s <= 86400")],
+    ["M18", "src-tauri/src/lib.rs", (s) => s.replace("fn transitions_limit_ok(limit: i64) -> bool {\n    limit >= 1 && limit <= 500", "fn transitions_limit_ok(limit: i64) -> bool {\n    limit >= 1 && limit <= 501")],
     ["M19", "src-tauri/src/lib.rs", (s) => s.replace("link_health_transitions_pack(Some(401), None, Some(\"unauthorized\"))", "link_health_transitions_pack(Some(401), Some(serde_json::json!({\"detail\":\"x\"})), Some(\"unauthorized\"))")],
     ["M20", "src-tauri/src/lib.rs", (s) => s.replace("            fetch_sabretooth_link_health_transitions\n", "")],
     ["M21", "src/link-health-transitions.js", (s) => s.replace("for (i = 0; i < d.transitions.length; i++) rows.push(rowView(d.transitions[i]));", "for (i = 0; i < d.transitions.length; i++) if (d.transitions[i].counted) rows.push(rowView(d.transitions[i]));")],
@@ -1168,15 +1187,36 @@ async function runMutants(root) {
     }
     fs.writeFileSync(path.join(dir, rel), next);
     const r = spawnSync(process.execPath, [path.join(root, "scripts/check-link-health-transitions.mjs"), "--root=" + dir], { encoding: "utf8", env: { ...process.env, TZ: "America/Los_Angeles" } });
+    const checkOut = String(r.stdout || "") + String(r.stderr || "");
     let dead = r.status !== 0;
-    if (!dead && ["M15", "M16", "M17", "M18", "M19", "M20"].includes(id)) {
-      dead = rustSourceKill(id, dir);
-      if (!dead) {
-        const cargo = spawnSync("cargo", ["test", "--locked", "link_health_transitions_tests", "--", "--test-threads=1"], {
-          cwd: path.join(dir, "src-tauri"), encoding: "utf8", timeout: 180000,
-        });
-        dead = cargo.status !== 0;
+    if (["M15", "M16", "M17", "M18", "M19", "M20"].includes(id)) {
+      const need = {
+        M15: /^DLT10 FAIL/m,
+        M16: /^DLT10 FAIL/m,
+        M17: /^DLT5 FAIL/m,
+        M18: /^DLT5 FAIL/m,
+        M19: /^DLT10 FAIL/m,
+        M20: /^DLT10 FAIL|^DLT13 FAIL/m,
+      }[id];
+      const alt = (id === "M15" || id === "M16" || id === "M19" || id === "M20")
+        ? (/^DLT10 FAIL/m.test(checkOut) || /^DLT13 FAIL/m.test(checkOut))
+        : need.test(checkOut);
+      const checkKilled = r.status !== 0 && alt;
+      convertIconsRgba(dir);
+      const cargoTarget = path.join(os.tmpdir(), "dlt-mutant-target");
+      const cargo = spawnSync("cargo", ["test", "--locked", "link_health_transitions_tests", "--", "--test-threads=1"], {
+        cwd: path.join(dir, "src-tauri"),
+        encoding: "utf8",
+        timeout: 180000,
+        env: { ...process.env, CARGO_TARGET_DIR: cargoTarget },
+      });
+      const cargoOut = String(cargo.stdout || "") + String(cargo.stderr || "");
+      const iconPanic = /is not RGBA|panicked at|could not compile/i.test(cargoOut) && !/FAILED/.test(cargoOut);
+      const cargoKilled = cargo.status !== 0 && /FAILED/.test(cargoOut) && !/is not RGBA/.test(cargoOut) && !iconPanic;
+      if (id === "M17") {
+        console.log("M17 checkExit=" + r.status + " DLT5=" + (/^DLT5 FAIL/m.test(checkOut) ? "FAIL" : "PASS") + " cargoFailed=" + cargoKilled + " range_boundaries=" + (/link_health_transitions_range_boundaries ... FAILED/.test(cargoOut) ? "FAILED" : "other"));
       }
+      dead = checkKilled && cargoKilled && rustSourceKill(id, dir);
     }
     if (dead) { killed += 1; console.log(id + " KILLED"); }
     else console.log(id + " SURVIVED");
