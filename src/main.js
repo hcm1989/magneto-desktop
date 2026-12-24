@@ -2390,7 +2390,7 @@ function startDhtHistory() {
     fetchFn: async (windowS, seq) => {
       try {
         const args = {};
-        args["window_s"] = windowS;
+        args["windowS"] = windowS;
         args["seq"] = seq;
         return DH.fromInvoke(await invoke("fetch_sabretooth_dht_history", args));
       } catch (e2) {
