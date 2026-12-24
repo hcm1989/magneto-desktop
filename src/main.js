@@ -2438,3 +2438,36 @@ function startLedMode() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startLedMode);
 else startLedMode();
 // v1.118 led-mode wiring end
+
+// v1.121 link-health-transitions wiring begin
+let linkTransitionsCtrl = null;
+function startLinkHealthTransitions() {
+  const host = document.getElementById("link-health-transitions");
+  if (!host || !window.LinkHealthTransitions || linkTransitionsCtrl) return;
+  const LT = window.LinkHealthTransitions;
+  LT.renderTransitionsCard(host, LT.buildTransitionsCard(LT.createTransitionsState()));
+  linkTransitionsCtrl = LT.createTransitionsPoller({
+    fetchFn: async (windowS, limit) => {
+      try {
+        const args = {};
+        args["windowS"] = windowS;
+        args["limit"] = limit;
+        return LT.fromInvoke(await invoke("fetch_sabretooth_link_health_transitions", args), windowS, limit);
+      } catch (e) {
+        return LT.fromInvoke(null);
+      }
+    },
+    onCard: (card) => LT.renderTransitionsCard(host, card),
+    doc: document,
+  });
+  linkTransitionsCtrl.start();
+  host.addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (!t || !t.getAttribute) return;
+    if (t.getAttribute("data-window-preset")) void linkTransitionsCtrl.selectWindow(Number(t.getAttribute("data-window-preset")));
+    if (t.getAttribute("data-limit-preset")) void linkTransitionsCtrl.selectLimit(Number(t.getAttribute("data-limit-preset")));
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startLinkHealthTransitions);
+else startLinkHealthTransitions();
+// v1.121 link-health-transitions wiring end

@@ -105,6 +105,8 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-dht-history.mjs
       - run: node scripts/check-led-mode.mjs
       - run: TZ=America/Los_Angeles node scripts/check-led-mode.mjs
+      - run: node scripts/check-link-health-transitions.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-link-health-transitions.mjs
       - name: DDH12-DDH14 must fail on dd968631 (fail-on-main, v1.112)
         env:
           DHT_HISTORY_BASE: dd9686319e042dd79d8725353cf871b911198232
@@ -148,6 +150,27 @@ jobs:
           if ! grep -qE '^DLM13 FAIL' <<<"$out"; then echo "STOP want DLM13 FAIL"; exit 1; fi
           if ! grep -qE '^DLM16 FAIL' <<<"$out"; then echo "STOP want DLM16 FAIL"; exit 1; fi
           if ! grep -qxF 'check-led-mode --fail-on-main: 0/5 PASS' <<<"$out"; then echo "STOP want 0/5 PASS"; exit 1; fi
+          if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
+      - name: DLT1 DLT10 DLT12 DLT13 DLT16 must fail on 24b054fc (fail-on-main, v1.121)
+        env:
+          LINK_HEALTH_TRANSITIONS_BASE: 24b054fce57f68fd689d6c063d59e5cfc83c0ee6
+        run: |
+          git fetch --depth=1 --no-tags origin "$LINK_HEALTH_TRANSITIONS_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$LINK_HEALTH_TRANSITIONS_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$LINK_HEALTH_TRANSITIONS_BASE"
+          code=0
+          out="$(node scripts/check-link-health-transitions.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^DLT[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 5 ]; then echo "STOP want exactly five row lines"; exit 1; fi
+          if ! grep -qE '^DLT1 FAIL' <<<"$out"; then echo "STOP want DLT1 FAIL"; exit 1; fi
+          if ! grep -qE '^DLT10 FAIL' <<<"$out"; then echo "STOP want DLT10 FAIL"; exit 1; fi
+          if ! grep -qE '^DLT12 FAIL' <<<"$out"; then echo "STOP want DLT12 FAIL"; exit 1; fi
+          if ! grep -qE '^DLT13 FAIL' <<<"$out"; then echo "STOP want DLT13 FAIL"; exit 1; fi
+          if ! grep -qE '^DLT16 FAIL' <<<"$out"; then echo "STOP want DLT16 FAIL"; exit 1; fi
+          if ! grep -qxF 'check-link-health-transitions --fail-on-main: 0/5 PASS' <<<"$out"; then echo "STOP want 0/5 PASS"; exit 1; fi
           if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
       - name: EW25-EW26 must fail on f53233cf (fail-on-main, v1.94)
         env:
@@ -513,12 +536,18 @@ jobs:
           out=$(cargo test --locked led_mode_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 8 passed; 0 failed' || { echo "FAIL: expected 8 passed in led_mode_tests"; exit 1; }
+      - name: cargo test --locked (link-health transitions, v1.121)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked link_health_transitions_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in link_health_transitions_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 217 passed; 0 failed' || { echo "FAIL: expected 217 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 227 passed; 0 failed' || { echo "FAIL: expected 227 passed; 0 failed in the unfiltered run"; exit 1; }
       - name: cargo build --locked (app binary for the v1.85 leak scan)
         working-directory: src-tauri
         run: cargo build --locked
@@ -533,6 +562,7 @@ jobs:
       - run: node scripts/check-daily-cost.mjs --post-build
       - run: node scripts/check-dht-history.mjs --post-build
       - run: node scripts/check-led-mode.mjs --post-build
+      - run: node scripts/check-link-health-transitions.mjs --post-build
       - name: check-midnights and check-months-cost on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1; v1.88 N-69)
         env:
           MIDNIGHTS_DEBUG: '1'
@@ -562,3 +592,5 @@ jobs:
           DHT_HISTORY_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-dht-history.mjs" --post-build
           node "$aged/scripts/check-led-mode.mjs"
           LED_MODE_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-led-mode.mjs" --post-build
+          node "$aged/scripts/check-link-health-transitions.mjs"
+          LINK_HEALTH_TRANSITIONS_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-link-health-transitions.mjs" --post-build

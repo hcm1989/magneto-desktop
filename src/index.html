@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.23.0</title>
+    <title>Magneto — v0.24.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -459,12 +459,25 @@
       #led-mode .dlm-accent { color: #7dd3fc; }
       #led-mode .dlm-dim { opacity: 0.6; }
       #led-mode .dlm-foot { font-size: 0.72rem; color: #6b7280; font-variant-numeric: tabular-nums; }
+      #link-health-transitions { position: relative; overflow: hidden; min-width: 0; }
+      #link-health-transitions h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #link-health-transitions .lht-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #link-health-transitions .lht-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+      #link-health-transitions button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
+      #link-health-transitions button[aria-pressed="true"] { border-color: #7dd3fc; color: #7dd3fc; }
+      #link-health-transitions .lht-banner, #link-health-transitions .lht-msg, #link-health-transitions .lht-summary, #link-health-transitions .lht-row { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #link-health-transitions .lht-amber { color: #f0d78c; }
+      #link-health-transitions .lht-grey { color: #6b7280; }
+      #link-health-transitions .lht-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.25rem 0; }
+      #link-health-transitions .lht-badge { font-size: 0.75rem; letter-spacing: 0.04em; color: #e5e7eb; }
+      #link-health-transitions .lht-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
+      #link-health-transitions .lht-dim { opacity: 0.6; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.23.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.23.0)</p>
+      <h1>Magneto — v0.24.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.24.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -784,6 +797,13 @@
         <div class="lh-body" role="group" aria-label="Sabretooth link: loading"><p class="lh-msg lh-loading" aria-hidden="true">loading…</p></div>
       </section>
 
+      <!-- v1.121: read-only Sabretooth link-health transitions. Own 30 s chain. Query presets only. -->
+      <section id="link-health-transitions" data-link-health-transitions="1" data-state="loading" aria-labelledby="link-health-transitions-title">
+        <h2 id="link-health-transitions-title">Sabretooth link · transitions · read-only</h2>
+        <p class="lht-caption">Memory-only ring (resets on API restart; LWT can arrive up to ~45 s after loss).</p>
+        <div class="lht-body" role="group" aria-label="Sabretooth link transitions: loading"><p class="lht-msg lht-grey">loading…</p></div>
+      </section>
+
       <section>
         <h2>Sabretooth DHT</h2>
         <p id="dht" class="err">loading…</p>
@@ -1007,6 +1027,7 @@
       </div>
 
     </main>
+    <script src="link-health-transitions.js"></script>
     <script src="errtext.js"></script>
     <script src="continuity.js"></script>
     <script src="power-stats.js"></script>

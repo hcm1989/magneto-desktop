@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.121 — Sabretooth link-health transitions
+
+Read-only **Sabretooth link · transitions · read-only** card in the Sabretooth group, after Sabretooth link and before Sabretooth DHT. It shows the API's own in-memory link ring from `GET /telemetry/sabretooth/link-health/transitions?window_s=N&limit=M` (magneto-api 0.130.0) through the Rust command `fetch_sabretooth_link_health_transitions`. Window presets are 15m, 1h, 6h and 24h; limit presets are 50, 200 and 500. The card polls on its own 30 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present, then re-validates the window and limit, and returns `{code, body, reason}`. The renderer validates the body strictly. Last-known rows stay visible, dimmed, under an error banner. Version **0.24.0**.
+
+- `scripts/check-link-health-transitions.mjs` (DLT1–DLT22) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `24b054fc`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DLT22).
+- The loopback fake is `scripts/fake-magneto-api-v1121.mjs` on 127.0.0.1:8765. It is not in CI. The dummy token is named only in `scripts/` and `docs/v1121-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v1121-prove-steps.md`. No screenshots are committed.
+
 ## v1.118 — Sabretooth LED mode
 
 Read-only **Sabretooth LED · mode · read-only** card in the Sabretooth group, after Sabretooth DHT history and before Relays. It shows the API's own LED strip modes from `GET /telemetry/sabretooth/led/mode` (magneto-api 0.129.0) through the zero-argument Rust command `fetch_sabretooth_led_mode`. Exactly two rows: LED Asteroid M and LED Outdoor. Home Assistant owns mode writes. The card polls on its own 30 s chain, paused while the window is hidden. Rust returns `{code, body, reason}`; the renderer validates the body strictly. Last-known values stay visible, dimmed, under an error banner. Version **0.23.0**.
