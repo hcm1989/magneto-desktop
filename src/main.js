@@ -2371,3 +2371,46 @@ function startDailyCost() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startDailyCost);
 else startDailyCost();
 // v1.109 daily-cost wiring end
+
+// v1.112 dht-history wiring begin
+// On-demand only. Not on the 12 s tick and not on Refresh. fetch_sabretooth_dht_history(window_s, seq).
+// Appended after src/main.js line 2373 on dd968631 so MAIN_PREFIX_SHA 1..1866 stays frozen.
+let dhtHistoryCtrl = null;
+function startDhtHistory() {
+  const host = document.getElementById("dht-history");
+  if (!host || !window.DhtHistory || dhtHistoryCtrl) return;
+  const DH = window.DhtHistory;
+  if (typeof host.querySelector !== "function") return;
+  const winIn = host.querySelector("#dhh-window");
+  const applyBtn = host.querySelector("[data-apply]");
+  const refreshBtn = host.querySelector("[data-refresh]");
+  if (!winIn || !applyBtn || !refreshBtn) return;
+  DH.renderDhtHistoryCard(host, DH.buildDhtHistoryCard(DH.createDhtHistoryState()));
+  dhtHistoryCtrl = DH.createDhtHistoryController({
+    fetchFn: async (windowS, seq) => {
+      try {
+        const args = {};
+        args["window_s"] = windowS;
+        args["seq"] = seq;
+        return DH.fromInvoke(await invoke("fetch_sabretooth_dht_history", args));
+      } catch (e2) {
+        return DH.fromInvoke(null);
+      }
+    },
+    onCard: (card) => DH.renderDhtHistoryCard(host, card),
+  });
+  host.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => { void dhtHistoryCtrl.select(Number(btn.getAttribute("data-preset"))); });
+  });
+  winIn.addEventListener("input", () => dhtHistoryCtrl.setCustom(winIn.value));
+  applyBtn.addEventListener("click", () => { void dhtHistoryCtrl.apply(); });
+  refreshBtn.addEventListener("click", () => { void dhtHistoryCtrl.refresh(); });
+  host.addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (t && t.getAttribute && t.getAttribute("data-again") === "1") void dhtHistoryCtrl.again();
+  });
+  void dhtHistoryCtrl.start();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startDhtHistory);
+else startDhtHistory();
+// v1.112 dht-history wiring end

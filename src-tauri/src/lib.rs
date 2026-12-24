@@ -2979,7 +2979,8 @@ pub fn run() {
             fetch_energy_weeks_cost,
             fetch_energy_window_cost,
             fetch_energy_daily,
-            fetch_energy_daily_cost
+            fetch_energy_daily_cost,
+            fetch_sabretooth_dht_history
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -3740,6 +3741,234 @@ async fn fetch_energy_daily_cost(days: i64, seq: u64) -> Result<serde_json::Valu
                 Ok(daily_cost_pack(None, None, Some("superseded")))
             } else {
                 Ok(daily_cost_pack(None, None, Some("unreachable")))
+            }
+        }
+    }
+}
+
+// v1.112: GET /telemetry/sabretooth/dht/history?window_s=N (magneto-api 0.128.0).
+// seq orders this one slot. A newer seq aborts the older request. Fail-closed pick:
+// exact key sets at all 7 object levels, and source must equal the contract literal.
+// schema_version is sealed and passed through; JS normalizeDhtHistory emits E_SCHEMA
+// when schema_version != 1. Token presence is checked before the 60..=86400 range.
+const DHT_HISTORY_PATH: &str = "/telemetry/sabretooth/dht/history";
+const DHT_HISTORY_SOURCE: &str = "dht_stats_ring";
+const DHT_HISTORY_TOP_KEYS: [&str; 14] = [
+    "schema_version", "source", "as_of", "as_of_t", "window_s", "covered_s", "complete", "truncated",
+    "counter", "api_mqtt", "last", "temperature_c", "humidity_pct", "ring",
+];
+const DHT_HISTORY_COUNTER_KEYS: [&str; 5] = ["boot_t", "start", "uptime_s", "memory_only", "reset_on_restart"];
+const DHT_HISTORY_MQTT_KEYS: [&str; 3] = ["link", "down_for_s", "grace_s"];
+const DHT_HISTORY_LAST_KEYS: [&str; 5] = ["temperature_c", "humidity_pct", "last_live_at", "last_live_at_t", "age_s"];
+const DHT_HISTORY_FIELD_KEYS: [&str; 5] = ["count", "min", "max", "last", "samples"];
+const DHT_HISTORY_RING_KEYS: [&str; 4] = ["cap", "kept_temperature_c", "kept_humidity_pct", "truncated_24h"];
+
+fn dht_history_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+fn dht_history_copy_samples(v: &serde_json::Value) -> Option<serde_json::Value> {
+    let rows = v.as_array()?;
+    let mut out = Vec::with_capacity(rows.len());
+    for row in rows {
+        let pair = row.as_array()?;
+        if pair.len() != 2 {
+            return None;
+        }
+        out.push(serde_json::Value::Array(vec![pair[0].clone(), pair[1].clone()]));
+    }
+    Some(serde_json::Value::Array(out))
+}
+
+fn dht_history_pick_field(v: &serde_json::Value) -> Option<serde_json::Value> {
+    let obj = v.as_object()?;
+    if !energy_daily_exact_keys(obj, &DHT_HISTORY_FIELD_KEYS) {
+        return None;
+    }
+    let mut out = weeks_copy(obj, &DHT_HISTORY_FIELD_KEYS);
+    out.insert("samples".into(), dht_history_copy_samples(obj.get("samples")?)?);
+    Some(serde_json::Value::Object(out))
+}
+
+/// Fail-closed seal: exact 14 / 5 / 3 / 5 / 5 / 5 / 4 keys, source is the contract literal.
+/// schema_version is copied as-is; this pick does not reject schema_version != 1.
+fn dht_history_pick(v: &serde_json::Value) -> Option<serde_json::Value> {
+    let obj = v.as_object()?;
+    if !energy_daily_exact_keys(obj, &DHT_HISTORY_TOP_KEYS) {
+        return None;
+    }
+    let source = obj.get("source")?.as_str()?;
+    if source != DHT_HISTORY_SOURCE {
+        return None;
+    }
+    let counter = obj.get("counter")?.as_object()?;
+    if !energy_daily_exact_keys(counter, &DHT_HISTORY_COUNTER_KEYS) {
+        return None;
+    }
+    let mqtt = obj.get("api_mqtt")?.as_object()?;
+    if !energy_daily_exact_keys(mqtt, &DHT_HISTORY_MQTT_KEYS) {
+        return None;
+    }
+    let last = obj.get("last")?.as_object()?;
+    if !energy_daily_exact_keys(last, &DHT_HISTORY_LAST_KEYS) {
+        return None;
+    }
+    let ring = obj.get("ring")?.as_object()?;
+    if !energy_daily_exact_keys(ring, &DHT_HISTORY_RING_KEYS) {
+        return None;
+    }
+    let temperature = dht_history_pick_field(obj.get("temperature_c")?)?;
+    let humidity = dht_history_pick_field(obj.get("humidity_pct")?)?;
+    let mut out = weeks_copy(obj, &DHT_HISTORY_TOP_KEYS);
+    out.insert("counter".into(), serde_json::Value::Object(weeks_copy(counter, &DHT_HISTORY_COUNTER_KEYS)));
+    out.insert("api_mqtt".into(), serde_json::Value::Object(weeks_copy(mqtt, &DHT_HISTORY_MQTT_KEYS)));
+    out.insert("last".into(), serde_json::Value::Object(weeks_copy(last, &DHT_HISTORY_LAST_KEYS)));
+    out.insert("temperature_c".into(), temperature);
+    out.insert("humidity_pct".into(), humidity);
+    out.insert("ring".into(), serde_json::Value::Object(weeks_copy(ring, &DHT_HISTORY_RING_KEYS)));
+    Some(serde_json::Value::Object(out))
+}
+
+fn dht_history_window_ok(window_s: i64) -> bool {
+    window_s >= 60 && window_s <= 86400
+}
+
+fn dht_history_503(body: Option<&serde_json::Value>) -> &'static str {
+    match body.and_then(|b| b.get("detail")).and_then(|d| d.as_str()) {
+        Some("no live dht samples yet") => "wait",
+        _ => "http_error",
+    }
+}
+
+enum DhtHistoryOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    Unavailable(Option<serde_json::Value>),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn dht_history_result(outcome: DhtHistoryOutcome) -> serde_json::Value {
+    match outcome {
+        DhtHistoryOutcome::ClientBuild => dht_history_pack(None, None, Some("unreachable")),
+        DhtHistoryOutcome::Send { timeout: true } => dht_history_pack(None, None, Some("timeout")),
+        DhtHistoryOutcome::Send { timeout: false } => dht_history_pack(None, None, Some("unreachable")),
+        DhtHistoryOutcome::Status(401) | DhtHistoryOutcome::Status(403) => {
+            dht_history_pack(Some(401), None, Some("unauthorized"))
+        }
+        DhtHistoryOutcome::Status(404) => dht_history_pack(Some(404), None, Some("not_found")),
+        DhtHistoryOutcome::Status(code) => dht_history_pack(Some(code), None, Some("http_error")),
+        DhtHistoryOutcome::Unavailable(body) => dht_history_pack(Some(503), None, Some(dht_history_503(body.as_ref()))),
+        DhtHistoryOutcome::BodyRead { timeout: true } => dht_history_pack(None, None, Some("timeout")),
+        DhtHistoryOutcome::BodyRead { timeout: false } => dht_history_pack(Some(200), None, Some("bad_json")),
+        DhtHistoryOutcome::Json(body) => match dht_history_pick(&body) {
+            Some(picked) => dht_history_pack(Some(200), Some(picked), None),
+            None => dht_history_pack(Some(200), None, Some("bad_payload")),
+        },
+    }
+}
+
+struct DhtHistorySlot {
+    seq: u64,
+    gen: u64,
+    inflight: bool,
+    abort: Option<tokio::task::AbortHandle>,
+}
+
+static DHT_HISTORY_SLOT: std::sync::Mutex<DhtHistorySlot> =
+    std::sync::Mutex::new(DhtHistorySlot { seq: 0, gen: 0, inflight: false, abort: None });
+
+fn dht_history_lock() -> std::sync::MutexGuard<'static, DhtHistorySlot> {
+    DHT_HISTORY_SLOT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+struct DhtHistoryClear {
+    gen: u64,
+}
+
+impl Drop for DhtHistoryClear {
+    fn drop(&mut self) {
+        let mut slot = dht_history_lock();
+        if slot.gen == self.gen {
+            slot.inflight = false;
+            slot.abort = None;
+        }
+    }
+}
+
+async fn dht_history_perform(window_s: i64, tok: String, gen: u64) -> serde_json::Value {
+    let _guard = DhtHistoryClear { gen };
+    let Ok(client) = http() else {
+        return dht_history_result(DhtHistoryOutcome::ClientBuild);
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return dht_history_result(DhtHistoryOutcome::ClientBuild);
+    };
+    let url = base_url() + DHT_HISTORY_PATH + "?window_s=" + &window_s.to_string();
+    let res = match client.get(url).header(reqwest::header::AUTHORIZATION, auth).send().await {
+        Ok(r) => r,
+        Err(e) => return dht_history_result(DhtHistoryOutcome::Send { timeout: e.is_timeout() }),
+    };
+    let code = res.status().as_u16();
+    if code == 503 {
+        return dht_history_result(DhtHistoryOutcome::Unavailable(res.json::<serde_json::Value>().await.ok()));
+    }
+    if code != 200 {
+        return dht_history_result(DhtHistoryOutcome::Status(code));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => dht_history_result(DhtHistoryOutcome::Json(body)),
+        Err(e) => dht_history_result(DhtHistoryOutcome::BodyRead { timeout: e.is_timeout() }),
+    }
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_dht_history(window_s: i64, seq: u64) -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(dht_history_pack(None, None, Some("token_unset")));
+    };
+    if !dht_history_window_ok(window_s) {
+        return Ok(dht_history_pack(None, None, Some("invalid_window")));
+    }
+    let (old, gen) = {
+        let mut slot = dht_history_lock();
+        if slot.inflight && seq <= slot.seq {
+            return Ok(dht_history_pack(None, None, Some("superseded")));
+        }
+        let old = slot.abort.take();
+        slot.seq = seq;
+        slot.gen = slot.gen.wrapping_add(1);
+        slot.inflight = true;
+        (old, slot.gen)
+    };
+    if let Some(handle) = old {
+        handle.abort();
+    }
+    let join = tokio::spawn(dht_history_perform(window_s, tok, gen));
+    let abort = join.abort_handle();
+    {
+        let mut slot = dht_history_lock();
+        if slot.gen == gen {
+            slot.abort = Some(abort);
+        } else {
+            abort.abort();
+        }
+    }
+    match join.await {
+        Ok(value) => {
+            if dht_history_lock().gen != gen {
+                Ok(dht_history_pack(None, None, Some("superseded")))
+            } else {
+                Ok(value)
+            }
+        }
+        Err(_) => {
+            if dht_history_lock().gen != gen {
+                Ok(dht_history_pack(None, None, Some("superseded")))
+            } else {
+                Ok(dht_history_pack(None, None, Some("unreachable")))
             }
         }
     }
@@ -9849,5 +10078,392 @@ mod daily_cost_tests {
         env(&base2);
         let payload = call(&rt(), 31, 42);
         assert_eq!(payload["reason"], "bad_payload");
+    }
+}
+
+#[cfg(test)]
+mod dht_history_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-dht-history";
+    const OK: &str = include_str!("../../scripts/fixtures/dht-history-bodies/ok-1h.json");
+
+    fn stop_if_ancestor_env() {
+        let mut dir = std::env::current_dir().expect("cwd");
+        loop {
+            if dir.join(".env").exists() {
+                panic!("STOP: ancestor .env present");
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime, window_s: i64, seq: u64) -> serde_json::Value {
+        rt.block_on(async { fetch_sabretooth_dht_history(window_s, seq).await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_slow(delay: Duration, headers: bool, body: &str) -> (String, Arc<Mutex<Vec<String>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            let mut n = 0u32;
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                n += 1;
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                lg.lock().unwrap().push(format!("accept {n} {line}"));
+                if n == 1 {
+                    let t0 = Instant::now();
+                    let _ = s.set_read_timeout(Some(Duration::from_millis(40)));
+                    if !headers {
+                        let _ = write!(
+                            s,
+                            "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                            body.len()
+                        );
+                        let _ = s.flush();
+                    }
+                    let mut closed = false;
+                    while t0.elapsed() < delay {
+                        let mut b = [0u8; 8];
+                        match s.read(&mut b) {
+                            Ok(0) => {
+                                closed = true;
+                                break;
+                            }
+                            Err(e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::TimedOut => {}
+                            Err(_) => {
+                                closed = true;
+                                break;
+                            }
+                            Ok(_) => {}
+                        }
+                    }
+                    lg.lock().unwrap().push(format!("first closed={closed}"));
+                    if !closed {
+                        if headers {
+                            let _ = write!(
+                                s,
+                                "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                                body.len()
+                            );
+                        } else {
+                            let _ = s.write_all(body.as_bytes());
+                        }
+                    }
+                } else {
+                    let _ = write!(
+                        s,
+                        "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                }
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn leak_free(v: &serde_json::Value) {
+        let text = v.to_string();
+        for leaked in [TOKEN, "Bearer", "http://", "no live dht samples yet", "Invalid token", "Not Found", "not configured"] {
+            assert!(!text.contains(leaked), "{leaked}");
+        }
+    }
+
+    #[test]
+    fn dht_history_token_unset_empty_string() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let rt = rt();
+        for blank in ["", "   ", "\t"] {
+            std::env::set_var("MAGNETO_API_TOKEN", blank);
+            let n = log.lock().unwrap().len();
+            let v = call(&rt, 3600, 9);
+            assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+            let bad = call(&rt, 59, 10);
+            assert_eq!(bad["reason"], "token_unset", "token presence is checked before the window range");
+            std::thread::sleep(Duration::from_millis(80));
+            assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
+        }
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+    }
+
+    #[test]
+    fn dht_history_invalid_window_sends_nothing() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        assert!(!dht_history_window_ok(59));
+        assert!(!dht_history_window_ok(86401));
+        assert!(!dht_history_window_ok(0));
+        assert!(!dht_history_window_ok(-1));
+        assert!(!dht_history_window_ok(i64::MIN));
+        assert!(dht_history_window_ok(60));
+        assert!(dht_history_window_ok(86400));
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let rt = rt();
+        for window_s in [59, 86401, 0, -1, i64::MIN] {
+            let v = call(&rt, window_s, 1);
+            assert_eq!(v["reason"], "invalid_window");
+        }
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "rejected window sends nothing");
+        let lo = call(&rt, 60, 2);
+        assert_eq!(lo["code"], 200);
+        let hi = call(&rt, 86400, 3);
+        assert_eq!(hi["code"], 200);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /telemetry/sabretooth/dht/history?window_s=60 HTTP/1.1");
+        assert_eq!(got[1].0, "GET /telemetry/sabretooth/dht/history?window_s=86400 HTTP/1.1");
+        assert!(got[0].1 && got[1].1, "bearer present");
+    }
+
+    #[test]
+    fn dht_history_statuses_401_403_404_422_503() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let cases = [
+            (401, r#"{"detail":"Invalid token"}"#, 401, "unauthorized"),
+            (403, r#"{"detail":"no"}"#, 401, "unauthorized"),
+            (404, r#"{"detail":"Not Found"}"#, 404, "not_found"),
+            (422, r#"{"detail":[{"type":"greater_than_equal","loc":["query","window_s"]}]}"#, 422, "http_error"),
+            (503, r#"{"detail":"no live dht samples yet"}"#, 503, "wait"),
+            (503, r#"{"detail":"unavailable"}"#, 503, "http_error"),
+            (500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#, 500, "http_error"),
+        ];
+        for (code, raw, want_code, reason) in cases {
+            let (base, _) = serve(code, raw);
+            env(&base);
+            let v = call(&rt, 3600, 4);
+            assert_eq!(v["code"], want_code, "{reason}");
+            assert_eq!(v["reason"], reason, "{reason}");
+            assert!(v["body"].is_null());
+            leak_free(&v);
+        }
+        let (base, _) = serve(200, "{");
+        env(&base);
+        let bad = call(&rt, 3600, 5);
+        assert_eq!(bad["reason"], "bad_json");
+        assert_eq!(dht_history_result(DhtHistoryOutcome::Status(401))["reason"], "unauthorized");
+        assert_eq!(dht_history_result(DhtHistoryOutcome::Status(403))["reason"], "unauthorized");
+        assert_eq!(dht_history_result(DhtHistoryOutcome::Send { timeout: true })["reason"], "timeout");
+        let auth = weeks_bearer(TOKEN).expect("bearer");
+        assert!(auth.is_sensitive(), "weeks_bearer marks the header sensitive");
+        let src = include_str!("lib.rs");
+        let start = src.find("async fn dht_history_perform").expect("perform");
+        let end = src[start..].find("async fn fetch_sabretooth_dht_history").expect("command") + start;
+        let body = &src[start..end];
+        assert!(body.contains("weeks_bearer(&tok)"), "perform builds auth via weeks_bearer");
+        assert!(body.contains("reqwest::header::AUTHORIZATION"));
+    }
+
+    #[test]
+    fn dht_history_pick_seven_levels_and_schema_passthrough() {
+        stop_if_ancestor_env();
+        let body: serde_json::Value = serde_json::from_str(OK).unwrap();
+        let picked = dht_history_pick(&body).expect("pick");
+        assert_eq!(picked.as_object().unwrap().len(), 14);
+        assert_eq!(picked["source"], DHT_HISTORY_SOURCE);
+        assert_eq!(picked["schema_version"], 1);
+        let mut extra = body.clone();
+        extra.as_object_mut().unwrap().insert("priced".into(), json!(true));
+        assert!(dht_history_pick(&extra).is_none());
+        let mut miss = body.clone();
+        miss.as_object_mut().unwrap().remove("ring");
+        assert!(dht_history_pick(&miss).is_none());
+        let mut c6 = body.clone();
+        c6["counter"].as_object_mut().unwrap().insert("extra".into(), json!(1));
+        assert!(dht_history_pick(&c6).is_none());
+        let mut m4 = body.clone();
+        m4["api_mqtt"].as_object_mut().unwrap().insert("extra".into(), json!(1));
+        assert!(dht_history_pick(&m4).is_none());
+        let mut l6 = body.clone();
+        l6["last"].as_object_mut().unwrap().insert("extra".into(), json!(1));
+        assert!(dht_history_pick(&l6).is_none());
+        let mut t6 = body.clone();
+        t6["temperature_c"].as_object_mut().unwrap().insert("extra".into(), json!(1));
+        assert!(dht_history_pick(&t6).is_none());
+        let mut h6 = body.clone();
+        h6["humidity_pct"].as_object_mut().unwrap().insert("extra".into(), json!(1));
+        assert!(dht_history_pick(&h6).is_none());
+        let mut r5 = body.clone();
+        r5["ring"].as_object_mut().unwrap().insert("extra".into(), json!(1));
+        assert!(dht_history_pick(&r5).is_none());
+        let mut empty = body.clone();
+        empty["source"] = json!("");
+        assert!(dht_history_pick(&empty).is_none());
+        let mut schema2 = body;
+        schema2["schema_version"] = json!(2);
+        let passed = dht_history_pick(&schema2).expect("schema_version 2 is sealed, not bad_payload");
+        assert_eq!(passed["schema_version"], 2);
+        assert_eq!(dht_history_result(DhtHistoryOutcome::Json(schema2))["reason"], serde_json::Value::Null);
+        assert_eq!(dht_history_result(DhtHistoryOutcome::Json(json!({"nope": true})))["reason"], "bad_payload");
+    }
+
+    #[test]
+    fn dht_history_supersede_and_drop() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve_slow(Duration::from_millis(1500), true, OK);
+        env(&base);
+        let rt = rt();
+        let (older, late, newer, elapsed) = rt.block_on(async {
+            let older = tokio::spawn(fetch_sabretooth_dht_history(3600, 20));
+            tokio::time::sleep(Duration::from_millis(40)).await;
+            let late = fetch_sabretooth_dht_history(3600, 10).await.unwrap();
+            let t0 = Instant::now();
+            let newer = fetch_sabretooth_dht_history(3600, 21).await.unwrap();
+            let older = older.await.unwrap().unwrap();
+            (older, late, newer, t0.elapsed())
+        });
+        assert_eq!(late["reason"], "superseded");
+        assert_eq!(older["reason"], "superseded");
+        assert_eq!(newer["code"], 200, "{newer}");
+        assert!(elapsed < Duration::from_millis(800), "header abort took {elapsed:?}");
+        let t0 = Instant::now();
+        while t0.elapsed() < Duration::from_secs(2) && !log.lock().unwrap().iter().any(|l| l.contains("closed=")) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let lines = log.lock().unwrap().clone();
+        assert!(lines.iter().any(|l| l.contains("closed=true")), "{lines:?}");
+        assert_eq!(lines.iter().filter(|l| l.starts_with("accept")).count(), 2, "{lines:?}");
+        let slot = dht_history_lock();
+        assert!(!slot.inflight, "Drop guard clears inflight");
+        assert!(slot.abort.is_none(), "Drop guard clears abort");
+    }
+
+    #[test]
+    fn dht_history_200_roundtrip_url_and_bearer() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let v = call(&rt(), 3600, 40);
+        assert_eq!(v["code"], 200);
+        assert!(v["reason"].is_null());
+        assert_eq!(v["body"]["window_s"], 3600);
+        assert_eq!(v["body"]["source"], DHT_HISTORY_SOURCE);
+        leak_free(&v);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /telemetry/sabretooth/dht/history?window_s=3600 HTTP/1.1");
+        assert!(got[0].1, "Authorization Bearer present upstream");
+        let (base401, _) = serve(401, r#"{"detail":"Invalid token"}"#);
+        env(&base401);
+        let u = call(&rt(), 3600, 41);
+        assert_eq!(u["reason"], "unauthorized");
+        leak_free(&u);
+        let mut forged: serde_json::Value = serde_json::from_str(OK).unwrap();
+        forged["source"] = json!("forged source");
+        let (base2, _) = serve(200, &forged.to_string());
+        env(&base2);
+        let payload = call(&rt(), 3600, 42);
+        assert_eq!(payload["reason"], "bad_payload");
+    }
+
+    #[test]
+    fn dht_history_timeout_and_unreachable() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve_slow(Duration::from_millis(6500), true, OK);
+        env(&base);
+        let timed = call(&rt(), 3600, 50);
+        assert_eq!(timed["reason"], "timeout");
+        leak_free(&timed);
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        drop(listener);
+        env(&format!("http://{addr}"));
+        let down = call(&rt(), 3600, 51);
+        assert_eq!(down["reason"], "unreachable");
+        leak_free(&down);
+    }
+
+    #[test]
+    fn dht_history_closed_envelope_no_token_or_url() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base, _) = serve(200, OK);
+        env(&base);
+        leak_free(&call(&rt, 3600, 60));
+        let (base401, _) = serve(401, r#"{"detail":"Invalid token"}"#);
+        env(&base401);
+        leak_free(&call(&rt, 3600, 61));
+        let (base503, _) = serve(503, r#"{"detail":"no live dht samples yet"}"#);
+        env(&base503);
+        leak_free(&call(&rt, 3600, 62));
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        leak_free(&call(&rt, 3600, 63));
+        env(&base);
+        leak_free(&call(&rt, 59, 64));
+        let src = include_str!("lib.rs");
+        let gh = src.find("generate_handler!").expect("handler");
+        let block = &src[gh..src[gh..].find(']').unwrap() + gh];
+        let daily = block.find("fetch_energy_daily_cost").expect("daily cost");
+        let hist = block.find("fetch_sabretooth_dht_history").expect("dht history");
+        assert!(hist > daily, "command registered after fetch_energy_daily_cost");
+        let cmd = src.find("async fn fetch_sabretooth_dht_history").expect("command");
+        let cmd_body = &src[cmd..src[cmd..].find("mod energy_today_parse_tests").unwrap() + cmd];
+        let tok_at = cmd_body.find("token_unset").expect("token_unset");
+        let win_at = cmd_body.find("invalid_window").expect("invalid_window");
+        assert!(tok_at < win_at, "token presence is checked before the window range");
     }
 }

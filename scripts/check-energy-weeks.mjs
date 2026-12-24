@@ -619,16 +619,16 @@ function rowEK17(T) {
   const cargo = T.rd("src-tauri/Cargo.toml");
   const lock = T.rd("src-tauri/Cargo.lock");
   const html = T.rd("src/index.html");
-  want(pkg.version, "0.21.0", "package");
-  want(conf.version, "0.21.0", "tauri");
-  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.21\.0"\n/.test(cargo), "cargo");
+  want(pkg.version, "0.22.0", "package");
+  want(conf.version, "0.22.0", "tauri");
+  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.22\.0"\n/.test(cargo), "cargo");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.21.0", "lock package");
-  ok(m && m[1] === "0.21.0", "exactly one magneto-desktop 0.21.0 lock line");
-  ok(html.includes("<title>Magneto \u2014 v0.21.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.21.0</h1>"), "h1");
-  ok(html.includes("desktop v0.21.0)"), "subtitle");
-  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.21.0", "window title");
+  want(m && m[1], "0.22.0", "lock package");
+  ok(m && m[1] === "0.22.0", "exactly one magneto-desktop 0.22.0 lock line");
+  ok(html.includes("<title>Magneto \u2014 v0.22.0</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.22.0</h1>"), "h1");
+  ok(html.includes("desktop v0.22.0)"), "subtitle");
+  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.22.0", "window title");
 }
 
 function rowEK18(T) {
@@ -638,7 +638,7 @@ function rowEK18(T) {
   ok(ci.includes("node scripts/check-energy-weeks.mjs --post-build"), "post-build step");
   ok(ci.includes("cargo test --locked energy_weeks_tests -- --test-threads=1"), "cargo filter");
   ok(ci.includes("test result: ok. 8 passed; 0 failed"), "pinned weeks count");
-  ok(ci.includes("test result: ok. 201 passed; 0 failed"), "unfiltered total");
+  ok(ci.includes("test result: ok. 209 passed; 0 failed"), "unfiltered total");
   ok(ci.includes("WEEKS_BASE: 6732ca1c310a2a3f8b68d3c96e7a497c8a626178"), "fail-on-main pin");
   ok(ci.includes("check-energy-weeks.mjs --fail-on-main --root="), "fail-on-main command");
   ok(ci.includes("EK14 FAIL EK14 no data-energy-weeks section after the months card"), "EK14 row");
