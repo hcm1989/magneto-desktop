@@ -35,7 +35,7 @@ const BASE_BLOBS = {
   "src/errtext.js": "6118f15b93f767c36bab89a6928eb3aa06d2aebbcadb6e957d05df02a32c7d62",
 };
 const HEAD_BLOBS = {
-  "src/main.js": "a69111b70a2ee98ce27ed3bbf7335970529536a693085d0f788f50c66638f966",
+  "src/main.js": "c98468eeb28ece53c12d9aa56d2280421165608cf4c0ada6ba496f6fbc007fd1",
   "src-tauri/src/lib.rs": "804c7f90a44cfefa1ef7dec3b0d1d41b38dacd95c30f67db09cf637788d150a8",
   "src/index.html": "f668c6a0b6bb64c4a68c2525b0ed8b22144e77d3b76fd17e048696a76438071c",
   "src/errtext.js": "6118f15b93f767c36bab89a6928eb3aa06d2aebbcadb6e957d05df02a32c7d62",

@@ -5,7 +5,7 @@
  * Rows DDH1-DDH20. Plain and TZ=America/Los_Angeles end "19/19 PASS, DDH20 SKIP".
  * --post-build ends "20/20 PASS". --only=DDHn runs one row. --root=<dir> runs
  * against another tree. --fail-on-main (needs --root) runs DDH12, DDH13, DDH14 only.
- * --mutants kills M1..M30 on a scratch copy. Built-ins only. Loopback only.
+ * --mutants kills M1..M31 on a scratch copy. Built-ins only. Loopback only.
  * Fixtures are verbatim TestClient bodies of magneto-api 58351f29, pinned by SHA-256.
  * Token-before-range: fetch_sabretooth_dht_history checks token_unset before invalid_window.
  */
@@ -841,7 +841,8 @@ function rowDDH13(T) {
   const prefix = lines.slice(0, 1866).join("\n");
   want(sha(Buffer.from(prefix)), "1131296c578ff7ff2a4ff75377eff135ffbc92de31b0944e1e00b941b299af01", "MAIN_PREFIX_SHA 1-1866");
   const block = main.slice(begin, end);
-  ok(block.includes('invoke("fetch_sabretooth_dht_history"') && block.includes('args["window_s"]') && block.includes('args["seq"]'), "invoke carries window_s seq");
+  ok(block.includes('invoke("fetch_sabretooth_dht_history"') && block.includes('args["windowS"]') && block.includes('args["seq"]'), "invoke carries windowS seq");
+  ok(!block.includes('args["window_s"]'), "invoke rejects snake_case window_s");
   ok((block.match(/invoke\(/g) || []).length === 1, "one invoke");
   const tick = main.slice(0, main.indexOf("window.addEventListener(\"DOMContentLoaded\""));
   ok(!tick.includes("dhtHistoryCtrl") && !tick.includes("fetch_sabretooth_dht_history") && !tick.includes("startDhtHistory"), "not on the 12 s tick");
@@ -1056,6 +1057,7 @@ async function runMutants(root) {
     ["M28", "src-tauri/src/lib.rs", (s) => s.replace('Some("no live dht samples yet") => "wait",', 'Some(_) => "wait",')],
     ["M29", "src-tauri/src/lib.rs", (s) => s.replace("struct DhtHistoryClear {", "struct DhtHistoryClearDropped {")],
     ["M30", "src-tauri/Cargo.lock", (s) => s.replace('name = "muda"\nversion = "0.20.0"', 'name = "muda"\nversion = "0.20.1"')],
+    ["M31", "src/main.js", (s) => s.replace('args["windowS"] = windowS;', 'args["window_s"] = windowS;')],
   ];
   let killed = 0;
   for (const [id, rel, mut] of mutants) {
@@ -1091,8 +1093,8 @@ async function runMutants(root) {
     else console.log(id + " SURVIVED");
     fs.rmSync(dir, { recursive: true, force: true });
   }
-  console.log("mutants: " + killed + "/30 killed");
-  return killed === 30;
+  console.log("mutants: " + killed + "/31 killed");
+  return killed === 31;
 }
 
 if (FAIL_ON_MAIN && !ROOT_ARG) { console.log("FAIL-ON-MAIN STOP --fail-on-main requires --root=<absolute pre-slice tree>"); process.exit(1); }
