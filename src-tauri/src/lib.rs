@@ -2980,7 +2980,8 @@ pub fn run() {
             fetch_energy_window_cost,
             fetch_energy_daily,
             fetch_energy_daily_cost,
-            fetch_sabretooth_dht_history
+            fetch_sabretooth_dht_history,
+            fetch_sabretooth_led_mode
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -3971,6 +3972,70 @@ async fn fetch_sabretooth_dht_history(window_s: i64, seq: u64) -> Result<serde_j
                 Ok(dht_history_pack(None, None, Some("unreachable")))
             }
         }
+    }
+}
+
+// v1.118: GET /telemetry/sabretooth/led/mode (magneto-api 0.129.0). Zero arguments.
+// Closed {code, body, reason} envelope. Rust is transport + status mapper; the JSON
+// body is passed through. Strict schema validation lives in src/led-mode.js.
+const LED_MODE_PATH: &str = "/telemetry/sabretooth/led/mode";
+
+fn led_mode_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+enum LedModeOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn led_mode_result(outcome: LedModeOutcome) -> serde_json::Value {
+    match outcome {
+        LedModeOutcome::ClientBuild => led_mode_pack(None, None, Some("unreachable")),
+        LedModeOutcome::Send { timeout: true } => led_mode_pack(None, None, Some("timeout")),
+        LedModeOutcome::Send { timeout: false } => led_mode_pack(None, None, Some("unreachable")),
+        LedModeOutcome::Status(401) | LedModeOutcome::Status(403) => {
+            led_mode_pack(Some(401), None, Some("unauthorized"))
+        }
+        LedModeOutcome::Status(404) => led_mode_pack(Some(404), None, Some("not_found")),
+        LedModeOutcome::Status(code) => led_mode_pack(Some(code), None, Some("http_error")),
+        LedModeOutcome::BodyRead { timeout: true } => led_mode_pack(None, None, Some("timeout")),
+        LedModeOutcome::BodyRead { timeout: false } => led_mode_pack(Some(200), None, Some("bad_json")),
+        LedModeOutcome::Json(body) => led_mode_pack(Some(200), Some(body), None),
+    }
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_led_mode() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(led_mode_pack(None, None, Some("token_unset")));
+    };
+    let Ok(client) = http() else {
+        return Ok(led_mode_result(LedModeOutcome::ClientBuild));
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return Ok(led_mode_result(LedModeOutcome::ClientBuild));
+    };
+    let res = match client
+        .get(base_url() + LED_MODE_PATH)
+        .header(reqwest::header::AUTHORIZATION, auth)
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(led_mode_result(LedModeOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code != 200 {
+        return Ok(led_mode_result(LedModeOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(led_mode_result(LedModeOutcome::Json(body))),
+        Err(e) => Ok(led_mode_result(LedModeOutcome::BodyRead { timeout: e.is_timeout() })),
     }
 }
 
@@ -10465,5 +10530,249 @@ mod dht_history_tests {
         let tok_at = cmd_body.find("token_unset").expect("token_unset");
         let win_at = cmd_body.find("invalid_window").expect("invalid_window");
         assert!(tok_at < win_at, "token presence is checked before the window range");
+    }
+}
+
+#[cfg(test)]
+mod led_mode_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-led-mode";
+    const OK: &str = include_str!("../../scripts/fixtures/led-mode-bodies/both_solid_retained.json");
+
+    fn stop_if_ancestor_env() {
+        let mut dir = std::env::current_dir().expect("cwd");
+        loop {
+            if dir.join(".env").exists() {
+                panic!("STOP: ancestor .env present");
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime) -> serde_json::Value {
+        rt.block_on(async { fetch_sabretooth_led_mode().await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_slow(delay: Duration, body: &str) -> String {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let _ = read_head(&mut s);
+                std::thread::sleep(delay);
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn leak_free(v: &serde_json::Value) {
+        let text = v.to_string();
+        for leaked in [TOKEN, "Bearer", "http://", "Missing or invalid", "Not Found", "not configured"] {
+            assert!(!text.contains(leaked), "{leaked}");
+        }
+        assert!(v.get("code").is_some() && v.get("body").is_some() && v.get("reason").is_some());
+        assert_eq!(v.as_object().map(|o| o.len()), Some(3));
+    }
+
+    #[test]
+    fn led_mode_token_unset_empty_string() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        let rt = rt();
+        for blank in ["", "   ", "\t"] {
+            std::env::set_var("MAGNETO_API_TOKEN", blank);
+            let n = log.lock().unwrap().len();
+            let v = call(&rt);
+            assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+            std::thread::sleep(Duration::from_millis(80));
+            assert_eq!(log.lock().unwrap().len(), n, "blank token sends no request");
+        }
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+    }
+
+    #[test]
+    fn led_mode_200_roundtrip_url_and_bearer() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, OK);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 200);
+        assert!(v["reason"].is_null());
+        assert_eq!(v["body"]["schema_version"], 1);
+        assert_eq!(v["body"]["strips"][0]["id"], "asteroid-m");
+        assert_eq!(v["body"]["strips"][1]["id"], "outdoor");
+        leak_free(&v);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /telemetry/sabretooth/led/mode HTTP/1.1");
+        assert!(got[0].1, "Authorization Bearer present upstream");
+    }
+
+    #[test]
+    fn led_mode_401_and_403_unauthorized() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base401, _) = serve(401, r#"{"detail":"Missing or invalid Authorization header"}"#);
+        env(&base401);
+        let u = call(&rt);
+        assert_eq!(u["code"], 401);
+        assert_eq!(u["reason"], "unauthorized");
+        assert!(u["body"].is_null());
+        leak_free(&u);
+        let (base403, _) = serve(403, r#"{"detail":"Forbidden"}"#);
+        env(&base403);
+        let f = call(&rt);
+        assert_eq!(f["code"], 401);
+        assert_eq!(f["reason"], "unauthorized");
+        leak_free(&f);
+    }
+
+    #[test]
+    fn led_mode_404_not_found() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(404, r#"{"detail":"Not Found"}"#);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 404);
+        assert_eq!(v["reason"], "not_found");
+        leak_free(&v);
+    }
+
+    #[test]
+    fn led_mode_500_http_error() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 500);
+        assert_eq!(v["reason"], "http_error");
+        leak_free(&v);
+    }
+
+    #[test]
+    fn led_mode_invalid_json_bad_json() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(200, "{");
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], "bad_json");
+        assert!(v["body"].is_null());
+        leak_free(&v);
+    }
+
+    #[test]
+    fn led_mode_timeout_and_unreachable() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let base = serve_slow(Duration::from_millis(6500), OK);
+        env(&base);
+        let timed = call(&rt());
+        assert_eq!(timed["reason"], "timeout");
+        leak_free(&timed);
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        drop(listener);
+        env(&format!("http://{addr}"));
+        let down = call(&rt());
+        assert_eq!(down["reason"], "unreachable");
+        leak_free(&down);
+    }
+
+    #[test]
+    fn led_mode_closed_envelope_and_source_guards() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base, _) = serve(200, OK);
+        env(&base);
+        leak_free(&call(&rt));
+        let (base401, _) = serve(401, r#"{"detail":"Missing or invalid Authorization header"}"#);
+        env(&base401);
+        leak_free(&call(&rt));
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        leak_free(&call(&rt));
+        let src = include_str!("lib.rs");
+        assert!(src.lines().any(|l| l.trim() == "async fn fetch_sabretooth_led_mode() -> Result<serde_json::Value, String> {"));
+        assert!(src.contains("LED_MODE_PATH: &str = \"/telemetry/sabretooth/led/mode\""));
+        let gh = src.find("generate_handler!").expect("handler");
+        let block = &src[gh..src[gh..].find(']').unwrap() + gh];
+        let hist = block.find("fetch_sabretooth_dht_history").expect("dht history");
+        let led = block.find("fetch_sabretooth_led_mode").expect("led mode");
+        assert!(led > hist, "command registered after fetch_sabretooth_dht_history");
+        let cmd = src.find("async fn fetch_sabretooth_led_mode()").expect("command");
+        let cmd_body = &src[cmd..src[cmd..].find("mod energy_today_parse_tests").unwrap() + cmd];
+        let tok_at = cmd_body.find("token_unset").expect("token_unset");
+        let http_at = cmd_body.find("http()").expect("http");
+        assert!(tok_at < http_at, "token_unset before HTTP");
+        assert!(!cmd_body.contains(".post("));
+        assert!(!cmd_body.contains("/control/"));
+        let _ = Instant::now();
+        let _ = ErrorKind::TimedOut;
     }
 }

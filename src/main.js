@@ -2414,3 +2414,27 @@ function startDhtHistory() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startDhtHistory);
 else startDhtHistory();
 // v1.112 dht-history wiring end
+
+// v1.118 led-mode wiring begin
+let ledModeCtrl = null;
+function startLedMode() {
+  const host = document.getElementById("led-mode");
+  if (!host || !window.LedMode || ledModeCtrl) return;
+  const LM = window.LedMode;
+  LM.renderLedModeCard(host, LM.buildLedModeCard(LM.createLedModeState()));
+  ledModeCtrl = LM.createLedModeController({
+    fetchFn: async () => {
+      try {
+        return LM.fromInvoke(await invoke("fetch_sabretooth_led_mode"));
+      } catch (e) {
+        return LM.fromInvoke(null);
+      }
+    },
+    onCard: (card) => LM.renderLedModeCard(host, card),
+    doc: document,
+  });
+  void ledModeCtrl.start();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startLedMode);
+else startLedMode();
+// v1.118 led-mode wiring end

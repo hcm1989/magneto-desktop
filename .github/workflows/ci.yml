@@ -103,6 +103,8 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-daily-cost.mjs
       - run: node scripts/check-dht-history.mjs
       - run: TZ=America/Los_Angeles node scripts/check-dht-history.mjs
+      - run: node scripts/check-led-mode.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-led-mode.mjs
       - name: DDH12-DDH14 must fail on dd968631 (fail-on-main, v1.112)
         env:
           DHT_HISTORY_BASE: dd9686319e042dd79d8725353cf871b911198232
@@ -125,6 +127,27 @@ jobs:
             if [ "$(grep -cxF "$want" <<<"$out")" -ne 1 ]; then echo "STOP want exactly one line: $want"; exit 1; fi
           done
           if ! grep -qxF 'check-dht-history --fail-on-main: 0/3 PASS' <<<"$out"; then echo "STOP want 0/3 PASS"; exit 1; fi
+          if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
+      - name: DLM1 DLM10 DLM12 DLM13 DLM16 must fail on 2b414c5d (fail-on-main, v1.118)
+        env:
+          LED_MODE_BASE: 2b414c5dcd44e059f763dc1ec702cd018f774b34
+        run: |
+          git fetch --depth=1 --no-tags origin "$LED_MODE_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$LED_MODE_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$LED_MODE_BASE"
+          code=0
+          out="$(node scripts/check-led-mode.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^DLM[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 5 ]; then echo "STOP want exactly five row lines"; exit 1; fi
+          if ! grep -qE '^DLM1 FAIL' <<<"$out"; then echo "STOP want DLM1 FAIL"; exit 1; fi
+          if ! grep -qE '^DLM10 FAIL' <<<"$out"; then echo "STOP want DLM10 FAIL"; exit 1; fi
+          if ! grep -qE '^DLM12 FAIL' <<<"$out"; then echo "STOP want DLM12 FAIL"; exit 1; fi
+          if ! grep -qE '^DLM13 FAIL' <<<"$out"; then echo "STOP want DLM13 FAIL"; exit 1; fi
+          if ! grep -qE '^DLM16 FAIL' <<<"$out"; then echo "STOP want DLM16 FAIL"; exit 1; fi
+          if ! grep -qxF 'check-led-mode --fail-on-main: 0/5 PASS' <<<"$out"; then echo "STOP want 0/5 PASS"; exit 1; fi
           if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
       - name: EW25-EW26 must fail on f53233cf (fail-on-main, v1.94)
         env:
@@ -484,12 +507,18 @@ jobs:
           out=$(cargo test --locked dht_history_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 8 passed; 0 failed' || { echo "FAIL: expected 8 passed in dht_history_tests"; exit 1; }
+      - name: cargo test --locked (led mode, v1.118)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked led_mode_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 8 passed; 0 failed' || { echo "FAIL: expected 8 passed in led_mode_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 209 passed; 0 failed' || { echo "FAIL: expected 209 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 217 passed; 0 failed' || { echo "FAIL: expected 217 passed; 0 failed in the unfiltered run"; exit 1; }
       - name: cargo build --locked (app binary for the v1.85 leak scan)
         working-directory: src-tauri
         run: cargo build --locked
@@ -503,6 +532,7 @@ jobs:
       - run: node scripts/check-energy-daily.mjs --post-build
       - run: node scripts/check-daily-cost.mjs --post-build
       - run: node scripts/check-dht-history.mjs --post-build
+      - run: node scripts/check-led-mode.mjs --post-build
       - name: check-midnights and check-months-cost on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1; v1.88 N-69)
         env:
           MIDNIGHTS_DEBUG: '1'
@@ -530,3 +560,5 @@ jobs:
           DAILY_COST_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-daily-cost.mjs" --post-build
           node "$aged/scripts/check-dht-history.mjs"
           DHT_HISTORY_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-dht-history.mjs" --post-build
+          node "$aged/scripts/check-led-mode.mjs"
+          LED_MODE_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-led-mode.mjs" --post-build
