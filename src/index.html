@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.22.0</title>
+    <title>Magneto — v0.23.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -446,12 +446,25 @@
       #dht-history .dhh-grey { color: #6b7280; }
       #dht-history .dhh-axis { display: flex; justify-content: space-between; font-size: 0.72rem; color: #6b7280; font-variant-numeric: tabular-nums; }
       #dht-history .dhh-charts { min-width: 0; }
+      #led-mode { position: relative; overflow: hidden; min-width: 0; cursor: default; }
+      #led-mode h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #led-mode .dlm-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #led-mode .dlm-banner, #led-mode .dlm-msg, #led-mode .dlm-src, #led-mode .dlm-stale, #led-mode .dlm-rejects, #led-mode .dlm-foot { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #led-mode .dlm-amber { color: #f0d78c; }
+      #led-mode .dlm-muted, #led-mode .dlm-grey { color: #6b7280; }
+      #led-mode .dlm-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 0.75rem; row-gap: 0.15rem; padding: 0.35rem 0; border-top: 1px solid #1f2a33; }
+      #led-mode .dlm-label { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: #9ca3af; }
+      #led-mode .dlm-badge { font-size: 1.05rem; font-weight: 600; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+      #led-mode .dlm-neutral { color: #e5e7eb; }
+      #led-mode .dlm-accent { color: #7dd3fc; }
+      #led-mode .dlm-dim { opacity: 0.6; }
+      #led-mode .dlm-foot { font-size: 0.72rem; color: #6b7280; font-variant-numeric: tabular-nums; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.22.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.22.0)</p>
+      <h1>Magneto — v0.23.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.23.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -810,6 +823,14 @@
         </details>
       </section>
 
+      <!-- v1.118: read-only Sabretooth LED mode. Own 30 s chain. Home Assistant owns writes. -->
+      <section id="led-mode" data-led-mode-card="1" data-state="loading" aria-labelledby="led-mode-title">
+        <h2 id="led-mode-title">Sabretooth LED · mode · read-only</h2>
+        <p class="dlm-caption">Reported by Sabretooth over MQTT · change modes in Home Assistant</p>
+        <div class="dlm-body" role="group" aria-label="Sabretooth LED mode: loading"><p class="dlm-msg dlm-grey">loading…</p></div>
+        <p class="dlm-foot" hidden></p>
+      </section>
+
       <!-- v1.29: read-only Relays card (reported by board, coil not verified) — own 10 s chain; no controls -->
       <section id="relay-state" data-relay-card="1" aria-labelledby="relay-state-title" title="Relay state as reported by Sabretooth over MQTT (read-only). The API cannot see whether the board is armed, so ON/OFF is the board's report, not a measured coil.">
         <div class="relay-head">
@@ -989,6 +1010,7 @@
     <script src="errtext.js"></script>
     <script src="continuity.js"></script>
     <script src="power-stats.js"></script>
+    <script src="led-mode.js"></script>
     <script src="eurh.js"></script>
     <script src="billcard.js"></script>
     <script src="energy-cost.js"></script>

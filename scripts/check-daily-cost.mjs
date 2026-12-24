@@ -610,17 +610,17 @@ function rowDDC13(T) {
   const cargo = T.rd("src-tauri/Cargo.toml");
   const lock = T.rd("src-tauri/Cargo.lock");
   const html = T.rd("src/index.html");
-  want(pkg.version, "0.22.0", "package");
-  want(conf.version, "0.22.0", "tauri");
-  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.22\.0"\n/.test(cargo), "cargo");
+  want(pkg.version, "0.23.0", "package");
+  want(conf.version, "0.23.0", "tauri");
+  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.23\.0"\n/.test(cargo), "cargo");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.22.0", "lock package");
+  want(m && m[1], "0.23.0", "lock package");
   const muda = /\n\[\[package\]\]\nname = "muda"\nversion = "([^"]*)"\n/.exec(lock);
   want(muda && muda[1], "0.20.0", "muda stays 0.20.0");
-  ok(html.includes("<title>Magneto \u2014 v0.22.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.22.0</h1>"), "h1");
-  ok(html.includes("desktop v0.22.0)"), "subtitle");
-  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.22.0", "window title");
+  ok(html.includes("<title>Magneto \u2014 v0.23.0</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.23.0</h1>"), "h1");
+  ok(html.includes("desktop v0.23.0)"), "subtitle");
+  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.23.0", "window title");
   const card = T.rd("src/daily-cost.js");
   const stripped = card.replace(/\/\*[\s\S]*?\*\//g, "");
   ok(!/eurh|EDP_/.test(stripped), "zero tariff math names");
@@ -638,7 +638,7 @@ function rowDDC14(T) {
   ok(ci.includes("TZ=America/Los_Angeles node scripts/check-daily-cost.mjs"), "LA step");
   ok(ci.includes("node scripts/check-daily-cost.mjs --post-build"), "post-build step");
   ok(ci.includes("cargo test --locked daily_cost_tests"), "cargo filter");
-  ok(ci.includes("test result: ok. 209 passed; 0 failed"), "unfiltered total");
+  ok(ci.includes("test result: ok. 217 passed; 0 failed"), "unfiltered total");
   ok(ci.includes("8d147442c302ba5686519eaf498834755233f9bd"), "fail-on-main pin");
   ok(ci.includes("check-daily-cost.mjs --fail-on-main --root="), "fail-on-main command");
 }

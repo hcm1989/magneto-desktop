@@ -613,7 +613,7 @@ function rowEW15(T) {
     "scripts/check-midnights.mjs",
     "scripts/check-months-cost.mjs",
   ];
-  for (const rel of pins) ok(T.rd(rel).includes("209 passed") || T.rd(rel).includes("UNFILTERED = 209"), "159 in " + rel);
+  for (const rel of pins) ok(T.rd(rel).includes("217 passed") || T.rd(rel).includes("UNFILTERED = 217"), "159 in " + rel);
   ok(!T.rd(".github/workflows/ci.yml").includes("143 passed"), "old pin gone");
 }
 function countIn(buf, needle) {
@@ -645,12 +645,12 @@ function rowEW17(T) {
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
   const cargo = T.rd("src-tauri/Cargo.toml");
   const cap = JSON.parse(T.rd("src-tauri/capabilities/default.json"));
-  want(pkg.version, "0.22.0", "package");
-  want(conf.version, "0.22.0", "tauri");
-  ok(/version = "0\.22\.0"/.test(cargo), "cargo");
+  want(pkg.version, "0.23.0", "package");
+  want(conf.version, "0.23.0", "tauri");
+  ok(/version = "0\.23\.0"/.test(cargo), "cargo");
   want(conf.app.security.csp["connect-src"], "ipc: http://ipc.localhost", "csp");
   ok(J(cap.permissions) === J(["core:default"]) && !cap.remote, "capabilities");
-  ok(T.rd("src/index.html").includes("Magneto — v0.22.0"), "title");
+  ok(T.rd("src/index.html").includes("Magneto — v0.23.0"), "title");
   const deps = cargo.slice(cargo.indexOf("[dependencies]"), cargo.indexOf("[profile"));
   for (const name of deps.match(/^([a-z0-9_-]+) =/gm).map((s) => s.split(" ")[0])) {
     ok(["tauri", "serde", "serde_json", "reqwest", "dotenvy", "tokio"].includes(name), "dep " + name);
