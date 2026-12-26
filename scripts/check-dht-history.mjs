@@ -888,17 +888,17 @@ function rowDDH15(T) {
   const cargo = T.rd("src-tauri/Cargo.toml");
   const lock = T.rd("src-tauri/Cargo.lock");
   const html = T.rd("src/index.html");
-  want(pkg.version, "0.24.0", "package");
-  want(conf.version, "0.24.0", "tauri");
-  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.24\.0"\n/.test(cargo), "cargo");
+  want(pkg.version, "0.25.0", "package");
+  want(conf.version, "0.25.0", "tauri");
+  ok(/\[package\]\nname = "magneto-desktop"\nversion = "0\.25\.0"\n/.test(cargo), "cargo");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.24.0", "lock package");
+  want(m && m[1], "0.25.0", "lock package");
   const muda = /\n\[\[package\]\]\nname = "muda"\nversion = "([^"]*)"\n/.exec(lock);
   want(muda && muda[1], "0.20.0", "muda stays 0.20.0");
-  ok(html.includes("<title>Magneto \u2014 v0.24.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.24.0</h1>"), "h1");
-  ok(html.includes("desktop v0.24.0)"), "subtitle");
-  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.24.0", "window title");
+  ok(html.includes("<title>Magneto \u2014 v0.25.0</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.25.0</h1>"), "h1");
+  ok(html.includes("desktop v0.25.0)"), "subtitle");
+  ok(conf.app.windows.length === 1 && conf.app.windows[0].title === "Magneto \u2014 v0.25.0", "window title");
 }
 
 function rowDDH16(T) {
@@ -908,7 +908,7 @@ function rowDDH16(T) {
   ok(ci.includes("node scripts/check-dht-history.mjs --post-build"), "post-build step");
   ok(ci.includes("cargo test --locked dht_history_tests"), "cargo filter");
   ok(ci.includes("test result: ok. 8 passed; 0 failed") && ci.includes("dht_history_tests"), "8 passed");
-  ok(ci.includes("test result: ok. 227 passed; 0 failed"), "unfiltered total");
+  ok(ci.includes("test result: ok. 237 passed; 0 failed"), "unfiltered total");
   ok(ci.includes("dd9686319e042dd79d8725353cf871b911198232"), "fail-on-main pin");
   ok(ci.includes("check-dht-history.mjs --fail-on-main --root="), "fail-on-main command");
   ok(ci.includes('node "$aged/scripts/check-dht-history.mjs"'), "aged copy");

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.24.0</title>
+    <title>Magneto — v0.25.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -472,12 +472,25 @@
       #link-health-transitions .lht-badge { font-size: 0.75rem; letter-spacing: 0.04em; color: #e5e7eb; }
       #link-health-transitions .lht-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
       #link-health-transitions .lht-dim { opacity: 0.6; }
+      #power-continuity-gaps { position: relative; overflow: hidden; min-width: 0; }
+      #power-continuity-gaps h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #power-continuity-gaps .pcg-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #power-continuity-gaps .pcg-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+      #power-continuity-gaps button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
+      #power-continuity-gaps button[aria-pressed="true"] { border-color: #7dd3fc; color: #7dd3fc; }
+      #power-continuity-gaps .pcg-banner, #power-continuity-gaps .pcg-msg, #power-continuity-gaps .pcg-summary, #power-continuity-gaps .pcg-row { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #power-continuity-gaps .pcg-amber { color: #f0d78c; }
+      #power-continuity-gaps .pcg-grey { color: #6b7280; }
+      #power-continuity-gaps .pcg-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.25rem 0; }
+      #power-continuity-gaps .pcg-badge { font-size: 0.75rem; letter-spacing: 0.04em; color: #e5e7eb; }
+      #power-continuity-gaps .pcg-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
+      #power-continuity-gaps .pcg-dim { opacity: 0.6; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.24.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.24.0)</p>
+      <h1>Magneto — v0.25.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.25.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -606,6 +619,13 @@
       <section id="mystique-power-stats" aria-label="Mystique power stats">
         <h2>Mystique power stats · read-only</h2>
         <p class="ps-muted">loading…</p>
+      </section>
+
+      <!-- v1.124: read-only Mystique power continuity gaps. Own 30 s chain. Query presets only. -->
+      <section id="power-continuity-gaps" data-power-continuity-gaps="1" data-state="loading" aria-labelledby="power-continuity-gaps-title">
+        <h2 id="power-continuity-gaps-title">Mystique continuity · gaps · read-only</h2>
+        <p class="pcg-caption">Receive holes in power_w as classified by magneto-api, not Mystique uptime.</p>
+        <div class="pcg-body" role="group" aria-label="Mystique continuity gaps: loading"><p class="pcg-msg pcg-grey">loading…</p></div>
       </section>
 
       <section aria-label="Mystique bill check">
@@ -1027,6 +1047,7 @@
       </div>
 
     </main>
+    <script src="power-continuity-gaps.js"></script>
     <script src="link-health-transitions.js"></script>
     <script src="errtext.js"></script>
     <script src="continuity.js"></script>

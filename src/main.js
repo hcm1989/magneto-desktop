@@ -2471,3 +2471,36 @@ function startLinkHealthTransitions() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startLinkHealthTransitions);
 else startLinkHealthTransitions();
 // v1.121 link-health-transitions wiring end
+
+// v1.124 power-continuity-gaps wiring begin
+let powerContinuityGapsCtrl = null;
+function startPowerContinuityGaps() {
+  const host = document.getElementById("power-continuity-gaps");
+  if (!host || !window.PowerContinuityGaps || powerContinuityGapsCtrl) return;
+  const PG = window.PowerContinuityGaps;
+  PG.renderGapsCard(host, PG.buildGapsCard(PG.createGapsState()));
+  powerContinuityGapsCtrl = PG.createGapsPoller({
+    fetchFn: async (windowS, limit) => {
+      try {
+        const args = {};
+        args["windowS"] = windowS;
+        args["limit"] = limit;
+        return PG.fromInvoke(await invoke("fetch_mystique_power_continuity_gaps", args), windowS, limit);
+      } catch (e) {
+        return PG.fromInvoke(null);
+      }
+    },
+    onCard: (card) => PG.renderGapsCard(host, card),
+    doc: document,
+  });
+  powerContinuityGapsCtrl.start();
+  host.addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (!t || !t.getAttribute) return;
+    if (t.getAttribute("data-window-preset")) void powerContinuityGapsCtrl.selectWindow(Number(t.getAttribute("data-window-preset")));
+    if (t.getAttribute("data-limit-preset")) void powerContinuityGapsCtrl.selectLimit(Number(t.getAttribute("data-limit-preset")));
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startPowerContinuityGaps);
+else startPowerContinuityGaps();
+// v1.124 power-continuity-gaps wiring end

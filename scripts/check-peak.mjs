@@ -27,7 +27,7 @@ const lib = read("src-tauri/src/lib.rs");
 const conf = read("src-tauri/tauri.conf.json");
 
 // --- Wiring (fail on main) ---
-assert(html.includes("<title>Magneto — v0.24.0</title>") && conf.includes('"title": "Magneto — v0.24.0"'), "titles v1.52");
+assert(html.includes("<title>Magneto — v0.25.0</title>") && conf.includes('"title": "Magneto — v0.25.0"'), "titles v1.52");
 assert(/<p id="power" class="err">loading…<\/p>\s*(?:<!--[^]*?-->\s*)?<p id="power-peak"[^>]*>/.test(html), "#power-peak is the sibling right after #power (not inside it)");
 assert(/<script src="offline\.js"><\/script>\s*<script src="peak\.js"><\/script>\s*(?:<script src="nearlimit\.js"><\/script>\s*)?(?:<script src="inputs\.js"><\/script>\s*)?(?:<script src="loadshed\.js"><\/script>\s*)?(?:<script src="loadshed-summary\.js"><\/script>\s*)?(?:<script src="bus\.js"><\/script>\s*)?(?:<script src="relays\.js"><\/script>\s*)?(?:<script src="link-health\.js"><\/script>\s*)?(?:<script src="window-cost\.js"><\/script>\s*)?(?:<script src="energy-daily\.js"><\/script>\s*)?(?:<script src="daily-cost\.js"><\/script>\s*)?(?:<script src="leaves-age\.js"><\/script>\s*)?(?:<script src="weeks-cost\.js"><\/script>\s*)?(?:<script src="energy-weeks\.js"><\/script>\s*)?(?:<script src="dht-stats\.js"><\/script>\s*)?(?:<script src="energy-months\.js"><\/script>\s*)?(?:<script src="integrity-card\.js"><\/script>\s*)?(?:<script src="energy-window\.js"><\/script>\s*)?(?:<script src="months-cost\.js"><\/script>\s*)?(?:<script src="midnights\.js"><\/script>\s*)?<script src="main\.js">/.test(html), "peak.js loaded before main.js");
 assert(main.includes('invoke("fetch_mystique_power_peak")'), "main.js invokes fetch_mystique_power_peak");
@@ -43,7 +43,7 @@ assert(/status\.as_u16\(\) == 503[\s\S]{0,80}no peak yet/.test(lib), "503 → no
 assert(/status\.as_u16\(\) == 401[\s\S]{0,80}peak unavailable/.test(lib), "401 → peak unavailable");
 assert(read(".github/workflows/ci.yml").includes("node scripts/check-peak.mjs"), "CI runs check-peak");
 assert(read(".github/workflows/ci.yml").includes("cargo test --locked power_peak_parse"), "CI runs power_peak_parse");
-assert(JSON.parse(read("package.json") || "{}").version === "0.24.0" && /"version": "0\.24\.0"/.test(conf) && /^version = "0\.24\.0"/m.test(read("src-tauri/Cargo.toml")), "packages stay 0.24.0");
+assert(JSON.parse(read("package.json") || "{}").version === "0.25.0" && /"version": "0\.25\.0"/.test(conf) && /^version = "0\.25\.0"/m.test(read("src-tauri/Cargo.toml")), "packages stay 0.25.0");
 
 // --- Model (real src/peak.js) ---
 const ctx = { window: {}, Number, Math };

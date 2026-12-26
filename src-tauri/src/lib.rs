@@ -2982,7 +2982,8 @@ pub fn run() {
             fetch_energy_daily_cost,
             fetch_sabretooth_dht_history,
             fetch_sabretooth_led_mode,
-            fetch_sabretooth_link_health_transitions
+            fetch_sabretooth_link_health_transitions,
+            fetch_mystique_power_continuity_gaps
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -4113,6 +4114,94 @@ async fn fetch_sabretooth_link_health_transitions(window_s: i64, limit: i64) -> 
     match res.json::<serde_json::Value>().await {
         Ok(body) => Ok(link_health_transitions_result(LinkHealthTransitionsOutcome::Json(body))),
         Err(e) => Ok(link_health_transitions_result(LinkHealthTransitionsOutcome::BodyRead { timeout: e.is_timeout() })),
+    }
+}
+
+// v1.124: GET /telemetry/mystique/power/continuity/gaps?window_s=N&limit=M
+// (magneto-api 0.131.0). Two arguments. Closed {code, body, reason} envelope.
+// Rust is transport + status mapper; the JSON body is passed through. Strict
+// schema validation lives in src/power-continuity-gaps.js. token() is checked
+// before the 60..=3600 / 1..=500 range. GET only.
+const CONTINUITY_GAPS_PATH: &str = "/telemetry/mystique/power/continuity/gaps";
+
+fn continuity_gaps_window_ok(window_s: i64) -> bool {
+    (60..=3600).contains(&window_s)
+}
+
+fn continuity_gaps_limit_ok(limit: i64) -> bool {
+    (1..=500).contains(&limit)
+}
+
+fn continuity_gaps_pack(code: Option<u16>, body: Option<serde_json::Value>, reason: Option<&str>) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason })
+}
+
+enum ContinuityGapsOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    Unavailable(Option<serde_json::Value>),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn continuity_gaps_503(body: Option<&serde_json::Value>) -> &'static str {
+    match body.and_then(|b| b.get("detail")).and_then(|d| d.as_str()) {
+        Some("no power_w history yet") => "waiting",
+        _ => "http_error",
+    }
+}
+
+fn continuity_gaps_result(outcome: ContinuityGapsOutcome) -> serde_json::Value {
+    match outcome {
+        ContinuityGapsOutcome::ClientBuild => continuity_gaps_pack(None, None, Some("unreachable")),
+        ContinuityGapsOutcome::Send { timeout: true } => continuity_gaps_pack(None, None, Some("timeout")),
+        ContinuityGapsOutcome::Send { timeout: false } => continuity_gaps_pack(None, None, Some("unreachable")),
+        ContinuityGapsOutcome::Status(401) | ContinuityGapsOutcome::Status(403) => {
+            continuity_gaps_pack(Some(401), None, Some("unauthorized"))
+        }
+        ContinuityGapsOutcome::Status(404) => continuity_gaps_pack(Some(404), None, Some("not_found")),
+        ContinuityGapsOutcome::Status(code) => continuity_gaps_pack(Some(code), None, Some("http_error")),
+        ContinuityGapsOutcome::Unavailable(body) => continuity_gaps_pack(Some(503), None, Some(continuity_gaps_503(body.as_ref()))),
+        ContinuityGapsOutcome::BodyRead { timeout: true } => continuity_gaps_pack(None, None, Some("timeout")),
+        ContinuityGapsOutcome::BodyRead { timeout: false } => continuity_gaps_pack(Some(200), None, Some("bad_json")),
+        ContinuityGapsOutcome::Json(body) => continuity_gaps_pack(Some(200), Some(body), None),
+    }
+}
+
+#[tauri::command]
+async fn fetch_mystique_power_continuity_gaps(window_s: i64, limit: i64) -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(continuity_gaps_pack(None, None, Some("token_unset")));
+    };
+    if !continuity_gaps_window_ok(window_s) {
+        return Ok(continuity_gaps_pack(None, None, Some("invalid_window")));
+    }
+    if !continuity_gaps_limit_ok(limit) {
+        return Ok(continuity_gaps_pack(None, None, Some("invalid_limit")));
+    }
+    let Ok(client) = http() else {
+        return Ok(continuity_gaps_result(ContinuityGapsOutcome::ClientBuild));
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return Ok(continuity_gaps_result(ContinuityGapsOutcome::ClientBuild));
+    };
+    let url = base_url() + CONTINUITY_GAPS_PATH + "?window_s=" + &window_s.to_string() + "&limit=" + &limit.to_string();
+    let res = match client.get(url).header(reqwest::header::AUTHORIZATION, auth).send().await {
+        Ok(r) => r,
+        Err(e) => return Ok(continuity_gaps_result(ContinuityGapsOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code == 503 {
+        return Ok(continuity_gaps_result(ContinuityGapsOutcome::Unavailable(res.json::<serde_json::Value>().await.ok())));
+    }
+    if code != 200 {
+        return Ok(continuity_gaps_result(ContinuityGapsOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(continuity_gaps_result(ContinuityGapsOutcome::Json(body))),
+        Err(e) => Ok(continuity_gaps_result(ContinuityGapsOutcome::BodyRead { timeout: e.is_timeout() })),
     }
 }
 
@@ -11145,6 +11234,332 @@ mod link_health_transitions_tests {
         leak_free(&call(&rt(), 86400, 200));
         std::env::set_var("MAGNETO_API_TOKEN", "");
         leak_free(&call(&rt(), 86400, 200));
+        let _ = Instant::now();
+        let _ = ErrorKind::TimedOut;
+    }
+}
+
+#[cfg(test)]
+mod continuity_gaps_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-continuity-gaps";
+    const F_BROKER: &str = include_str!("../../scripts/fixtures/power-continuity-gaps-bodies/broker_down_tail_api_gap.json");
+    const F_COLD: &str = include_str!("../../scripts/fixtures/power-continuity-gaps-bodies/cold_start_503.json");
+    const F_CONT: &str = include_str!("../../scripts/fixtures/power-continuity-gaps-bodies/continuous_no_gaps.json");
+    const F_LIMIT: &str = include_str!("../../scripts/fixtures/power-continuity-gaps-bodies/limit_truncated.json");
+    const F_MIXED: &str = include_str!("../../scripts/fixtures/power-continuity-gaps-bodies/mixed_kinds_newest_first.json");
+    const F_NARROW: &str = include_str!("../../scripts/fixtures/power-continuity-gaps-bodies/narrow_window_no_gaps.json");
+    const F_RING: &str = include_str!("../../scripts/fixtures/power-continuity-gaps-bodies/ring_cap_truncated.json");
+    const F_SILENT: &str = include_str!("../../scripts/fixtures/power-continuity-gaps-bodies/silent_tail_gap.json");
+    const F_401: &str = include_str!("../../scripts/fixtures/power-continuity-gaps-bodies/unauthenticated_401.json");
+
+    fn stop_if_ancestor_env() {
+        let mut dir = std::env::current_dir().expect("cwd");
+        loop {
+            if dir.join(".env").exists() {
+                panic!("STOP: ancestor .env present");
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime, window_s: i64, limit: i64) -> serde_json::Value {
+        rt.block_on(async { fetch_mystique_power_continuity_gaps(window_s, limit).await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_slow(delay: Duration, body: &str) -> String {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let _ = read_head(&mut s);
+                std::thread::sleep(delay);
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn leak_free(v: &serde_json::Value) {
+        let text = v.to_string();
+        for leaked in [TOKEN, "Bearer", "http://", "Missing or invalid", "Not Found", "not configured"] {
+            assert!(!text.contains(leaked), "{leaked}");
+        }
+        assert!(v.get("code").is_some() && v.get("body").is_some() && v.get("reason").is_some());
+        assert_eq!(v.as_object().map(|o| o.len()), Some(3));
+    }
+
+    #[test]
+    fn continuity_gaps_token_unset_before_range() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F_MIXED);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        let v = call(&rt(), 59, 501);
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset"}));
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "unset token sends no request");
+        leak_free(&v);
+    }
+
+    #[test]
+    fn continuity_gaps_range_boundaries() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        assert!(continuity_gaps_window_ok(60));
+        assert!(continuity_gaps_window_ok(3600));
+        assert!(!continuity_gaps_window_ok(59));
+        assert!(!continuity_gaps_window_ok(3601));
+        assert!(continuity_gaps_limit_ok(1));
+        assert!(continuity_gaps_limit_ok(500));
+        assert!(!continuity_gaps_limit_ok(0));
+        assert!(!continuity_gaps_limit_ok(501));
+        let (base, log) = serve(200, F_MIXED);
+        env(&base);
+        let rt = rt();
+        for (w, l, reason) in [(59, 200, "invalid_window"), (3601, 200, "invalid_window"), (3600, 0, "invalid_limit"), (3600, 501, "invalid_limit")] {
+            let n = log.lock().unwrap().len();
+            let v = call(&rt, w, l);
+            assert_eq!(v["reason"], reason);
+            assert!(v["code"].is_null());
+            std::thread::sleep(Duration::from_millis(40));
+            assert_eq!(log.lock().unwrap().len(), n, "rejected range sends nothing");
+        }
+        let ok60 = call(&rt, 60, 1);
+        assert_eq!(ok60["code"], 200);
+        let ok_hi = call(&rt, 3600, 500);
+        assert_eq!(ok_hi["code"], 200);
+        leak_free(&ok60);
+        leak_free(&ok_hi);
+    }
+
+    #[test]
+    fn continuity_gaps_request_line_and_bearer() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F_MIXED);
+        env(&base);
+        let v = call(&rt(), 900, 50);
+        assert_eq!(v["code"], 200);
+        leak_free(&v);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /telemetry/mystique/power/continuity/gaps?window_s=900&limit=50 HTTP/1.1");
+        assert!(got[0].1, "Authorization Bearer present upstream");
+        let (base2, log2) = serve(200, F_MIXED);
+        env(&base2);
+        let d = call(&rt(), 3600, 200);
+        assert_eq!(d["code"], 200);
+        let got2 = log2.lock().unwrap().clone();
+        assert_eq!(got2[0].0, "GET /telemetry/mystique/power/continuity/gaps?window_s=3600&limit=200 HTTP/1.1");
+    }
+
+    #[test]
+    fn continuity_gaps_200_fixtures_passthrough() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        for body in [F_BROKER, F_CONT, F_LIMIT, F_MIXED, F_NARROW, F_RING, F_SILENT] {
+            let parsed: serde_json::Value = serde_json::from_str(body).unwrap();
+            let (base, _) = serve(200, body);
+            env(&base);
+            let v = call(&rt, parsed["window_s"].as_i64().unwrap(), parsed["limit"].as_i64().unwrap());
+            assert_eq!(v["code"], 200);
+            assert!(v["reason"].is_null());
+            assert_eq!(v["body"], parsed);
+            leak_free(&v);
+        }
+    }
+
+    #[test]
+    fn continuity_gaps_401_and_403_unauthorized() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base401, _) = serve(401, F_401);
+        env(&base401);
+        let u = call(&rt, 3600, 200);
+        assert_eq!(u["code"], 401);
+        assert_eq!(u["reason"], "unauthorized");
+        assert!(u["body"].is_null());
+        leak_free(&u);
+        let (base403, _) = serve(403, r#"{"detail":"Forbidden"}"#);
+        env(&base403);
+        let f = call(&rt, 3600, 200);
+        assert_eq!(f["code"], 401);
+        assert_eq!(f["reason"], "unauthorized");
+        assert!(f["body"].is_null());
+        leak_free(&f);
+        let (base401h, _) = serve(401, r#"{"detail":"hostile-body-must-not-echo"}"#);
+        env(&base401h);
+        let h = call(&rt, 3600, 200);
+        assert_eq!(h["code"], 401);
+        assert!(h["body"].is_null());
+        leak_free(&h);
+        assert!(!h.to_string().contains("hostile-body-must-not-echo"));
+    }
+
+    #[test]
+    fn continuity_gaps_404_not_found() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(404, r#"{"detail":"Not Found"}"#);
+        env(&base);
+        let v = call(&rt(), 3600, 200);
+        assert_eq!(v["code"], 404);
+        assert_eq!(v["reason"], "not_found");
+        leak_free(&v);
+    }
+
+    #[test]
+    fn continuity_gaps_503_waiting_vs_other() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(503, F_COLD);
+        env(&base);
+        let v = call(&rt(), 3600, 200);
+        assert_eq!(v["code"], 503);
+        assert_eq!(v["reason"], "waiting");
+        assert!(v["body"].is_null());
+        leak_free(&v);
+        let (base2, _) = serve(503, r#"{"detail":"hostile-503-must-not-echo"}"#);
+        env(&base2);
+        let o = call(&rt(), 3600, 200);
+        assert_eq!(o["code"], 503);
+        assert_eq!(o["reason"], "http_error");
+        assert!(o["body"].is_null());
+        leak_free(&o);
+        assert!(!o.to_string().contains("hostile-503-must-not-echo"));
+    }
+
+    #[test]
+    fn continuity_gaps_422_and_500_http_error() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(422, r#"{"detail":"query rejected"}"#);
+        env(&base);
+        let v = call(&rt(), 3600, 200);
+        assert_eq!(v["code"], 422);
+        assert_eq!(v["reason"], "http_error");
+        assert!(v["body"].is_null());
+        leak_free(&v);
+        let (base5, _) = serve(500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#);
+        env(&base5);
+        let f = call(&rt(), 3600, 200);
+        assert_eq!(f["code"], 500);
+        assert_eq!(f["reason"], "http_error");
+        leak_free(&f);
+    }
+
+    #[test]
+    fn continuity_gaps_bad_json_timeout_unreachable() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(200, "{");
+        env(&base);
+        let v = call(&rt(), 3600, 200);
+        assert_eq!(v["code"], 200);
+        assert_eq!(v["reason"], "bad_json");
+        assert!(v["body"].is_null());
+        leak_free(&v);
+        let slow = serve_slow(Duration::from_millis(6500), F_MIXED);
+        env(&slow);
+        let timed = call(&rt(), 3600, 200);
+        assert_eq!(timed["reason"], "timeout");
+        leak_free(&timed);
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        drop(listener);
+        env(&format!("http://{addr}"));
+        let down = call(&rt(), 3600, 200);
+        assert_eq!(down["reason"], "unreachable");
+        leak_free(&down);
+    }
+
+    #[test]
+    fn continuity_gaps_source_guards() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let src = include_str!("lib.rs");
+        assert!(src.lines().any(|l| l.trim() == "async fn fetch_mystique_power_continuity_gaps(window_s: i64, limit: i64) -> Result<serde_json::Value, String> {"));
+        assert!(src.contains("CONTINUITY_GAPS_PATH: &str = \"/telemetry/mystique/power/continuity/gaps\""));
+        let gh = src.find("generate_handler!").expect("handler");
+        let block = &src[gh..src[gh..].find(']').unwrap() + gh];
+        let tr = block.find("fetch_sabretooth_link_health_transitions").expect("transitions");
+        let gp = block.find("fetch_mystique_power_continuity_gaps").expect("gaps");
+        assert!(gp > tr, "command registered after fetch_sabretooth_link_health_transitions");
+        let cmd = src.find("async fn fetch_mystique_power_continuity_gaps").expect("command");
+        let cmd_body = &src[cmd..src[cmd..].find("mod energy_today_parse_tests").unwrap() + cmd];
+        let tok_at = cmd_body.find("token_unset").expect("token_unset");
+        let win_at = cmd_body.find("invalid_window").expect("invalid_window");
+        let lim_at = cmd_body.find("invalid_limit").expect("invalid_limit");
+        assert!(tok_at < win_at && tok_at < lim_at, "token_unset before range");
+        assert!(cmd_body.contains(".get("));
+        assert!(!cmd_body.contains(".post("));
+        assert!(!cmd_body.contains("/control/"));
+        let (base, _) = serve(200, F_MIXED);
+        env(&base);
+        leak_free(&call(&rt(), 3600, 200));
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        leak_free(&call(&rt(), 3600, 200));
         let _ = Instant::now();
         let _ = ErrorKind::TimedOut;
     }
