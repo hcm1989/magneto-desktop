@@ -2504,3 +2504,36 @@ function startPowerContinuityGaps() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startPowerContinuityGaps);
 else startPowerContinuityGaps();
 // v1.124 power-continuity-gaps wiring end
+
+// v1.127 dht-continuity wiring begin
+let dhtContinuityCtrl = null;
+function startDhtContinuity() {
+  const host = document.getElementById("dht-continuity");
+  if (!host || !window.DhtContinuity || dhtContinuityCtrl) return;
+  const DC = window.DhtContinuity;
+  DC.renderDhtContinuityCard(host, DC.buildDhtContinuityCard(DC.createDhtContinuityState()));
+  dhtContinuityCtrl = DC.createDhtContinuityPoller({
+    fetchFn: async (windowS, limit) => {
+      try {
+        const args = {};
+        args["windowS"] = windowS;
+        args["limit"] = limit;
+        return DC.fromInvoke(await invoke("fetch_sabretooth_dht_continuity", args), windowS, limit);
+      } catch (e) {
+        return DC.fromInvoke(null);
+      }
+    },
+    onCard: (card) => DC.renderDhtContinuityCard(host, card),
+    doc: document,
+  });
+  dhtContinuityCtrl.start();
+  host.addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (!t || !t.getAttribute) return;
+    if (t.getAttribute("data-window-preset")) void dhtContinuityCtrl.selectWindow(Number(t.getAttribute("data-window-preset")));
+    if (t.getAttribute("data-limit-preset")) void dhtContinuityCtrl.selectLimit(Number(t.getAttribute("data-limit-preset")));
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startDhtContinuity);
+else startDhtContinuity();
+// v1.127 dht-continuity wiring end
