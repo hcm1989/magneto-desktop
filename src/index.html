@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.26.0</title>
+    <title>Magneto — v0.27.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -498,12 +498,23 @@
       #dht-continuity .ddc-badge { font-size: 0.75rem; letter-spacing: 0.04em; color: #e5e7eb; }
       #dht-continuity .ddc-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
       #dht-continuity .ddc-dim { opacity: 0.6; }
+      #hours-cost { position: relative; overflow: hidden; min-width: 0; }
+      #hours-cost h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #hours-cost .hc-note, #hours-cost .hc-banner, #hours-cost .hc-msg, #hours-cost .hc-summary, #hours-cost .hc-muted, #hours-cost .hc-row { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #hours-cost .hc-wait, #hours-cost .hc-grey, #hours-cost .hc-muted, #hours-cost .hc-unpriced { color: #6b7280; }
+      #hours-cost .hc-stale { color: #f0d78c; }
+      #hours-cost .hc-err { color: #fca5a5; }
+      #hours-cost .hc-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.25rem 0; }
+      #hours-cost .hc-badge { font-size: 0.75rem; letter-spacing: 0.04em; color: #e5e7eb; }
+      #hours-cost .hc-row { color: #e5e7eb; font-variant-numeric: tabular-nums; display: flex; gap: 0.75rem; }
+      #hours-cost .hc-dim { opacity: 0.6; }
+      #hours-cost button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.26.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.26.0)</p>
+      <h1>Magneto — v0.27.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.27.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -604,6 +615,12 @@
         <p id="ingest-health"></p>
         <!-- v0.94: read-only bus health verdict (10 min window) — own 30 s chain; neutral colours -->
         <p id="bus-health" data-bus-health="1" aria-label="Mystique bus health" style="margin:4px 0 0;font-size:0.8rem;font-variant-numeric:tabular-nums">Bus …</p>
+      </section>
+
+      <!-- v1.130: read-only Mystique energy hours cost — own 30 s chain; Yesterday progressive disclosure -->
+      <section id="hours-cost" data-hours-cost="1" data-state="loading" aria-labelledby="hours-cost-title">
+        <h2 id="hours-cost-title">Mystique energy hours cost · read-only</h2>
+        <div class="hc-body" role="group" aria-label="Mystique energy hours cost: loading"><p class="hc-msg hc-grey">loading…</p></div>
       </section>
 
       <!-- v1.73: read-only Mystique energy integrity card — own 30 s chain; no controls -->
@@ -1067,6 +1084,7 @@
       </div>
 
     </main>
+    <script src="hours-cost.js"></script>
     <script src="dht-continuity.js"></script>
     <script src="power-continuity-gaps.js"></script>
     <script src="link-health-transitions.js"></script>

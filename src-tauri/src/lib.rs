@@ -2984,7 +2984,8 @@ pub fn run() {
             fetch_sabretooth_led_mode,
             fetch_sabretooth_link_health_transitions,
             fetch_mystique_power_continuity_gaps,
-            fetch_sabretooth_dht_continuity
+            fetch_sabretooth_dht_continuity,
+            fetch_mystique_energy_hours_cost
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -11977,5 +11978,380 @@ mod dht_continuity_tests {
         leak_free(&call(&rt(), 3600, 200));
         let _ = Instant::now();
         let _ = ErrorKind::TimedOut;
+    }
+}
+
+// v1.130: GET /telemetry/mystique/energy/hours/cost (magneto-api 0.133.0).
+// Zero arguments. Closed camelCase {code, body, reason, detailKind} envelope.
+// Rust is transport + status mapper; the JSON body is passed through. Strict
+// schema validation lives in src/hours-cost.js. token() is checked first.
+// GET only. Never echoes raw upstream detail.
+const HOURS_COST_PATH: &str = "/telemetry/mystique/energy/hours/cost";
+
+fn hours_cost_pack(
+    code: Option<u16>,
+    body: Option<serde_json::Value>,
+    reason: Option<&str>,
+    detail_kind: Option<&str>,
+) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason, "detailKind": detail_kind })
+}
+
+fn hours_cost_503(body: Option<&serde_json::Value>) -> (&'static str, Option<&'static str>) {
+    match body.and_then(|b| b.get("detail")).and_then(|d| d.as_str()) {
+        Some("no energy_wh yet") => ("waiting", Some("no_energy_wh")),
+        Some("no energy hours yet") => ("waiting", Some("no_energy_hours")),
+        _ => ("http_error", None),
+    }
+}
+
+enum HoursCostOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    Unavailable(Option<serde_json::Value>),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn hours_cost_result(outcome: HoursCostOutcome) -> serde_json::Value {
+    match outcome {
+        HoursCostOutcome::ClientBuild => hours_cost_pack(None, None, Some("unreachable"), None),
+        HoursCostOutcome::Send { timeout: true } => hours_cost_pack(None, None, Some("timeout"), None),
+        HoursCostOutcome::Send { timeout: false } => hours_cost_pack(None, None, Some("unreachable"), None),
+        HoursCostOutcome::Status(401) | HoursCostOutcome::Status(403) => {
+            hours_cost_pack(Some(401), None, Some("unauthorized"), None)
+        }
+        HoursCostOutcome::Status(404) => hours_cost_pack(Some(404), None, Some("not_found"), None),
+        HoursCostOutcome::Status(504) => hours_cost_pack(Some(504), None, Some("stale"), None),
+        HoursCostOutcome::Unavailable(body) => {
+            let (reason, kind) = hours_cost_503(body.as_ref());
+            hours_cost_pack(Some(503), None, Some(reason), kind)
+        }
+        HoursCostOutcome::Status(code) => hours_cost_pack(Some(code), None, Some("http_error"), None),
+        HoursCostOutcome::BodyRead { timeout: true } => hours_cost_pack(None, None, Some("timeout"), None),
+        HoursCostOutcome::BodyRead { timeout: false } => hours_cost_pack(Some(200), None, Some("bad_json"), None),
+        HoursCostOutcome::Json(body) => hours_cost_pack(Some(200), Some(body), None, None),
+    }
+}
+
+#[tauri::command]
+async fn fetch_mystique_energy_hours_cost() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(hours_cost_pack(None, None, Some("token_unset"), None));
+    };
+    let Ok(client) = http() else {
+        return Ok(hours_cost_result(HoursCostOutcome::ClientBuild));
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return Ok(hours_cost_result(HoursCostOutcome::ClientBuild));
+    };
+    let res = match client
+        .get(base_url() + HOURS_COST_PATH)
+        .header(reqwest::header::AUTHORIZATION, auth)
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(hours_cost_result(HoursCostOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code == 503 {
+        return Ok(hours_cost_result(HoursCostOutcome::Unavailable(res.json::<serde_json::Value>().await.ok())));
+    }
+    if code != 200 {
+        return Ok(hours_cost_result(HoursCostOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(hours_cost_result(HoursCostOutcome::Json(body))),
+        Err(e) => Ok(hours_cost_result(HoursCostOutcome::BodyRead { timeout: e.is_timeout() })),
+    }
+}
+
+#[cfg(test)]
+mod hours_cost_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-hours-cost";
+    const F_OK: &str = include_str!("../../scripts/fixtures/hours-cost-bodies/yesterday_and_today_priced.json");
+    const F_COLD: &str = include_str!("../../scripts/fixtures/hours-cost-bodies/cold_start_503.json");
+    const F_HOURS: &str = include_str!("../../scripts/fixtures/hours-cost-bodies/no_energy_hours_503.json");
+    const F_STALE: &str = include_str!("../../scripts/fixtures/hours-cost-bodies/stale_retained_504.json");
+    const F_401: &str = include_str!("../../scripts/fixtures/hours-cost-bodies/unauthenticated_401.json");
+
+    fn stop_if_ancestor_env() {
+        let mut dir = std::env::current_dir().expect("cwd");
+        loop {
+            if dir.join(".env").exists() {
+                panic!("STOP: ancestor .env present");
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime) -> serde_json::Value {
+        rt.block_on(async { fetch_mystique_energy_hours_cost().await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_slow(delay: Duration, body: &str) -> String {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let _ = read_head(&mut s);
+                std::thread::sleep(delay);
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn leak_free(v: &serde_json::Value) {
+        let text = v.to_string();
+        for leaked in [TOKEN, "Bearer", "http://", "Missing or invalid", "Not Found", "not configured", "no energy_wh yet", "no energy hours yet", "energy_wh stale"] {
+            assert!(!text.contains(leaked), "{leaked}");
+        }
+        assert!(v.get("code").is_some() && v.get("body").is_some() && v.get("reason").is_some() && v.get("detailKind").is_some());
+        assert_eq!(v.as_object().map(|o| o.len()), Some(4));
+    }
+
+    #[test]
+    fn hours_cost_path_and_no_query_string() {
+        stop_if_ancestor_env();
+        assert_eq!(HOURS_COST_PATH, "/telemetry/mystique/energy/hours/cost");
+        assert!(!HOURS_COST_PATH.contains('?'));
+    }
+
+    #[test]
+    fn hours_cost_token_unset_returns_token_unset() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F_OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        let v = call(&rt());
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset", "detailKind": null}));
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "unset token sends no request");
+        leak_free(&v);
+    }
+
+    #[test]
+    fn hours_cost_maps_401_and_403_to_unauthorized_401() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base401, _) = serve(401, F_401);
+        env(&base401);
+        let u = call(&rt);
+        assert_eq!(u["code"], 401);
+        assert_eq!(u["reason"], "unauthorized");
+        assert!(u["body"].is_null());
+        assert!(u["detailKind"].is_null());
+        leak_free(&u);
+        let (base403, _) = serve(403, r#"{"detail":"Forbidden"}"#);
+        env(&base403);
+        let f = call(&rt);
+        assert_eq!(f["code"], 401);
+        assert_eq!(f["reason"], "unauthorized");
+        assert!(f["body"].is_null());
+        leak_free(&f);
+    }
+
+    #[test]
+    fn hours_cost_maps_503_no_energy_wh_to_waiting() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(503, F_COLD);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 503);
+        assert_eq!(v["reason"], "waiting");
+        assert_eq!(v["detailKind"], "no_energy_wh");
+        assert!(v["body"].is_null());
+        leak_free(&v);
+    }
+
+    #[test]
+    fn hours_cost_maps_503_no_energy_hours_to_waiting() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(503, F_HOURS);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 503);
+        assert_eq!(v["reason"], "waiting");
+        assert_eq!(v["detailKind"], "no_energy_hours");
+        assert!(v["body"].is_null());
+        leak_free(&v);
+    }
+
+    #[test]
+    fn hours_cost_maps_503_other_detail_to_http_error() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(503, r#"{"detail":"hostile-503-must-not-echo"}"#);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 503);
+        assert_eq!(v["reason"], "http_error");
+        assert!(v["detailKind"].is_null());
+        leak_free(&v);
+        assert!(!v.to_string().contains("hostile-503-must-not-echo"));
+        let (base2, _) = serve(503, "not-json");
+        env(&base2);
+        let n = call(&rt());
+        assert_eq!(n["reason"], "http_error");
+        leak_free(&n);
+    }
+
+    #[test]
+    fn hours_cost_maps_504_to_stale() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(504, F_STALE);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 504);
+        assert_eq!(v["reason"], "stale");
+        assert!(v["detailKind"].is_null());
+        assert!(v["body"].is_null());
+        leak_free(&v);
+    }
+
+    #[test]
+    fn hours_cost_maps_404_500_timeout_unreachable_bad_json() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base404, _) = serve(404, r#"{"detail":"Not Found"}"#);
+        env(&base404);
+        let n = call(&rt());
+        assert_eq!(n["code"], 404);
+        assert_eq!(n["reason"], "not_found");
+        leak_free(&n);
+        let (base500, _) = serve(500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#);
+        env(&base500);
+        let f = call(&rt());
+        assert_eq!(f["code"], 500);
+        assert_eq!(f["reason"], "http_error");
+        leak_free(&f);
+        let (base, _) = serve(200, "{");
+        env(&base);
+        let bad = call(&rt());
+        assert_eq!(bad["code"], 200);
+        assert_eq!(bad["reason"], "bad_json");
+        leak_free(&bad);
+        let slow = serve_slow(Duration::from_millis(6500), F_OK);
+        env(&slow);
+        let timed = call(&rt());
+        assert_eq!(timed["reason"], "timeout");
+        leak_free(&timed);
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        drop(listener);
+        env(&format!("http://{addr}"));
+        let down = call(&rt());
+        assert_eq!(down["reason"], "unreachable");
+        leak_free(&down);
+        let _ = Instant::now();
+        let _ = ErrorKind::TimedOut;
+    }
+
+    #[test]
+    fn hours_cost_live_loopback_200_and_headers() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F_OK);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 200);
+        assert!(v["reason"].is_null());
+        let parsed: serde_json::Value = serde_json::from_str(F_OK).unwrap();
+        assert_eq!(v["body"], parsed);
+        leak_free(&v);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /telemetry/mystique/energy/hours/cost HTTP/1.1");
+        assert!(got[0].1, "Authorization Bearer present upstream");
+    }
+
+    #[test]
+    fn hours_cost_command_signature_and_handler_registration() {
+        stop_if_ancestor_env();
+        let src = include_str!("lib.rs");
+        assert!(src.lines().any(|l| l.trim() == "async fn fetch_mystique_energy_hours_cost() -> Result<serde_json::Value, String> {"));
+        assert!(src.contains("HOURS_COST_PATH: &str = \"/telemetry/mystique/energy/hours/cost\""));
+        let gh = src.find("generate_handler!").expect("handler");
+        let block = &src[gh..src[gh..].find(']').unwrap() + gh];
+        let dc = block.find("fetch_sabretooth_dht_continuity").expect("dht continuity");
+        let hc = block.find("fetch_mystique_energy_hours_cost").expect("hours cost");
+        assert!(hc > dc, "command registered after fetch_sabretooth_dht_continuity");
+        let cmd = src.find("async fn fetch_mystique_energy_hours_cost()").expect("command");
+        let cmd_body = &src[cmd..src[cmd..].find("mod hours_cost_tests").unwrap() + cmd];
+        assert!(cmd_body.contains("token_unset"));
+        assert!(cmd_body.contains(".get("));
+        assert!(!cmd_body.contains(".post("));
+        assert!(!cmd_body.contains(".put("));
+        assert!(!cmd_body.contains(".patch("));
+        assert!(!cmd_body.contains(".delete("));
+        assert!(!cmd_body.contains("/control/"));
+        assert!(!HOURS_COST_PATH.contains('?'));
     }
 }
