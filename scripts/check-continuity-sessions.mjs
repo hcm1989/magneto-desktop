@@ -29,15 +29,15 @@ const FOOTER_OK = "2026-11-06T15:41:00+00:00 \u00b7 12 \u00b7 open 1";
 const DOT = " \u00b7 ";
 
 const BASE_COMMIT = "7e60f08ef1ef8cb029663cfd527f2788781377fc";
-const BASE_CI_SHA = "9d899a922415c7803d74896fcd4d7b05dc6f58b182b09ecb9a0da57cbe41b898";
+const BASE_CI_SHA = "542cb3a55d73eb418a21d65bfec31e73c569c5df7124add4d10aa2f82bdb74e2";
 const BASE_BLOBS = {
   "src/continuity.js": "4a537b60b80fce0f8ebeaa83d55798874425a861dea2d01f1b4ba5d2689d3c86",
   "src/errtext.js": "6118f15b93f767c36bab89a6928eb3aa06d2aebbcadb6e957d05df02a32c7d62",
 };
 const HEAD_BLOBS = {
-  "src/main.js": "5a3141b6d2802a37fde6bbe89f426134b1552d72f2fe0971b214be10c8f8ef3d",
-  "src-tauri/src/lib.rs": "053d2b5634a5db8d4ea0c296e99963ed5647f7ba97934a3ef795a7580e93607f",
-  "src/index.html": "4f9ce756a4c27e627688e0c5ec05b45029eb8f72504bd0c2bb243792c059e61c",
+  "src/main.js": "98c8d1a13697bdb1cc1d1d70491ac9d33ba1a2680d22623b147c62f1e89e01a6",
+  "src-tauri/src/lib.rs": "becf06ef8a36cb240de532213703f4ff66aa92a85e3ee5f5156798c7e7a7e9d3",
+  "src/index.html": "ccd1a05ec5a010a92585ce8400c49a101d25df3ec1c5849e35a58346f3b8ebc9",
   "src/errtext.js": "6118f15b93f767c36bab89a6928eb3aa06d2aebbcadb6e957d05df02a32c7d62",
 };
 const CI_ANCHOR = "      - run: node scripts/check-integrity-card.mjs\n";

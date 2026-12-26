@@ -107,6 +107,8 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-led-mode.mjs
       - run: node scripts/check-link-health-transitions.mjs
       - run: TZ=America/Los_Angeles node scripts/check-link-health-transitions.mjs
+      - run: node scripts/check-power-continuity-gaps.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-power-continuity-gaps.mjs
       - name: DDH12-DDH14 must fail on dd968631 (fail-on-main, v1.112)
         env:
           DHT_HISTORY_BASE: dd9686319e042dd79d8725353cf871b911198232
@@ -171,6 +173,27 @@ jobs:
           if ! grep -qE '^DLT13 FAIL' <<<"$out"; then echo "STOP want DLT13 FAIL"; exit 1; fi
           if ! grep -qE '^DLT16 FAIL' <<<"$out"; then echo "STOP want DLT16 FAIL"; exit 1; fi
           if ! grep -qxF 'check-link-health-transitions --fail-on-main: 0/5 PASS' <<<"$out"; then echo "STOP want 0/5 PASS"; exit 1; fi
+          if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
+      - name: DCG1 DCG10 DCG12 DCG13 DCG16 must fail on cdd86114 (fail-on-main, v1.124)
+        env:
+          POWER_CONTINUITY_GAPS_BASE: cdd8611494a7efdd6cc318695a8110f157ad17d6
+        run: |
+          git fetch --depth=1 --no-tags origin "$POWER_CONTINUITY_GAPS_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$POWER_CONTINUITY_GAPS_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$POWER_CONTINUITY_GAPS_BASE"
+          code=0
+          out="$(node scripts/check-power-continuity-gaps.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^DCG[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 5 ]; then echo "STOP want exactly five row lines"; exit 1; fi
+          if ! grep -qE '^DCG1 FAIL' <<<"$out"; then echo "STOP want DCG1 FAIL"; exit 1; fi
+          if ! grep -qE '^DCG10 FAIL' <<<"$out"; then echo "STOP want DCG10 FAIL"; exit 1; fi
+          if ! grep -qE '^DCG12 FAIL' <<<"$out"; then echo "STOP want DCG12 FAIL"; exit 1; fi
+          if ! grep -qE '^DCG13 FAIL' <<<"$out"; then echo "STOP want DCG13 FAIL"; exit 1; fi
+          if ! grep -qE '^DCG16 FAIL' <<<"$out"; then echo "STOP want DCG16 FAIL"; exit 1; fi
+          if ! grep -qxF 'check-power-continuity-gaps --fail-on-main: 0/5 PASS' <<<"$out"; then echo "STOP want 0/5 PASS"; exit 1; fi
           if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
       - name: EW25-EW26 must fail on f53233cf (fail-on-main, v1.94)
         env:
@@ -542,12 +565,18 @@ jobs:
           out=$(cargo test --locked link_health_transitions_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in link_health_transitions_tests"; exit 1; }
+      - name: cargo test --locked (power continuity gaps, v1.124)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked continuity_gaps_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in continuity_gaps_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 227 passed; 0 failed' || { echo "FAIL: expected 227 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 237 passed; 0 failed' || { echo "FAIL: expected 237 passed; 0 failed in the unfiltered run"; exit 1; }
       - name: cargo build --locked (app binary for the v1.85 leak scan)
         working-directory: src-tauri
         run: cargo build --locked
@@ -563,6 +592,7 @@ jobs:
       - run: node scripts/check-dht-history.mjs --post-build
       - run: node scripts/check-led-mode.mjs --post-build
       - run: node scripts/check-link-health-transitions.mjs --post-build
+      - run: node scripts/check-power-continuity-gaps.mjs --post-build
       - name: check-midnights and check-months-cost on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1; v1.88 N-69)
         env:
           MIDNIGHTS_DEBUG: '1'
@@ -594,3 +624,5 @@ jobs:
           LED_MODE_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-led-mode.mjs" --post-build
           node "$aged/scripts/check-link-health-transitions.mjs"
           LINK_HEALTH_TRANSITIONS_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-link-health-transitions.mjs" --post-build
+          node "$aged/scripts/check-power-continuity-gaps.mjs"
+          POWER_CONTINUITY_GAPS_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-power-continuity-gaps.mjs" --post-build

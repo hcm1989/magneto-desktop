@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.124 — Mystique power continuity gaps
+
+Read-only **Mystique continuity · gaps · read-only** card immediately after Mystique power stats and before Mystique bill check. It shows classified `power_w` receive holes from `GET /telemetry/mystique/power/continuity/gaps?window_s=N&limit=M` (magneto-api 0.131.0) through the Rust command `fetch_mystique_power_continuity_gaps`. Window presets are 5m, 15m, 30m and 1h; limit presets are 50, 200 and 500. The card polls on its own 30 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present, then re-validates the window and limit, and returns `{code, body, reason}`. The renderer validates the body strictly at seven object levels. Last-known rows stay visible, dimmed, under an error or waiting banner. Version **0.25.0**. Surface: 40 Tauri commands, 36 shipped `src/*.js` files, 55 check scripts, 237 unfiltered Rust tests.
+
+- `scripts/check-power-continuity-gaps.mjs` (DCG1–DCG22) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `cdd86114`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DCG22).
+- The loopback fake is `scripts/fake-magneto-api-v1124.mjs` on 127.0.0.1:8765. It is not in CI. The dummy token is named only in `scripts/` and `docs/v1124-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v1124-prove-steps.md`. No screenshots are committed.
+
 ## v1.121 — Sabretooth link-health transitions
 
 Read-only **Sabretooth link · transitions · read-only** card in the Sabretooth group, after Sabretooth link and before Sabretooth DHT. It shows the API's own in-memory link ring from `GET /telemetry/sabretooth/link-health/transitions?window_s=N&limit=M` (magneto-api 0.130.0) through the Rust command `fetch_sabretooth_link_health_transitions`. Window presets are 15m, 1h, 6h and 24h; limit presets are 50, 200 and 500. The card polls on its own 30 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present, then re-validates the window and limit, and returns `{code, body, reason}`. The renderer validates the body strictly. Last-known rows stay visible, dimmed, under an error banner. Version **0.24.0**.
