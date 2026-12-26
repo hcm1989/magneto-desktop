@@ -913,7 +913,7 @@ function rowDCG15(T) {
   ok(ci.includes("TZ=America/Los_Angeles node scripts/check-power-continuity-gaps.mjs"), "LA");
   ok(ci.includes("check-power-continuity-gaps.mjs --fail-on-main --root="), "fail-on-main");
   ok(ci.includes("cargo test --locked continuity_gaps_tests -- --test-threads=1"), "cargo filter");
-  ok(ci.includes("test result: ok. 237 passed; 0 failed"), "237 passed");
+  ok(ci.includes("test result: ok. 247 passed; 0 failed"), "247 passed");
   ok(ci.includes("node scripts/check-power-continuity-gaps.mjs --post-build"), "post-build");
   const fake = T.rd("scripts/fake-magneto-api-v1124.mjs");
   ok(fake.includes('const HOST = "127.0.0.1"'), "fake binds loopback");
@@ -924,14 +924,14 @@ function rowDCG15(T) {
 function rowDCG16(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.25.0", "package");
-  want(conf.version, "0.25.0", "tauri");
-  ok(/version = "0\.25\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.26.0", "package");
+  want(conf.version, "0.26.0", "tauri");
+  ok(/version = "0\.26\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.25.0", "lock");
+  want(m && m[1], "0.26.0", "lock");
   const html = T.rd("src/index.html");
-  ok(html.includes("v0.25.0"), "html version");
+  ok(html.includes("v0.26.0"), "html version");
   const readme = T.rd("README.md");
   ok(readme.includes("v1.124") && readme.includes("0.25.0"), "README v1.124");
   ok(readme.includes("v1.121") && readme.includes("0.24.0"), "README keeps v1.121");

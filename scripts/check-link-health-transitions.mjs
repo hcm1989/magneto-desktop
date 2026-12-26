@@ -874,14 +874,14 @@ function rowDLT15(T) {
 function rowDLT16(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.25.0", "package");
-  want(conf.version, "0.25.0", "tauri");
-  ok(/version = "0\.25\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.26.0", "package");
+  want(conf.version, "0.26.0", "tauri");
+  ok(/version = "0\.26\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.25.0", "lock");
+  want(m && m[1], "0.26.0", "lock");
   const html = T.rd("src/index.html");
-  ok(html.includes("v0.25.0"), "html version");
+  ok(html.includes("v0.26.0"), "html version");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
 

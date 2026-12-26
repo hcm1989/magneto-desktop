@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.25.0</title>
+    <title>Magneto — v0.26.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -485,12 +485,25 @@
       #power-continuity-gaps .pcg-badge { font-size: 0.75rem; letter-spacing: 0.04em; color: #e5e7eb; }
       #power-continuity-gaps .pcg-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
       #power-continuity-gaps .pcg-dim { opacity: 0.6; }
+      #dht-continuity { position: relative; overflow: hidden; min-width: 0; }
+      #dht-continuity h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
+      #dht-continuity .ddc-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
+      #dht-continuity .ddc-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.6rem; }
+      #dht-continuity button { font: inherit; color: #e5e7eb; background: #1f2937; border: 1px solid #374151; border-radius: 0.35rem; padding: 0.25rem 0.5rem; }
+      #dht-continuity button[aria-pressed="true"] { border-color: #7dd3fc; color: #7dd3fc; }
+      #dht-continuity .ddc-banner, #dht-continuity .ddc-msg, #dht-continuity .ddc-summary, #dht-continuity .ddc-row { margin: 0.25rem 0; font-size: 0.85rem; color: #9ca3af; overflow-wrap: anywhere; }
+      #dht-continuity .ddc-amber { color: #f0d78c; }
+      #dht-continuity .ddc-grey { color: #6b7280; }
+      #dht-continuity .ddc-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.25rem 0; }
+      #dht-continuity .ddc-badge { font-size: 0.75rem; letter-spacing: 0.04em; color: #e5e7eb; }
+      #dht-continuity .ddc-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
+      #dht-continuity .ddc-dim { opacity: 0.6; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.25.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.25.0)</p>
+      <h1>Magneto — v0.26.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.26.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -863,6 +876,13 @@
         </details>
       </section>
 
+      <!-- v1.127: read-only Sabretooth DHT continuity. Own 30 s chain. Query presets only. -->
+      <section id="dht-continuity" data-dht-continuity="1" data-state="loading" aria-labelledby="dht-continuity-title">
+        <h2 id="dht-continuity-title">Sabretooth DHT · continuity · read-only</h2>
+        <p class="ddc-caption">Receive holes in DHT temperature and humidity as classified by magneto-api, not Sabretooth uptime.</p>
+        <div class="ddc-body" role="group" aria-label="Sabretooth DHT continuity: loading"><p class="ddc-msg ddc-grey">loading…</p></div>
+      </section>
+
       <!-- v1.118: read-only Sabretooth LED mode. Own 30 s chain. Home Assistant owns writes. -->
       <section id="led-mode" data-led-mode-card="1" data-state="loading" aria-labelledby="led-mode-title">
         <h2 id="led-mode-title">Sabretooth LED · mode · read-only</h2>
@@ -1047,6 +1067,7 @@
       </div>
 
     </main>
+    <script src="dht-continuity.js"></script>
     <script src="power-continuity-gaps.js"></script>
     <script src="link-health-transitions.js"></script>
     <script src="errtext.js"></script>
