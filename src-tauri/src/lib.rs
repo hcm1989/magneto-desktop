@@ -2985,7 +2985,8 @@ pub fn run() {
             fetch_sabretooth_link_health_transitions,
             fetch_mystique_power_continuity_gaps,
             fetch_sabretooth_dht_continuity,
-            fetch_mystique_energy_hours_cost
+            fetch_mystique_energy_hours_cost,
+            fetch_loadshed_dryrun_table
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -12353,5 +12354,315 @@ mod hours_cost_tests {
         assert!(!cmd_body.contains(".delete("));
         assert!(!cmd_body.contains("/control/"));
         assert!(!HOURS_COST_PATH.contains('?'));
+    }
+}
+
+// v1.133: GET /loadshed/dryrun/table (magneto-api 0.134.0).
+// Zero arguments. Closed camelCase {code, body, reason, detailKind} envelope.
+// Rust is transport + status mapper; the JSON body is passed through. Strict
+// schema validation lives in src/loadshed-dryrun-table.js. token() is checked first.
+// GET only. Never echoes raw upstream detail.
+const LOADSHED_DRYRUN_TABLE_PATH: &str = "/loadshed/dryrun/table";
+
+fn loadshed_table_pack(
+    code: Option<u16>,
+    body: Option<serde_json::Value>,
+    reason: Option<&str>,
+    detail_kind: Option<&str>,
+) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason, "detailKind": detail_kind })
+}
+
+enum LoadshedTableOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn loadshed_table_result(outcome: LoadshedTableOutcome) -> serde_json::Value {
+    match outcome {
+        LoadshedTableOutcome::ClientBuild => loadshed_table_pack(None, None, Some("unreachable"), None),
+        LoadshedTableOutcome::Send { timeout: true } => loadshed_table_pack(None, None, Some("timeout"), None),
+        LoadshedTableOutcome::Send { timeout: false } => loadshed_table_pack(None, None, Some("unreachable"), None),
+        LoadshedTableOutcome::Status(401) | LoadshedTableOutcome::Status(403) => {
+            loadshed_table_pack(Some(401), None, Some("unauthorized"), None)
+        }
+        LoadshedTableOutcome::Status(404) => loadshed_table_pack(Some(404), None, Some("not_found"), None),
+        LoadshedTableOutcome::Status(500) => {
+            loadshed_table_pack(Some(500), None, Some("token_unset"), Some("server_token"))
+        }
+        LoadshedTableOutcome::Status(503) => loadshed_table_pack(Some(503), None, Some("waiting"), None),
+        LoadshedTableOutcome::Status(code) => loadshed_table_pack(Some(code), None, Some("http_error"), None),
+        LoadshedTableOutcome::BodyRead { timeout: true } => loadshed_table_pack(None, None, Some("timeout"), None),
+        LoadshedTableOutcome::BodyRead { timeout: false } => loadshed_table_pack(Some(200), None, Some("bad_json"), None),
+        LoadshedTableOutcome::Json(body) => loadshed_table_pack(Some(200), Some(body), None, None),
+    }
+}
+
+#[tauri::command]
+async fn fetch_loadshed_dryrun_table() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(loadshed_table_pack(None, None, Some("token_unset"), None));
+    };
+    let Ok(client) = http() else {
+        return Ok(loadshed_table_result(LoadshedTableOutcome::ClientBuild));
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return Ok(loadshed_table_result(LoadshedTableOutcome::ClientBuild));
+    };
+    let res = match client
+        .get(base_url() + LOADSHED_DRYRUN_TABLE_PATH)
+        .header(reqwest::header::AUTHORIZATION, auth)
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(loadshed_table_result(LoadshedTableOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code != 200 {
+        return Ok(loadshed_table_result(LoadshedTableOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(loadshed_table_result(LoadshedTableOutcome::Json(body))),
+        Err(e) => Ok(loadshed_table_result(LoadshedTableOutcome::BodyRead { timeout: e.is_timeout() })),
+    }
+}
+
+#[cfg(test)]
+mod loadshed_dryrun_table_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-loadshed-table";
+    const F_OK: &str = include_str!("../../scripts/fixtures/loadshed-dryrun-table-bodies/dryrun_default_table_200.json");
+    const F_401: &str = include_str!("../../scripts/fixtures/loadshed-dryrun-table-bodies/unauthenticated_401.json");
+
+    fn stop_if_ancestor_env() {
+        let mut dir = std::env::current_dir().expect("cwd");
+        loop {
+            if dir.join(".env").exists() {
+                panic!("STOP: ancestor .env present");
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime) -> serde_json::Value {
+        rt.block_on(async { fetch_loadshed_dryrun_table().await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn leak_free(v: &serde_json::Value) {
+        let text = v.to_string();
+        for leaked in [TOKEN, "Bearer", "http://", "Missing or invalid", "Invalid token", "Not Found", "not configured"] {
+            assert!(!text.contains(leaked), "{leaked}");
+        }
+        assert!(v.get("code").is_some() && v.get("body").is_some() && v.get("reason").is_some() && v.get("detailKind").is_some());
+        assert_eq!(v.as_object().map(|o| o.len()), Some(4));
+    }
+
+    #[test]
+    fn path_is_fixed_get_no_query() {
+        stop_if_ancestor_env();
+        assert_eq!(LOADSHED_DRYRUN_TABLE_PATH, "/loadshed/dryrun/table");
+        assert!(!LOADSHED_DRYRUN_TABLE_PATH.contains('?'));
+    }
+
+    #[test]
+    fn envelope_keys_closed_camel_case() {
+        stop_if_ancestor_env();
+        let v = loadshed_table_pack(Some(200), Some(json!({"ok": true})), None, None);
+        assert_eq!(v.as_object().map(|o| o.len()), Some(4));
+        assert!(v.get("code").is_some() && v.get("body").is_some() && v.get("reason").is_some() && v.get("detailKind").is_some());
+        assert!(v.get("detail_kind").is_none());
+    }
+
+    #[test]
+    fn outcome_maps_401_403_404_500_503_other() {
+        stop_if_ancestor_env();
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::Status(401)), json!({"code": 401, "body": null, "reason": "unauthorized", "detailKind": null}));
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::Status(403)), json!({"code": 401, "body": null, "reason": "unauthorized", "detailKind": null}));
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::Status(404)), json!({"code": 404, "body": null, "reason": "not_found", "detailKind": null}));
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::Status(500)), json!({"code": 500, "body": null, "reason": "token_unset", "detailKind": "server_token"}));
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::Status(503)), json!({"code": 503, "body": null, "reason": "waiting", "detailKind": null}));
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::Status(418)), json!({"code": 418, "body": null, "reason": "http_error", "detailKind": null}));
+    }
+
+    #[test]
+    fn outcome_maps_timeout_unreachable_bad_json_ok() {
+        stop_if_ancestor_env();
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::ClientBuild)["reason"], "unreachable");
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::Send { timeout: true })["reason"], "timeout");
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::Send { timeout: false })["reason"], "unreachable");
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::BodyRead { timeout: true })["reason"], "timeout");
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::BodyRead { timeout: false }), json!({"code": 200, "body": null, "reason": "bad_json", "detailKind": null}));
+        let body = json!({"mode": "dryrun"});
+        assert_eq!(loadshed_table_result(LoadshedTableOutcome::Json(body.clone())), json!({"code": 200, "body": body, "reason": null, "detailKind": null}));
+    }
+
+    #[test]
+    fn command_returns_token_unset_when_empty_no_network() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F_OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        let v = call(&rt());
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset", "detailKind": null}));
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "unset token sends no request");
+        leak_free(&v);
+    }
+
+    #[test]
+    fn loopback_200_default_table_passes_through_body() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F_OK);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 200);
+        assert!(v["reason"].is_null());
+        let parsed: serde_json::Value = serde_json::from_str(F_OK).unwrap();
+        assert_eq!(v["body"], parsed);
+        leak_free(&v);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /loadshed/dryrun/table HTTP/1.1");
+        assert!(got[0].1, "Authorization Bearer present upstream");
+    }
+
+    #[test]
+    fn loopback_401_maps_unauthorized_no_raw_detail() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(401, F_401);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 401);
+        assert_eq!(v["reason"], "unauthorized");
+        assert!(v["body"].is_null());
+        leak_free(&v);
+        assert!(!v.to_string().contains("Missing or invalid"));
+    }
+
+    #[test]
+    fn loopback_404_500_503_map_without_leaking_body() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base404, _) = serve(404, r#"{"detail":"Not Found"}"#);
+        env(&base404);
+        let n = call(&rt);
+        assert_eq!(n["code"], 404);
+        assert_eq!(n["reason"], "not_found");
+        leak_free(&n);
+        let (base500, _) = serve(500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#);
+        env(&base500);
+        let f = call(&rt);
+        assert_eq!(f["code"], 500);
+        assert_eq!(f["reason"], "token_unset");
+        assert_eq!(f["detailKind"], "server_token");
+        leak_free(&f);
+        let (base503, _) = serve(503, r#"{"detail":"hostile-503-must-not-echo"}"#);
+        env(&base503);
+        let w = call(&rt);
+        assert_eq!(w["code"], 503);
+        assert_eq!(w["reason"], "waiting");
+        leak_free(&w);
+        assert!(!w.to_string().contains("hostile-503-must-not-echo"));
+    }
+
+    #[test]
+    fn loopback_bad_json_maps_bad_json() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(200, "{");
+        env(&base);
+        let bad = call(&rt());
+        assert_eq!(bad["code"], 200);
+        assert_eq!(bad["reason"], "bad_json");
+        leak_free(&bad);
+        let _ = Instant::now();
+        let _ = ErrorKind::TimedOut;
+    }
+
+    #[test]
+    fn source_contract_zero_args_get_only_registered_no_qe() {
+        stop_if_ancestor_env();
+        let src = include_str!("lib.rs");
+        assert!(src.lines().any(|l| l.trim() == "async fn fetch_loadshed_dryrun_table() -> Result<serde_json::Value, String> {"));
+        assert!(src.contains("LOADSHED_DRYRUN_TABLE_PATH: &str = \"/loadshed/dryrun/table\""));
+        let gh = src.find("generate_handler!").expect("handler");
+        let block = &src[gh..src[gh..].find(']').unwrap() + gh];
+        let hc = block.find("fetch_mystique_energy_hours_cost").expect("hours cost");
+        let lt = block.find("fetch_loadshed_dryrun_table").expect("loadshed table");
+        assert!(lt > hc, "command registered after fetch_mystique_energy_hours_cost");
+        let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
+        assert_eq!(cmds.len(), 43);
+        let cmd = src.find("async fn fetch_loadshed_dryrun_table()").expect("command");
+        let cmd_body = &src[cmd..src[cmd..].find("mod loadshed_dryrun_table_tests").unwrap() + cmd];
+        assert!(cmd_body.contains("token_unset"));
+        assert!(cmd_body.contains(".get("));
+        assert!(!cmd_body.contains(".post("));
+        assert!(!cmd_body.contains(".put("));
+        assert!(!cmd_body.contains(".patch("));
+        assert!(!cmd_body.contains(".delete("));
+        assert!(!cmd_body.contains("/control/"));
+        assert!(!LOADSHED_DRYRUN_TABLE_PATH.contains('?'));
+        let topic = ["q", "e/"].concat();
+        assert!(!src.contains(&topic));
     }
 }

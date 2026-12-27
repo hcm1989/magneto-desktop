@@ -55,6 +55,8 @@ jobs:
       - run: node scripts/check-inputs-batch.mjs
       - run: node scripts/check-loadshed.mjs
       - run: node scripts/check-loadshed-summary.mjs
+      - run: node scripts/check-loadshed-dryrun-table.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-loadshed-dryrun-table.mjs
       - run: node scripts/check-bus.mjs
       - run: node scripts/check-energy-polish.mjs
       - run: node scripts/check-dst-offset.mjs
@@ -240,6 +242,27 @@ jobs:
           if ! grep -qE '^DHC13 FAIL' <<<"$out"; then echo "STOP want DHC13 FAIL"; exit 1; fi
           if ! grep -qE '^DHC16 FAIL' <<<"$out"; then echo "STOP want DHC16 FAIL"; exit 1; fi
           if ! grep -qxF 'check-hours-cost --fail-on-main: 0/5 PASS' <<<"$out"; then echo "STOP want 0/5 PASS"; exit 1; fi
+          if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
+      - name: DLT1 DLT2 DLT11 DLT13 DLT16 must fail on 61f3ba24 (fail-on-main, v1.133)
+        env:
+          LOADSHED_DRYRUN_TABLE_BASE: 61f3ba24fcaa6da1259ffd77f985e510a83091e3
+        run: |
+          git fetch --depth=1 --no-tags origin "$LOADSHED_DRYRUN_TABLE_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$LOADSHED_DRYRUN_TABLE_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$LOADSHED_DRYRUN_TABLE_BASE"
+          code=0
+          out="$(node scripts/check-loadshed-dryrun-table.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^DLT[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 5 ]; then echo "STOP want exactly five row lines"; exit 1; fi
+          if ! grep -qE '^DLT1 FAIL' <<<"$out"; then echo "STOP want DLT1 FAIL"; exit 1; fi
+          if ! grep -qE '^DLT2 FAIL' <<<"$out"; then echo "STOP want DLT2 FAIL"; exit 1; fi
+          if ! grep -qE '^DLT11 FAIL' <<<"$out"; then echo "STOP want DLT11 FAIL"; exit 1; fi
+          if ! grep -qE '^DLT13 FAIL' <<<"$out"; then echo "STOP want DLT13 FAIL"; exit 1; fi
+          if ! grep -qE '^DLT16 FAIL' <<<"$out"; then echo "STOP want DLT16 FAIL"; exit 1; fi
+          if ! grep -qxF 'check-loadshed-dryrun-table --fail-on-main: 0/5 PASS' <<<"$out"; then echo "STOP want 0/5 PASS"; exit 1; fi
           if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
       - name: EW25-EW26 must fail on f53233cf (fail-on-main, v1.94)
         env:
@@ -629,12 +652,18 @@ jobs:
           out=$(cargo test --locked hours_cost_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in hours_cost_tests"; exit 1; }
+      - name: cargo test --locked (loadshed dry-run table, v1.133)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked loadshed_dryrun_table_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in loadshed_dryrun_table_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 257 passed; 0 failed' || { echo "FAIL: expected 257 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 267 passed; 0 failed' || { echo "FAIL: expected 267 passed; 0 failed in the unfiltered run"; exit 1; }
       - name: cargo build --locked (app binary for the v1.85 leak scan)
         working-directory: src-tauri
         run: cargo build --locked
@@ -653,6 +682,7 @@ jobs:
       - run: node scripts/check-power-continuity-gaps.mjs --post-build
       - run: node scripts/check-dht-continuity.mjs --post-build
       - run: node scripts/check-hours-cost.mjs --post-build
+      - run: node scripts/check-loadshed-dryrun-table.mjs --post-build
       - name: check-midnights and check-months-cost on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1; v1.88 N-69)
         env:
           MIDNIGHTS_DEBUG: '1'
@@ -690,3 +720,5 @@ jobs:
           DHT_CONTINUITY_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-dht-continuity.mjs" --post-build
           node "$aged/scripts/check-hours-cost.mjs"
           HOURS_COST_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-hours-cost.mjs" --post-build
+          node "$aged/scripts/check-loadshed-dryrun-table.mjs"
+          LOADSHED_DRYRUN_TABLE_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-loadshed-dryrun-table.mjs" --post-build

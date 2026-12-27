@@ -2566,3 +2566,27 @@ function startHoursCost() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startHoursCost);
 else startHoursCost();
 // v1.130 hours-cost wiring end
+
+// v1.133 loadshed-dryrun-table wiring begin
+let loadshedTableCtrl = null;
+function startSentinelLoadshedTable() {
+  const host = document.getElementById("sentinel-loadshed-table");
+  if (!host || host.id !== "sentinel-loadshed-table" || !window.SentinelLoadshedTable || loadshedTableCtrl) return;
+  const LT = window.SentinelLoadshedTable;
+  LT.renderLoadshedTable(host, LT.buildLoadshedTableView(LT.createLoadshedTableState()));
+  loadshedTableCtrl = LT.createLoadshedTableController({
+    fetchFn: async () => {
+      try {
+        return LT.fromInvoke(await invoke("fetch_loadshed_dryrun_table"));
+      } catch (e) {
+        return LT.fromInvoke(null);
+      }
+    },
+    onView: (view) => LT.renderLoadshedTable(host, view),
+    doc: document,
+  });
+  loadshedTableCtrl.start();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startSentinelLoadshedTable);
+else startSentinelLoadshedTable();
+// v1.133 loadshed-dryrun-table wiring end

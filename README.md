@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.133 — Load-shed dry-run table
+
+Read-only **Load-shed table (dry run)** progressive disclosure immediately after the v1.01 summary line inside Sentinel. It shows the currently loaded dry-run priority table from `GET /loadshed/dryrun/table` (magneto-api 0.134.0) through the zero-argument Rust command `fetch_loadshed_dryrun_table`. The `<details>` block is collapsed by default. The summary line reports load count and relay order, plus `held: …` when the engine is held. Expanding it shows mode, dry-run, loaded count, held reason, and the priority rows (`#`, Slot, Relay, Label, Min off, Min on). Empty labels render as `—`. The table polls on its own 60 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present and returns `{code, body, reason, detailKind}`. The renderer validates `dryrun: true` fail-closed and writes labels with `textContent` only. Last-known rows stay visible, dimmed, under an error. Version **0.28.0**. Surface: 43 Tauri commands, 39 shipped `src/*.js` files, 58 check scripts, 267 unfiltered Rust tests.
+
+- `scripts/check-loadshed-dryrun-table.mjs` (DLT1–DLT22) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `61f3ba24`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DLT22).
+- The loopback fake is `scripts/fake-magneto-api-v1133.mjs` on 127.0.0.1. It is not in CI. The dummy token is named only in `scripts/`, never in this file.
+- Windows prove stays post-merge. No screenshots are committed.
+
 ## v1.130 — Mystique energy hours cost
 
 Read-only **Mystique energy hours cost · read-only** card immediately after Mystique energy Today and before MYSTIQUE // ENERGY INTEGRITY. It shows server-priced per-hour `energy_eur` from `GET /telemetry/mystique/energy/hours/cost` (magneto-api 0.133.0) through the zero-argument Rust command `fetch_mystique_energy_hours_cost`. Today is the primary view; Yesterday is a collapsed summary with progressive disclosure. Measured zeros render `€0.00`; unpriced past or empty hours render `—`. The card polls on its own 30 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present and returns `{code, body, reason, detailKind}`. The renderer validates the body strictly at four object levels and displays server `energy_eur` and `prices` verbatim. Last-known rows stay visible, dimmed, under an error, waiting, or stale banner. Version **0.27.0**. Surface: 42 Tauri commands, 38 shipped `src/*.js` files, 57 check scripts, 257 unfiltered Rust tests.

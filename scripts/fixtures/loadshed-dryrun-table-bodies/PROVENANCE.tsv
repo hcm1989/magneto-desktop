@@ -1,0 +1,11 @@
+file	bytes	nl	sha256	status	detail_or_summary	pin
+bad_mode_off_empty_200.json	98	false	0b1cadf49ea46fcbf2d39a3f14c76c001f0193b9f9c5fc8be176fec0dafa3acf	200	HTTP 200: mode off, config_error bad_mode, table_n 0, held_reason null, entries []	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
+dryrun_bad_table_200.json	108	false	af37bd6ac5da8ca0629037c2c21e6ff9dc52c6ac0ad0f3bc7679fb423c313465	200	HTTP 200: mode dryrun, config_error bad_table, table_n 0, held_reason no_table, entries []	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
+dryrun_default_table_200.json	328	false	ac39244bbee216330914ada72a2ab166dc8f58bc26b76de3bf67a475b0dbefa6	200	HTTP 200: mode dryrun, table_n 3, entries k3 k5 k7 default mins	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
+dryrun_missing_table_held_no_table_200.json	101	false	05df5918706175b3e6f7dbace51bd527dd8bcf8e93569bd2b415c69f64700e0c	200	HTTP 200: mode dryrun, table_n 0, held_reason no_table, entries []	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
+dryrun_unsorted_never_shed_dropped_200.json	332	false	ceb1b420513dd63deece324badc052ae6ef06ed8ece2bf821abd99cb3c7cfca5	200	HTTP 200: mode dryrun, table_n 3, shed_order k3 then k7 then k5	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
+held_mode_manual_200.json	337	false	5bf2772c0610c06e170bf14c18950df50785a587530675959167c5c113c6dda8	200	HTTP 200: mode dryrun, table_n 3, held_reason mode_manual	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
+invalid_token_401.json	26	false	947442391553f0f9e3112e6cf5ffe068350ca91d21705b4dd9b4c9b2d984061f	401	HTTP 401: verbatim detail "Invalid token"	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
+labels_unicode_defaults_200.json	253	false	a9fdd6e64d7486ce7bf352c47c6d9a8314bc0b757300702a932164e99d578d49	200	HTTP 200: mode dryrun, table_n 2, unicode label and empty label	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
+mode_off_empty_200.json	92	false	89336c578ce1187923c90bddd4908f40d6f093ba20f730171fa0c9b5903c8cc9	200	HTTP 200: mode off, config_error null, table_n 0, entries []	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
+unauthenticated_401.json	52	false	a10d58061396f366e40ef4525d28c11882b6fbaea2495b272fe1d47195dd75ef	401	HTTP 401: verbatim detail "Missing or invalid Authorization header"	magneto-api@98c395fdcf196699ebcda87e5193650cee15f92c
