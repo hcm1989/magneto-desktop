@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.130 — Mystique energy hours cost
+
+Read-only **Mystique energy hours cost · read-only** card immediately after Mystique energy Today and before MYSTIQUE // ENERGY INTEGRITY. It shows server-priced per-hour `energy_eur` from `GET /telemetry/mystique/energy/hours/cost` (magneto-api 0.133.0) through the zero-argument Rust command `fetch_mystique_energy_hours_cost`. Today is the primary view; Yesterday is a collapsed summary with progressive disclosure. Measured zeros render `€0.00`; unpriced past or empty hours render `—`. The card polls on its own 30 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present and returns `{code, body, reason, detailKind}`. The renderer validates the body strictly at four object levels and displays server `energy_eur` and `prices` verbatim. Last-known rows stay visible, dimmed, under an error, waiting, or stale banner. Version **0.27.0**. Surface: 42 Tauri commands, 38 shipped `src/*.js` files, 57 check scripts, 257 unfiltered Rust tests.
+
+- `scripts/check-hours-cost.mjs` (DHC1–DHC22) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `02e5c6c5`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DHC22).
+- The loopback fake is `scripts/fake-magneto-api-v1130.mjs` on 127.0.0.1:8765. It is not in CI. The dummy token is named only in `scripts/` and `docs/v1130-prove-steps.md`, never in this file.
+- Helder's Windows prove is `docs/v1130-prove-steps.md`. No screenshots are committed.
+
 ## v1.127 — Sabretooth DHT continuity
 
 Read-only **Sabretooth DHT · continuity · read-only** card immediately after Sabretooth DHT history and before Sabretooth LED mode. It shows classified DHT temperature and humidity receive holes from `GET /telemetry/sabretooth/dht/continuity?window_s=N&limit=M` (magneto-api 0.132.0) through the Rust command `fetch_sabretooth_dht_continuity`. Window presets are 15 min, 1 h, 6 h and 24 h; limit presets are 50, 200 and 500. The card polls on its own 30 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present, then re-validates the window and limit, and returns `{code, body, reason}`. The renderer validates the body strictly at eight object levels. Last-known rows stay visible, dimmed, under an error or waiting banner. Version **0.26.0**. Surface: 41 Tauri commands, 37 shipped `src/*.js` files, 56 check scripts, 247 unfiltered Rust tests.

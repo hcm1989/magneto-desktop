@@ -2537,3 +2537,32 @@ function startDhtContinuity() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startDhtContinuity);
 else startDhtContinuity();
 // v1.127 dht-continuity wiring end
+
+// v1.130 hours-cost wiring begin
+let hoursCostCtrl = null;
+function startHoursCost() {
+  const host = document.getElementById("hours-cost");
+  if (!host || host.id !== "hours-cost" || !window.HoursCost || hoursCostCtrl) return;
+  const HC = window.HoursCost;
+  HC.renderHoursCostCard(host, HC.buildHoursCostCard(HC.createHoursCostState()));
+  hoursCostCtrl = HC.createHoursCostController({
+    fetchFn: async () => {
+      try {
+        return HC.fromInvoke(await invoke("fetch_mystique_energy_hours_cost"));
+      } catch (e) {
+        return HC.fromInvoke(null);
+      }
+    },
+    onCard: (card) => HC.renderHoursCostCard(host, card),
+    doc: document,
+  });
+  hoursCostCtrl.start();
+  host.addEventListener("click", (ev) => {
+    const t = ev.target;
+    if (!t || !t.getAttribute) return;
+    if (t.getAttribute("data-hours-cost-toggle") === "yesterday") hoursCostCtrl.toggleYesterday();
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startHoursCost);
+else startHoursCost();
+// v1.130 hours-cost wiring end
