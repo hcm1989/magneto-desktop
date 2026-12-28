@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.136 — Mystique energy pending
+
+Read-only **Energy pending** progressive disclosure immediately after the Mystique group header and above the Mystique card grid. It shows the in-progress confirm-before-accept pending energy candidate from `GET /telemetry/mystique/energy/pending` (magneto-api 0.135.0) through the zero-argument Rust command `fetch_mystique_energy_pending`. The `<details>` block is collapsed by default. The summary line reports idle vs pending, `count/confirm_min_count`, direction and delta Wh, a masked-meter indicator, and an expired badge. Expanding it shows the candidate fields as a read-only definition list. Null values render as `—`. The view polls on its own 60 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present and returns `{code, body, reason, detailKind}`. The renderer validates `schema_version === 1` fail-closed and writes values with `textContent` only. Last-known rows stay visible, dimmed, under an error. The view never expires, clears, or accepts a candidate. Version **0.29.0**. Surface: 44 Tauri commands, 40 shipped `src/*.js` files, 59 check scripts, 277 unfiltered Rust tests.
+
+- `scripts/check-mystique-energy-pending.mjs` (DMEP1–DMEP22) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `14d7e59e`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DMEP22).
+- The loopback fake is `scripts/fake-magneto-api-v1136.mjs` on 127.0.0.1. It is not in CI. The dummy token is named only in `scripts/`, never in this file.
+- Windows prove stays post-merge. No screenshots are committed.
+
 ## v1.133 — Load-shed dry-run table
 
 Read-only **Load-shed table (dry run)** progressive disclosure immediately after the v1.01 summary line inside Sentinel. It shows the currently loaded dry-run priority table from `GET /loadshed/dryrun/table` (magneto-api 0.134.0) through the zero-argument Rust command `fetch_loadshed_dryrun_table`. The `<details>` block is collapsed by default. The summary line reports load count and relay order, plus `held: …` when the engine is held. Expanding it shows mode, dry-run, loaded count, held reason, and the priority rows (`#`, Slot, Relay, Label, Min off, Min on). Empty labels render as `—`. The table polls on its own 60 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present and returns `{code, body, reason, detailKind}`. The renderer validates `dryrun: true` fail-closed and writes labels with `textContent` only. Last-known rows stay visible, dimmed, under an error. Version **0.28.0**. Surface: 43 Tauri commands, 39 shipped `src/*.js` files, 58 check scripts, 267 unfiltered Rust tests.

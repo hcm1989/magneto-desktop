@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.28.0</title>
+    <title>Magneto — v0.29.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -518,12 +518,20 @@
       #sentinel-loadshed-table .lt-table { border-collapse: collapse; width: 100%; margin: 0.25rem 0; color: #e5e7eb; }
       #sentinel-loadshed-table .lt-table th, #sentinel-loadshed-table .lt-table td { text-align: left; padding: 0.15rem 0.45rem 0.15rem 0; color: #e5e7eb; font-weight: 400; }
       #sentinel-loadshed-table .lt-table th { color: #6b7280; }
+      #mystique-energy-pending { margin: 0 0.9rem 0.6rem; font-size: 0.85rem; color: #9ca3af; font-variant-numeric: tabular-nums; }
+      #mystique-energy-pending summary { cursor: pointer; color: #9ca3af; }
+      #mystique-energy-pending[data-kept="1"] { opacity: 0.65; }
+      #mystique-energy-pending .mep-body { margin: 0.35rem 0 0; }
+      #mystique-energy-pending .mep-dl { margin: 0.25rem 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.75rem; }
+      #mystique-energy-pending .mep-k { margin: 0; color: #6b7280; }
+      #mystique-energy-pending .mep-v { margin: 0; color: #e5e7eb; }
+      #mystique-energy-pending .mep-muted, #mystique-energy-pending .mep-foot { margin: 0.25rem 0; font-size: 0.85rem; color: #6b7280; overflow-wrap: anywhere; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.28.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.28.0)</p>
+      <h1>Magneto — v0.29.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.29.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -580,6 +588,7 @@
       <span class="mg-group-title">Mystique</span>
       <span class="mg-sum">…</span>
       </summary>
+      <details id="mystique-energy-pending" data-mystique-energy-pending="1"><summary>Energy pending …</summary><div class="mep-body"></div></details>
       <div class="mg-grid">
       <section>
         <h2>Mystique power</h2>
@@ -1094,6 +1103,7 @@
       </div>
 
     </main>
+    <script src="mystique-energy-pending.js"></script>
     <script src="loadshed-dryrun-table.js"></script>
     <script src="hours-cost.js"></script>
     <script src="dht-continuity.js"></script>

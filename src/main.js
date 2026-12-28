@@ -2590,3 +2590,27 @@ function startSentinelLoadshedTable() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startSentinelLoadshedTable);
 else startSentinelLoadshedTable();
 // v1.133 loadshed-dryrun-table wiring end
+
+// v1.136 mystique-energy-pending wiring begin
+let mystiqueEnergyPendingCtrl = null;
+function startMystiqueEnergyPending() {
+  const host = document.getElementById("mystique-energy-pending");
+  if (!host || host.id !== "mystique-energy-pending" || !window.MystiqueEnergyPending || mystiqueEnergyPendingCtrl) return;
+  const MEP = window.MystiqueEnergyPending;
+  MEP.renderMystiqueEnergyPending(host, MEP.buildMystiqueEnergyPendingView(MEP.createMystiqueEnergyPendingState()));
+  mystiqueEnergyPendingCtrl = MEP.createMystiqueEnergyPendingController({
+    fetchFn: async () => {
+      try {
+        return MEP.fromInvoke(await invoke("fetch_mystique_energy_pending"));
+      } catch (e) {
+        return MEP.fromInvoke(null);
+      }
+    },
+    onView: (view) => MEP.renderMystiqueEnergyPending(host, view),
+    doc: document,
+  });
+  mystiqueEnergyPendingCtrl.start();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startMystiqueEnergyPending);
+else startMystiqueEnergyPending();
+// v1.136 mystique-energy-pending wiring end
