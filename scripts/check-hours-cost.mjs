@@ -804,7 +804,7 @@ async function rowDHC13(T) {
   const gh = lib.slice(lib.indexOf("generate_handler!"), lib.indexOf("]", lib.indexOf("generate_handler!")));
   if (!gh.includes("fetch_mystique_energy_hours_cost")) throw new Error("DHC13 command not registered");
   const cmds = [...gh.matchAll(/fetch_[a-z0-9_]+/g)].map((mm) => mm[0]);
-  want(cmds.length, 44, "44 commands");
+  want(cmds.length, 45, "45 commands");
   const main = T.rd("src/main.js");
   if (!main.includes("v1.130 hours-cost wiring begin")) throw new Error("DHC13 no v1.130 hours-cost wiring in src/main.js");
   const begin = main.indexOf("v1.130 hours-cost wiring begin");
@@ -966,21 +966,21 @@ function pathToFileUrl(p) {
 function rowDHC16(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.29.0", "package");
-  want(conf.version, "0.29.0", "tauri");
-  ok(/version = "0\.29\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.30.0", "package");
+  want(conf.version, "0.30.0", "tauri");
+  ok(/version = "0\.30\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.29.0", "lock");
+  want(m && m[1], "0.30.0", "lock");
   const html = T.rd("src/index.html");
-  ok(html.includes("v0.29.0"), "html version");
+  ok(html.includes("v0.30.0"), "html version");
   const readme = T.rd("README.md");
-  ok(readme.includes("v1.130") && readme.includes("0.29.0"), "README v1.130");
+  ok(readme.includes("v1.130") && readme.includes("0.30.0"), "README v1.130");
   const js = fs.readdirSync(path.join(T.root, "src")).filter((f) => f.endsWith(".js"));
-  want(js.length, 40, "40 src js");
+  want(js.length, 41, "41 src js");
   const checks = fs.readdirSync(path.join(T.root, "scripts")).filter((f) => f.startsWith("check-") && f.endsWith(".mjs"));
-  want(checks.length, 59, "59 check scripts");
-  ok(T.rd(".github/workflows/ci.yml").includes("test result: ok. 277 passed; 0 failed"), "277 passed");
+  want(checks.length, 60, "60 check scripts");
+  ok(T.rd(".github/workflows/ci.yml").includes("test result: ok. 287 passed; 0 failed"), "277 passed");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
 

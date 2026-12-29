@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.29.0</title>
+    <title>Magneto — v0.30.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -518,6 +518,18 @@
       #sentinel-loadshed-table .lt-table { border-collapse: collapse; width: 100%; margin: 0.25rem 0; color: #e5e7eb; }
       #sentinel-loadshed-table .lt-table th, #sentinel-loadshed-table .lt-table td { text-align: left; padding: 0.15rem 0.45rem 0.15rem 0; color: #e5e7eb; font-weight: 400; }
       #sentinel-loadshed-table .lt-table th { color: #6b7280; }
+      #sentinel-loadshed-active { margin: 0 0 0.6rem; font-size: 0.85rem; color: #9ca3af; font-variant-numeric: tabular-nums; }
+      #sentinel-loadshed-active summary { cursor: pointer; color: #9ca3af; }
+      #sentinel-loadshed-active[data-kept="1"] { opacity: 0.65; }
+      #sentinel-loadshed-active .la-body { margin: 0.35rem 0 0; }
+      #sentinel-loadshed-active .la-dl { margin: 0.25rem 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.75rem; }
+      #sentinel-loadshed-active .la-k { margin: 0; color: #6b7280; }
+      #sentinel-loadshed-active .la-v { margin: 0; color: #e5e7eb; }
+      #sentinel-loadshed-active .la-muted, #sentinel-loadshed-active .la-foot { margin: 0.25rem 0; font-size: 0.85rem; color: #6b7280; overflow-wrap: anywhere; }
+      #sentinel-loadshed-active .la-table { border-collapse: collapse; width: 100%; margin: 0.25rem 0; color: #e5e7eb; }
+      #sentinel-loadshed-active .la-table th, #sentinel-loadshed-active .la-table td { text-align: left; padding: 0.15rem 0.45rem 0.15rem 0; color: #e5e7eb; font-weight: 400; }
+      #sentinel-loadshed-active .la-table th { color: #6b7280; }
+      #sentinel-loadshed-active .la-minon { margin: 0.25rem 0; padding-left: 1.1rem; color: #e5e7eb; }
       #mystique-energy-pending { margin: 0 0.9rem 0.6rem; font-size: 0.85rem; color: #9ca3af; font-variant-numeric: tabular-nums; }
       #mystique-energy-pending summary { cursor: pointer; color: #9ca3af; }
       #mystique-energy-pending[data-kept="1"] { opacity: 0.65; }
@@ -530,8 +542,8 @@
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.29.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.29.0)</p>
+      <h1>Magneto — v0.30.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.30.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -951,6 +963,8 @@
       <p id="sentinel-loadshed" data-sentinel-loadshed="1" data-dryrun="1" style="margin:0 0 0.6rem;font-size:0.85rem;font-variant-numeric:tabular-nums;white-space:pre-wrap">Load-shed (dry run) …</p>
       <p id="sentinel-loadshed-summary" data-sentinel-loadshed-summary="1" data-dryrun="1" style="margin:0 0 0.6rem;font-size:0.85rem;font-variant-numeric:tabular-nums;white-space:pre-wrap">Load-shed summary (dry run) …</p>
       <details id="sentinel-loadshed-table" data-sentinel-loadshed-table="1" data-dryrun="1"><summary>Load-shed table (dry run) …</summary><div class="lt-body"></div></details>
+      <!-- v1.139: read-only load-shed DRY-RUN active would-shed disclosure — own 60 s chain; display only -->
+      <details id="sentinel-loadshed-active" data-sentinel-loadshed-active="1" data-dryrun="1"><summary>Load-shed active (dry run) …</summary><div class="la-body"></div></details>
       <div class="mg-grid">
       <section>
         <h2>Sentinel door</h2>
@@ -1103,6 +1117,7 @@
       </div>
 
     </main>
+    <script src="loadshed-dryrun-active.js"></script>
     <script src="mystique-energy-pending.js"></script>
     <script src="loadshed-dryrun-table.js"></script>
     <script src="hours-cost.js"></script>

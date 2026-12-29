@@ -763,8 +763,8 @@ function rowDLT11(T) {
   if (!(iSum >= 0 && iSum < iTbl && iTbl < iGrid)) throw new Error("DLT11 placement after summary before mg-grid");
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((mm) => mm[1]);
   ok(scripts.indexOf("loadshed-dryrun-table.js") + 1 === scripts.indexOf("hours-cost.js"), "script before hours-cost.js");
-  ok(html.includes("<title>Magneto \u2014 v0.29.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.29.0</h1>"), "h1");
+  ok(html.includes("<title>Magneto \u2014 v0.30.0</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.30.0</h1>"), "h1");
 }
 
 function rowDLT12(T) {
@@ -789,12 +789,12 @@ function rowDLT13(T) {
 function rowDLT14(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.29.0", "package");
-  want(conf.version, "0.29.0", "tauri");
-  ok(/version = "0\.29\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.30.0", "package");
+  want(conf.version, "0.30.0", "tauri");
+  ok(/version = "0\.30\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.29.0", "lock");
+  want(m && m[1], "0.30.0", "lock");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
 
@@ -862,7 +862,7 @@ function rowDLT16(T) {
   const gh = lib.slice(lib.indexOf("generate_handler!"), lib.indexOf("]", lib.indexOf("generate_handler!")));
   if (!gh.includes("fetch_loadshed_dryrun_table")) throw new Error("DLT16 command not registered");
   const cmds = [...gh.matchAll(/fetch_[a-z0-9_]+/g)].map((mm) => mm[0]);
-  want(cmds.length, 44, "44 commands");
+  want(cmds.length, 45, "45 commands");
   ok(!lib.includes(TOPIC_PREFIX), "no topic in rust");
 }
 
@@ -983,7 +983,7 @@ function rowDLT20(T) {
   ok(ci.includes("61f3ba24fcaa6da1259ffd77f985e510a83091e3"), "base pin");
   ok(ci.includes("check-loadshed-dryrun-table.mjs --post-build"), "post-build");
   ok(ci.includes("LOADSHED_DRYRUN_TABLE_BIN"), "bin env");
-  ok(ci.includes("test result: ok. 277 passed; 0 failed"), "277 passed");
+  ok(ci.includes("test result: ok. 287 passed; 0 failed"), "277 passed");
   ok(ci.includes('node "$aged/scripts/check-loadshed-dryrun-table.mjs"'), "aged");
 }
 
