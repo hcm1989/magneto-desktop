@@ -71,6 +71,14 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.139 — Load-shed dry-run active
+
+Read-only **Load-shed active (dry run)** progressive disclosure immediately after the Load-Shed Dry-Run Table disclosure and above the Sentinel card grid. It shows the current would-shed set from `GET /loadshed/dryrun/active` (magneto-api 0.136.0) through the zero-argument Rust command `fetch_loadshed_dryrun_active`. The `<details>` block is collapsed by default. The summary line reports the active count, next restore K, restore blockers, min-on blocked count, held reason, and gate. Expanding it shows dwell, min-off, and min-on rows. Null values render as `—`. The view polls on its own 60 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present and returns `{code, body, reason, detailKind}`. The renderer validates `schema_version === 1` fail-closed and writes values with `textContent` only. Last-known rows stay visible, dimmed, under an error. The view never sheds, restores, or commands a relay. Version **0.30.0**. Surface: 45 Tauri commands, 41 shipped `src/*.js` files, 60 check scripts, 287 unfiltered Rust tests.
+
+- `scripts/check-loadshed-dryrun-active.mjs` (DLSA1–DLSA22) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `dbe033c6`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DLSA22).
+- The loopback fake is `scripts/fake-magneto-api-v1139.mjs` on 127.0.0.1. It is not in CI. The dummy token is named only in `scripts/`, never in this file.
+- Windows prove stays post-merge. No screenshots are committed.
+
 ## v1.136 — Mystique energy pending
 
 Read-only **Energy pending** progressive disclosure immediately after the Mystique group header and above the Mystique card grid. It shows the in-progress confirm-before-accept pending energy candidate from `GET /telemetry/mystique/energy/pending` (magneto-api 0.135.0) through the zero-argument Rust command `fetch_mystique_energy_pending`. The `<details>` block is collapsed by default. The summary line reports idle vs pending, `count/confirm_min_count`, direction and delta Wh, a masked-meter indicator, and an expired badge. Expanding it shows the candidate fields as a read-only definition list. Null values render as `—`. The view polls on its own 60 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present and returns `{code, body, reason, detailKind}`. The renderer validates `schema_version === 1` fail-closed and writes values with `textContent` only. Last-known rows stay visible, dimmed, under an error. The view never expires, clears, or accepts a candidate. Version **0.29.0**. Surface: 44 Tauri commands, 40 shipped `src/*.js` files, 59 check scripts, 277 unfiltered Rust tests.
