@@ -3,7 +3,7 @@
  * CI (0.31.1): every Tauri invoke argument key in src/ must match the camelCase
  * form of the matching Rust command parameter. Default #[tauri::command] uses
  * heck::ToLowerCamelCase, as tauri-macros 2.7.1 does in command/wrapper.rs.
- * Built-ins only. --root=<dir> reads another tree. --mutants kills M1..M8.
+ * Built-ins only. --root=<dir> reads another tree. --mutants kills M1..M12.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -382,7 +382,7 @@ function enclosing(ranges, pos) {
 }
 
 function resolveVarKeys(tokens, range, ident, callStart) {
-  if (!range) return { error: "no enclosing function for " + ident };
+  if (!range) return { error: "unresolved: no enclosing function for " + ident };
   const keys = [];
   let sawInit = false;
   for (let i = 0; i < tokens.length; i++) {
@@ -391,32 +391,33 @@ function resolveVarKeys(tokens, range, ident, callStart) {
     if (t.type !== "ident" || t.value !== ident) continue;
     const n = nextCode(tokens, i);
     const p = prevCode(tokens, i);
-    if (n && n.value === "=" && p && (p.value === "const" || p.value === "let" || p.value === "var")) {
+    const isDecl = n && n.value === "=" && p && (p.value === "const" || p.value === "let" || p.value === "var");
+    if (isDecl) {
+      if (sawInit) return { error: "unresolved reassignment of " + ident };
       const afterEq = nextCode(tokens, tokens.indexOf(n));
-      if (afterEq && afterEq.value === "{") {
-        const parsed = parseObjectKeys(tokens, tokens.indexOf(afterEq));
-        if (parsed.error) return parsed;
-        sawInit = true;
-        for (const k of parsed.keys) if (!keys.includes(k)) keys.push(k);
-      } else return { error: "unresolved initializer for " + ident };
+      if (!(afterEq && afterEq.value === "{")) return { error: "unresolved initializer for " + ident };
+      const parsed = parseObjectKeys(tokens, tokens.indexOf(afterEq));
+      if (parsed.error) return { error: "unresolved " + parsed.error };
+      sawInit = true;
+      for (const k of parsed.keys) if (!keys.includes(k)) keys.push(k);
       continue;
     }
     if (n && n.value === "[") {
+      if (!sawInit) return { error: "unresolved write before initializer of " + ident };
       const idx = tokens.indexOf(n);
       const close = matching(tokens, idx, "[", "]");
-      if (close < 0) return { error: "unclosed index on " + ident };
+      if (close < 0) return { error: "unresolved unclosed index on " + ident };
       const inner = tokens.slice(idx + 1, close).filter((x) => x.type !== "comment");
-      if (inner.length !== 1 || inner[0].type !== "string") return { error: "non-literal key on " + ident };
-      const key = inner[0].value.slice(1, -1);
+      if (inner.length !== 1 || inner[0].type !== "string") return { error: "unresolved non-literal key on " + ident };
       const after = nextCode(tokens, close);
-      if (!after || after.value !== "=") return { error: "unparsed assignment on " + ident };
+      if (!after || after.value !== "=") return { error: "unresolved mention of " + ident };
+      const key = inner[0].value.slice(1, -1);
       if (!keys.includes(key)) keys.push(key);
-      sawInit = true;
       continue;
     }
-    if (n && n.value === ".") return { error: "unsupported property write on " + ident };
+    return { error: "unresolved mention of " + ident };
   }
-  if (!sawInit) return { error: "could not resolve keys for " + ident };
+  if (!sawInit) return { error: "unresolved: could not resolve keys for " + ident };
   return { keys };
 }
 
@@ -563,9 +564,64 @@ function classifyFile(rel, src) {
   return { sites, failures };
 }
 
-function listSrcJs(root) {
-  const dir = path.join(root, "src");
-  return fs.readdirSync(dir).filter((f) => f.endsWith(".js")).sort().map((f) => "src/" + f);
+const SCRIPT_EXTS = new Set([".js", ".mjs", ".cjs", ".ts"]);
+const HTML_EXTS = new Set([".html", ".htm"]);
+const UNSCANNED_SCRIPT_EXTS = new Set([".jsx", ".tsx", ".mts", ".cts", ".vue", ".svelte", ".coffee"]);
+
+function walkSrc(root) {
+  const scriptFiles = [];
+  const htmlFiles = [];
+  const failures = [];
+  const walk = (dir, prefix) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const rel = prefix + e.name;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        walk(full, rel + "/");
+        continue;
+      }
+      const ext = path.extname(e.name).toLowerCase();
+      if (SCRIPT_EXTS.has(ext)) scriptFiles.push(rel);
+      else if (HTML_EXTS.has(ext)) htmlFiles.push(rel);
+      else if (UNSCANNED_SCRIPT_EXTS.has(ext)) failures.push(rel + " unscanned script file");
+    }
+  };
+  walk(path.join(root, "src"), "src/");
+  scriptFiles.sort();
+  htmlFiles.sort();
+  return { scriptFiles, htmlFiles, failures };
+}
+
+function mentionsInvoke(text) {
+  return /\binvoke\b/.test(text) || text.includes("__TAURI__");
+}
+
+function checkHtml(rel, src) {
+  const failures = [];
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = scriptRe.exec(src))) {
+    const attrs = m[1] || "";
+    const body = m[2] || "";
+    const hasSrc = /\bsrc\s*=/.test(attrs);
+    if (!hasSrc && body.trim() && mentionsInvoke(body)) {
+      failures.push(rel + ":" + lineOf(src, m.index) + " inline script mentions invoke or __TAURI__");
+    }
+  }
+  const onRe = /\son[a-z]+\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+  while ((m = onRe.exec(src))) {
+    const val = m[1] || m[2] || m[3] || "";
+    if (mentionsInvoke(val)) {
+      failures.push(rel + ":" + lineOf(src, m.index) + " inline handler mentions invoke or __TAURI__");
+    }
+  }
+  const jsRe = /javascript\s*:[^"'>\s]*/gi;
+  while ((m = jsRe.exec(src))) {
+    if (mentionsInvoke(m[0])) {
+      failures.push(rel + ":" + lineOf(src, m.index) + " javascript URL mentions invoke or __TAURI__");
+    }
+  }
+  return failures;
 }
 
 function runCheck(root) {
@@ -589,13 +645,18 @@ function runCheck(root) {
     if (!registered.has(cmd.name)) failures.push(cmd.name + " parsed but not registered in generate_handler!");
   }
 
-  const files = listSrcJs(root);
+  const walked = walkSrc(root);
+  failures.push(...walked.failures);
+  const files = walked.scriptFiles;
   const allSites = [];
   for (const rel of files) {
     const src = fs.readFileSync(path.join(root, rel), "utf8");
     const { sites, failures: f } = classifyFile(rel, src);
     failures.push(...f);
     allSites.push(...sites);
+  }
+  for (const rel of walked.htmlFiles) {
+    failures.push(...checkHtml(rel, fs.readFileSync(path.join(root, rel), "utf8")));
   }
 
   for (const s of allSites) {
@@ -688,9 +749,25 @@ function runMutants(root) {
       "const { invoke } = window.__TAURI__.core;",
       "const { invoke } = window.__TAURI__.core;\nconst invokeAlias = invoke;"
     )],
+    ["M9", "src/main.js", (s) => s.replace(
+      'args["windowS"] = windowS;\n        args["limit"] = limit;\n        return LT.fromInvoke(await invoke("fetch_sabretooth_link_health_transitions", args), windowS, limit);',
+      'Object.assign(args, { window_s: 1 });\n        args["windowS"] = windowS;\n        args["limit"] = limit;\n        return LT.fromInvoke(await invoke("fetch_sabretooth_link_health_transitions", args), windowS, limit);'
+    ), "unresolved mention of args"],
+    ["M10", "src/main.js", (s) => s.replace(
+      'const args = {};\n        args["windowS"] = windowS;\n        args["limit"] = limit;\n        return LT.fromInvoke(await invoke("fetch_sabretooth_link_health_transitions", args), windowS, limit);',
+      'let args = {};\n        args = { window_s: 1, limit: 2 };\n        return LT.fromInvoke(await invoke("fetch_sabretooth_link_health_transitions", args), windowS, limit);'
+    ), "unresolved mention of args"],
+    ["M11", "src/main.js", (s) => s.replace(
+      'args["windowS"] = windowS;\n        args["limit"] = limit;\n        return LT.fromInvoke(await invoke("fetch_sabretooth_link_health_transitions", args), windowS, limit);',
+      'args["windowS"] = windowS;\n        args["limit"] = limit;\n        helper(args);\n        return LT.fromInvoke(await invoke("fetch_sabretooth_link_health_transitions", args), windowS, limit);'
+    ), "unresolved mention of args"],
+    ["M12", "src/index.html", (s) => s.replace(
+      '    <script src="main.js"></script>',
+      '    <script>invoke("fetch_sabretooth_link_health_sessions", { window_s: 86400, limit: 200 })</script>\n    <script src="main.js"></script>'
+    ), "inline script mentions invoke or __TAURI__"],
   ];
   let killed = 0;
-  for (const [id, rel, mut] of mutants) {
+  for (const [id, rel, mut, reason] of mutants) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "invoke-args-" + id + "-"));
     copyTree(root, dir);
     const src = fs.readFileSync(path.join(dir, rel), "utf8");
@@ -702,8 +779,9 @@ function runMutants(root) {
     }
     fs.writeFileSync(path.join(dir, rel), next);
     const r = spawnSync(process.execPath, [path.join(HERE, "check-invoke-args.mjs"), "--root=" + dir], { encoding: "utf8" });
-    const dead = r.status !== 0;
-    console.log((r.stdout || "") + (r.stderr || ""));
+    const out = String(r.stdout || "") + String(r.stderr || "");
+    const dead = r.status !== 0 && (!reason || out.includes(reason));
+    console.log(out);
     console.log(id + (dead ? " KILLED" : " SURVIVED") + " exit=" + r.status);
     if (dead) killed += 1;
     fs.rmSync(dir, { recursive: true, force: true });
