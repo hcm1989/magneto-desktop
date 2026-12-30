@@ -898,9 +898,9 @@ function rowDLSA11(T) {
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((mm) => mm[1]);
   want(scripts.filter((s) => s === "loadshed-dryrun-active.js").length, 1, "script once");
   ok(scripts.indexOf("loadshed-dryrun-active.js") + 1 === scripts.indexOf("mystique-energy-pending.js"), "script before mystique-energy-pending.js");
-  ok(html.includes("<title>Magneto \u2014 v0.31.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.31.0</h1>"), "h1");
-  ok(html.includes("desktop v0.31.0)"), "subtitle");
+  ok(html.includes("<title>Magneto \u2014 v0.31.1</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.31.1</h1>"), "h1");
+  ok(html.includes("desktop v0.31.1)"), "subtitle");
 }
 
 function rowDLSA12(T) {
@@ -925,12 +925,12 @@ function rowDLSA13(T) {
 function rowDLSA14(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.31.0", "package");
-  want(conf.version, "0.31.0", "tauri");
-  ok(/version = "0\.31\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.31.1", "package");
+  want(conf.version, "0.31.1", "tauri");
+  ok(/version = "0\.31\.1"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.31.0", "lock");
+  want(m && m[1], "0.31.1", "lock");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
 
@@ -1124,7 +1124,7 @@ function rowDLSA20(T) {
   ok(ci.includes("dbe033c6a4fa0be15376e6d945300ccea7156e60"), "base pin");
   ok(ci.includes("check-loadshed-dryrun-active.mjs --post-build"), "post-build");
   ok(ci.includes("LOADSHED_DRYRUN_ACTIVE_BIN"), "bin env");
-  ok(ci.includes("test result: ok. 299 passed; 0 failed"), "299 passed");
+  ok(ci.includes("test result: ok. 301 passed; 0 failed"), "301 passed");
   ok(ci.includes('node "$aged/scripts/check-loadshed-dryrun-active.mjs"'), "aged");
 }
 

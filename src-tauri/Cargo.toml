@@ -1,6 +1,6 @@
 [package]
 name = "magneto-desktop"
-version = "0.31.0"
+version = "0.31.1"
 description = "QE CyberHome Tauri hello — FastAPI client on Windows"
 authors = ["QE CyberHome"]
 edition = "2021"
@@ -19,6 +19,9 @@ serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 dotenvy = "0.15"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
 
 [profile.release]
 panic = "abort"

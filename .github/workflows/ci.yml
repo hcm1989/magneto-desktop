@@ -63,6 +63,7 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-loadshed-dryrun-active.mjs
       - run: node scripts/check-link-health-sessions.mjs
       - run: TZ=America/Los_Angeles node scripts/check-link-health-sessions.mjs
+      - run: node scripts/check-invoke-args.mjs
       - run: node scripts/check-bus.mjs
       - run: node scripts/check-energy-polish.mjs
       - run: node scripts/check-dst-offset.mjs
@@ -744,13 +745,13 @@ jobs:
         run: |
           out=$(cargo test --locked link_health_sessions_tests -- --test-threads=1 2>&1)
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 12 passed; 0 failed' || { echo "FAIL: expected 12 passed in link_health_sessions_tests"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 14 passed; 0 failed' || { echo "FAIL: expected 14 passed in link_health_sessions_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 299 passed; 0 failed' || { echo "FAIL: expected 299 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 301 passed; 0 failed' || { echo "FAIL: expected 301 passed; 0 failed in the unfiltered run"; exit 1; }
       - name: cargo build --locked (app binary for the v1.85 leak scan)
         working-directory: src-tauri
         run: cargo build --locked

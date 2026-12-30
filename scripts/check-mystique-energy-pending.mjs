@@ -789,9 +789,9 @@ function rowDMEP11(T) {
   if (!(iGroup >= 0 && iSum > iGroup && iSum < iDet && iDet < iGrid)) throw new Error("DMEP11 placement after Mystique summary before mg-grid");
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((mm) => mm[1]);
   ok(scripts.indexOf("mystique-energy-pending.js") + 1 === scripts.indexOf("loadshed-dryrun-table.js"), "script before loadshed-dryrun-table.js");
-  ok(html.includes("<title>Magneto \u2014 v0.31.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.31.0</h1>"), "h1");
-  ok(html.includes("desktop v0.31.0)"), "subtitle");
+  ok(html.includes("<title>Magneto \u2014 v0.31.1</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.31.1</h1>"), "h1");
+  ok(html.includes("desktop v0.31.1)"), "subtitle");
 }
 
 function rowDMEP12(T) {
@@ -816,12 +816,12 @@ function rowDMEP13(T) {
 function rowDMEP14(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.31.0", "package");
-  want(conf.version, "0.31.0", "tauri");
-  ok(/version = "0\.31\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.31.1", "package");
+  want(conf.version, "0.31.1", "tauri");
+  ok(/version = "0\.31\.1"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.31.0", "lock");
+  want(m && m[1], "0.31.1", "lock");
   ok(lock.includes('name = "dom_query"\nversion = "0.28.0"'), "dom_query stays 0.28.0");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
@@ -1013,7 +1013,7 @@ function rowDMEP20(T) {
   ok(ci.includes("14d7e59e877e5f395a8111550f0bd8b9925b38e6"), "base pin");
   ok(ci.includes("check-mystique-energy-pending.mjs --post-build"), "post-build");
   ok(ci.includes("MYSTIQUE_ENERGY_PENDING_BIN"), "bin env");
-  ok(ci.includes("test result: ok. 299 passed; 0 failed"), "277 passed");
+  ok(ci.includes("test result: ok. 301 passed; 0 failed"), "277 passed");
   ok(ci.includes('node "$aged/scripts/check-mystique-energy-pending.mjs"'), "aged");
 }
 
