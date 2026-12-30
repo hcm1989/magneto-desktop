@@ -2638,3 +2638,27 @@ function startSentinelLoadshedActive() {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startSentinelLoadshedActive);
 else startSentinelLoadshedActive();
 // v1.139 loadshed-dryrun-active wiring end
+
+// v1.142 link-health-sessions wiring begin
+let linkHealthSessionsCtrl = null;
+function startSabretoothLinkSessions() {
+  const host = document.getElementById("sabretooth-link-sessions");
+  if (!host || host.id !== "sabretooth-link-sessions" || !window.LinkHealthSessions || linkHealthSessionsCtrl) return;
+  const LS = window.LinkHealthSessions;
+  LS.renderLinkHealthSessions(host, LS.buildLinkHealthSessionsView(LS.createLinkHealthSessionsState()));
+  linkHealthSessionsCtrl = LS.createLinkHealthSessionsPoller({
+    fetchFn: async () => {
+      try {
+        return LS.fromInvoke(await invoke("fetch_sabretooth_link_health_sessions", { window_s: 86400, limit: 200 }), 86400, 200);
+      } catch (e) {
+        return LS.fromInvoke(null);
+      }
+    },
+    onView: (view) => LS.renderLinkHealthSessions(host, view),
+    doc: document,
+  });
+  linkHealthSessionsCtrl.start();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startSabretoothLinkSessions);
+else startSabretoothLinkSessions();
+// v1.142 link-health-sessions wiring end

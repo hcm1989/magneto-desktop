@@ -9,7 +9,7 @@
  *  H  REAL index.html scripts + main.js in scripts/main-harness.mjs: cadence, no 12 s tick / Refresh hook,
  *     createElement / textContent only, 0 interactive elements, hostile text, renderer texts (n1)
  *  S  structure: placement, one GET-only Rust command on a constant path, CSS classes, no topics, titles
- *     v1.69, package 0.30.0, CI step, cargo link_health_tests token rules (B1)
+ *     v1.69, package 0.31.0, CI step, cargo link_health_tests token rules (B1)
  * Usage: node scripts/check-link-health.mjs [--fail-on-main] [repo-root]
  */
 import fs from "node:fs";
@@ -365,7 +365,7 @@ if (hasL) {
 
 // ---- S: structure ----
 const html = rd("src/index.html"), main = rd("src/main.js"), lib = rd("src-tauri/src/lib.rs"), conf = rd("src-tauri/tauri.conf.json"), ci = rd(".github/workflows/ci.yml");
-const grpA = html.indexOf('<details class="mg-group" aria-label="Sabretooth"'), grpB = grpA >= 0 ? html.indexOf("</details>", grpA) : -1;
+const grpA = html.indexOf('<details class="mg-group" aria-label="Sabretooth"'), grpB = grpA >= 0 ? html.indexOf("      </div>\n      </details>", grpA) : -1;
 const iS = html.indexOf('<p id="status"'), iL = html.indexOf('<section id="sabretooth-link"'), iD = html.indexOf('<p id="dht"');
 ok(grpA >= 0 && grpA < iS && iS < iL && iL < iD && iD < grpB, "S1 order #status → #sabretooth-link → #dht inside the Sabretooth group", "S1:order");
 const sec = (html.match(/<section id="sabretooth-link"[\s\S]*?<\/section>/) || [""])[0];
@@ -391,9 +391,9 @@ ok(!!outside && !/qe\/|topic|last_live_message_at|repeat_|\/control\//.test(outs
 ok(!/last_live_message_at"|\.last_live_message_at|\brepeat_online\b(?!\s*\/)/.test(stripComments(lhSrc)), "S5 MODEL code never reads last_live_message_at / repeat_*", "S5:model");
 const st = (main.match(/function startLinkHealth\(\)[\s\S]*?\n}/) || [""])[0];
 ok(!!st && /invoke\("fetch_sabretooth_link_health"\)/.test(st) && !/setInterval|AUTO_REFRESH_MS|refresh/i.test(st) && (main.match(/startLinkHealth\(\)/g) || []).length === 2 && (main.match(/fetch_sabretooth_link_health(?!_)/g) || []).length === 1, "S5b startLinkHealth: own controller, started once, one invoke site", "S5b");
-ok(html.includes("<title>Magneto — v0.30.0</title>") && html.includes("<h1>Magneto — v0.30.0</h1>") && html.includes("desktop v0.30.0)") && conf.includes('"title": "Magneto — v0.30.0"'), "S7 titles v1.52", "S7:titles");
-ok(tryRun(() => JSON.parse(rd("package.json")).version) === "0.30.0" && tryRun(() => JSON.parse(conf).version) === "0.30.0" && /(^|\n)\[package\][\s\S]*?\nversion = "0\.30\.0"/.test(rd("src-tauri/Cargo.toml")), "S7 version 0.30.0 in package.json, tauri.conf.json, Cargo.toml", "S7:version");
-ok(ci.includes("node scripts/check-link-health.mjs") && /cargo test --locked link_health_tests 2>&1\)[\s\S]{0,120}grep -q '6 passed'/.test(ci) && ci.includes("test result: ok. 287 passed; 0 failed"), "S7 ci.yml runs the check, link_health_tests 6 passed, unfiltered 70 (v1.52)", "S7:ci");
+ok(html.includes("<title>Magneto — v0.31.0</title>") && html.includes("<h1>Magneto — v0.31.0</h1>") && html.includes("desktop v0.31.0)") && conf.includes('"title": "Magneto — v0.31.0"'), "S7 titles v1.52", "S7:titles");
+ok(tryRun(() => JSON.parse(rd("package.json")).version) === "0.31.0" && tryRun(() => JSON.parse(conf).version) === "0.31.0" && /(^|\n)\[package\][\s\S]*?\nversion = "0\.31\.0"/.test(rd("src-tauri/Cargo.toml")), "S7 version 0.31.0 in package.json, tauri.conf.json, Cargo.toml", "S7:version");
+ok(ci.includes("node scripts/check-link-health.mjs") && /cargo test --locked link_health_tests 2>&1\)[\s\S]{0,120}grep -q '6 passed'/.test(ci) && ci.includes("test result: ok. 299 passed; 0 failed"), "S7 ci.yml runs the check, link_health_tests 6 passed, unfiltered 70 (v1.52)", "S7:ci");
 const cnt = (s, x) => s.split(x).length - 1;
 ok(!!outside && [H2_TEXT, L_SESSIONS, L_API, LOADING].every((x) => cnt(outside, x) === 1), "S8 renderer literals exactly once outside the MODEL", "S8:literals");
 ok(/<h2 id="sabretooth-link-title">Sabretooth link · read-only<\/h2>/.test(sec), "S8 index.html h2 text in #sabretooth-link-title", "S8:h2");

@@ -71,6 +71,15 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.142 — Sabretooth link sessions
+
+Read-only **Sabretooth link sessions** progressive disclosure inside the Sabretooth group, after the link-health transitions card and before Sabretooth DHT. It shows completed online sessions from `GET /telemetry/sabretooth/link-health/sessions` (magneto-api 0.137.0) through the bounded-argument Rust command `fetch_sabretooth_link_health_sessions(window_s, limit)`. The `<details>` block is collapsed by default. The summary line reports completed-session count and last / median / max duration, plus truncated and open-session scent. Expanding it shows window coverage, summary stats, and a newest-first session table. Null values render as `—`. Timestamps use Europe/Lisbon with a `(Lisbon)` label. The view polls on its own 30 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present, validates `window_s` (`60..=86400`) and `limit` (`1..=500`) with zero clamping, and returns `{code, body, reason, detailKind}`. The renderer validates `schema_version === 1` fail-closed and writes values with `textContent` only. Last-known rows stay visible, dimmed, under an error. Version **0.31.0**. Surface: 46 Tauri commands, 42 shipped `src/*.js` files, 61 check scripts, 299 unfiltered Rust tests.
+
+- `scripts/check-link-health-sessions.mjs` (DLSS1–DLSS22) runs in CI plain and under `TZ=America/Los_Angeles`, as `--fail-on-main` against `e2eeea8b`, and as `--post-build` after `cargo build`. A plain run skips the binary scan (DLSS22).
+- The loopback fake is `scripts/fake-magneto-api-v1142.mjs` on 127.0.0.1. It is not in CI. The dummy token is named only in `scripts/`, never in this file.
+- Fixture provenance is `scripts/fixtures/link-health-sessions-bodies/PROVENANCE.tsv` (10 rows, magneto-api@242b1cea).
+- Windows prove stays post-merge. No screenshots are committed.
+
 ## v1.139 — Load-shed dry-run active
 
 Read-only **Load-shed active (dry run)** progressive disclosure immediately after the Load-Shed Dry-Run Table disclosure and above the Sentinel card grid. It shows the current would-shed set from `GET /loadshed/dryrun/active` (magneto-api 0.136.0) through the zero-argument Rust command `fetch_loadshed_dryrun_active`. The `<details>` block is collapsed by default. The summary line reports the active count, next restore K, restore blockers, min-on blocked count, held reason, and gate. Expanding it shows dwell, min-off, and min-on rows. Null values render as `—`. The view polls on its own 60 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present and returns `{code, body, reason, detailKind}`. The renderer validates `schema_version === 1` fail-closed and writes values with `textContent` only. Last-known rows stay visible, dimmed, under an error. The view never sheds, restores, or commands a relay. Version **0.30.0**. Surface: 45 Tauri commands, 41 shipped `src/*.js` files, 60 check scripts, 287 unfiltered Rust tests.

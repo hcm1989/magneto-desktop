@@ -2988,7 +2988,8 @@ pub fn run() {
             fetch_mystique_energy_hours_cost,
             fetch_loadshed_dryrun_table,
             fetch_mystique_energy_pending,
-            fetch_loadshed_dryrun_active
+            fetch_loadshed_dryrun_active,
+            fetch_sabretooth_link_health_sessions
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -12653,7 +12654,7 @@ mod loadshed_dryrun_table_tests {
         let lt = block.find("fetch_loadshed_dryrun_table").expect("loadshed table");
         assert!(lt > hc, "command registered after fetch_mystique_energy_hours_cost");
         let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
-        assert_eq!(cmds.len(), 45);
+        assert_eq!(cmds.len(), 46);
         let cmd = src.find("async fn fetch_loadshed_dryrun_table()").expect("command");
         let cmd_body = &src[cmd..src[cmd..].find("mod loadshed_dryrun_table_tests").unwrap() + cmd];
         assert!(cmd_body.contains("token_unset"));
@@ -12960,7 +12961,7 @@ mod mystique_energy_pending_tests {
         let mp = block.find("fetch_mystique_energy_pending").expect("mystique pending");
         assert!(mp > lt, "command registered after fetch_loadshed_dryrun_table");
         let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
-        assert_eq!(cmds.len(), 45);
+        assert_eq!(cmds.len(), 46);
         let cmd = src.find("async fn fetch_mystique_energy_pending()").expect("command");
         let cmd_body = &src[cmd..src[cmd..].find("mod mystique_energy_pending_tests").unwrap() + cmd];
         assert!(cmd_body.contains("token_unset"));
@@ -13267,7 +13268,7 @@ mod loadshed_dryrun_active_tests {
         let la = block.find("fetch_loadshed_dryrun_active").expect("loadshed active");
         assert!(la > mp, "command registered after fetch_mystique_energy_pending");
         let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
-        assert_eq!(cmds.len(), 45);
+        assert_eq!(cmds.len(), 46);
         let cmd = src.find("async fn fetch_loadshed_dryrun_active()").expect("command");
         let cmd_body = &src[cmd..src[cmd..].find("mod loadshed_dryrun_active_tests").unwrap() + cmd];
         assert!(cmd_body.contains("token_unset"));
@@ -13280,5 +13281,446 @@ mod loadshed_dryrun_active_tests {
         assert!(!LOADSHED_DRYRUN_ACTIVE_PATH.contains('?'));
         let topic = ["q", "e/"].concat();
         assert!(!src.contains(&topic));
+    }
+}
+
+// v1.142: GET /telemetry/sabretooth/link-health/sessions?window_s=N&limit=M
+// (magneto-api 0.137.0). Two bounded arguments. Closed camelCase
+// {code, body, reason, detailKind} envelope. Rust is transport + status mapper;
+// the JSON body is passed through. Strict schema validation lives in
+// src/link-health-sessions.js. token() is checked before the 60..=86400 /
+// 1..=500 range. GET only. Never echoes raw upstream detail. Zero clamping.
+const LINK_HEALTH_SESSIONS_PATH: &str = "/telemetry/sabretooth/link-health/sessions";
+
+fn link_health_sessions_window_ok(window_s: i64) -> bool { (60..=86400).contains(&window_s) }
+
+fn link_health_sessions_limit_ok(limit: i64) -> bool { (1..=500).contains(&limit) }
+
+fn link_health_sessions_pack(
+    code: Option<u16>,
+    body: Option<serde_json::Value>,
+    reason: Option<&str>,
+    detail_kind: Option<&str>,
+) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason, "detailKind": detail_kind })
+}
+
+enum LinkHealthSessionsOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn link_health_sessions_result(outcome: LinkHealthSessionsOutcome) -> serde_json::Value {
+    match outcome {
+        LinkHealthSessionsOutcome::ClientBuild => link_health_sessions_pack(None, None, Some("unreachable"), None),
+        LinkHealthSessionsOutcome::Send { timeout: true } => link_health_sessions_pack(None, None, Some("timeout"), None),
+        LinkHealthSessionsOutcome::Send { timeout: false } => link_health_sessions_pack(None, None, Some("unreachable"), None),
+        LinkHealthSessionsOutcome::Status(401) | LinkHealthSessionsOutcome::Status(403) => {
+            link_health_sessions_pack(Some(401), None, Some("unauthorized"), None)
+        }
+        LinkHealthSessionsOutcome::Status(404) => link_health_sessions_pack(Some(404), None, Some("not_found"), None),
+        LinkHealthSessionsOutcome::Status(422) => link_health_sessions_pack(Some(422), None, Some("invalid_query"), None),
+        LinkHealthSessionsOutcome::Status(500) => link_health_sessions_pack(Some(500), None, Some("token_unset"), Some("server_token")),
+        LinkHealthSessionsOutcome::Status(503) => link_health_sessions_pack(Some(503), None, Some("waiting"), None),
+        LinkHealthSessionsOutcome::Status(code) => link_health_sessions_pack(Some(code), None, Some("http_error"), None),
+        LinkHealthSessionsOutcome::BodyRead { timeout: true } => link_health_sessions_pack(None, None, Some("timeout"), None),
+        LinkHealthSessionsOutcome::BodyRead { timeout: false } => link_health_sessions_pack(Some(200), None, Some("bad_json"), None),
+        LinkHealthSessionsOutcome::Json(body) => link_health_sessions_pack(Some(200), Some(body), None, None),
+    }
+}
+
+#[tauri::command]
+async fn fetch_sabretooth_link_health_sessions(window_s: i64, limit: i64) -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(link_health_sessions_pack(None, None, Some("token_unset"), None));
+    };
+    if !link_health_sessions_window_ok(window_s) {
+        return Ok(link_health_sessions_pack(None, None, Some("invalid_window"), None));
+    }
+    if !link_health_sessions_limit_ok(limit) {
+        return Ok(link_health_sessions_pack(None, None, Some("invalid_limit"), None));
+    }
+    let Ok(client) = http() else {
+        return Ok(link_health_sessions_result(LinkHealthSessionsOutcome::ClientBuild));
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return Ok(link_health_sessions_result(LinkHealthSessionsOutcome::ClientBuild));
+    };
+    let url = base_url() + LINK_HEALTH_SESSIONS_PATH + "?window_s=" + &window_s.to_string() + "&limit=" + &limit.to_string();
+    let res = match client.get(url).header(reqwest::header::AUTHORIZATION, auth).send().await {
+        Ok(r) => r,
+        Err(e) => return Ok(link_health_sessions_result(LinkHealthSessionsOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code != 200 {
+        return Ok(link_health_sessions_result(LinkHealthSessionsOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(link_health_sessions_result(LinkHealthSessionsOutcome::Json(body))),
+        Err(e) => Ok(link_health_sessions_result(LinkHealthSessionsOutcome::BodyRead { timeout: e.is_timeout() })),
+    }
+}
+
+#[cfg(test)]
+mod link_health_sessions_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-link-health-sessions";
+    const F03: &str = include_str!("../../scripts/fixtures/link-health-sessions-bodies/03_three_sessions_newest_first.json");
+    const F04: &str = include_str!("../../scripts/fixtures/link-health-sessions-bodies/04_limit_truncated.json");
+    const F05: &str = include_str!("../../scripts/fixtures/link-health-sessions-bodies/05_narrow_window.json");
+    const F09: &str = include_str!("../../scripts/fixtures/link-health-sessions-bodies/09_unauthorized_missing_header.json");
+    const F10: &str = include_str!("../../scripts/fixtures/link-health-sessions-bodies/10_unauthorized_invalid_token.json");
+
+    fn stop_if_ancestor_env() {
+        let mut dir = std::env::current_dir().expect("cwd");
+        loop {
+            if dir.join(".env").exists() {
+                panic!("STOP: ancestor .env present");
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime, window_s: i64, limit: i64) -> serde_json::Value {
+        rt.block_on(async { fetch_sabretooth_link_health_sessions(window_s, limit).await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn serve_slow(delay: Duration, body: &str) -> String {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let _ = read_head(&mut s);
+                std::thread::sleep(delay);
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 200 X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    fn leak_free(v: &serde_json::Value) {
+        let text = v.to_string();
+        for leaked in [TOKEN, "Bearer", "http://", "Missing or invalid", "Invalid token", "Not Found", "not configured"] {
+            assert!(!text.contains(leaked), "{leaked}");
+        }
+        assert!(v.get("code").is_some() && v.get("body").is_some() && v.get("reason").is_some() && v.get("detailKind").is_some());
+        assert_eq!(v.as_object().map(|o| o.len()), Some(4));
+    }
+
+    #[test]
+    fn token_unset_sends_nothing() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F03);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        let v = call(&rt(), 86400, 200);
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset", "detailKind": null}));
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "unset token sends no request");
+        leak_free(&v);
+    }
+
+    #[test]
+    fn token_checked_before_range() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F03);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        let v = call(&rt(), 0, 200);
+        assert_eq!(v["reason"], "token_unset");
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "unset token sends no request");
+        leak_free(&v);
+    }
+
+    #[test]
+    fn invalid_window_sends_nothing() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F03);
+        env(&base);
+        let rt = rt();
+        for w in [59, 0, -1, 86401] {
+            let n = log.lock().unwrap().len();
+            let v = call(&rt, w, 200);
+            assert_eq!(v["reason"], "invalid_window");
+            std::thread::sleep(Duration::from_millis(40));
+            assert_eq!(log.lock().unwrap().len(), n, "rejected window sends nothing");
+        }
+        assert_eq!(call(&rt, 60, 200)["code"], 200);
+        assert_eq!(call(&rt, 86400, 200)["code"], 200);
+    }
+
+    #[test]
+    fn invalid_limit_sends_nothing() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F03);
+        env(&base);
+        let rt = rt();
+        for l in [0, -5, 501] {
+            let n = log.lock().unwrap().len();
+            let v = call(&rt, 86400, l);
+            assert_eq!(v["reason"], "invalid_limit");
+            std::thread::sleep(Duration::from_millis(40));
+            assert_eq!(log.lock().unwrap().len(), n, "rejected limit sends nothing");
+        }
+        assert_eq!(call(&rt, 86400, 1)["code"], 200);
+        assert_eq!(call(&rt, 86400, 500)["code"], 200);
+    }
+
+    #[test]
+    fn ok_passes_valid_200_and_exact_query() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F03);
+        env(&base);
+        let v = call(&rt(), 86400, 200);
+        assert_eq!(v["code"], 200);
+        assert!(v["reason"].is_null());
+        let parsed: serde_json::Value = serde_json::from_str(F03).unwrap();
+        assert_eq!(v["body"], parsed);
+        leak_free(&v);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /telemetry/sabretooth/link-health/sessions?window_s=86400&limit=200 HTTP/1.1");
+        assert!(got[0].1, "Authorization Bearer present upstream");
+    }
+
+    #[test]
+    fn ok_bounded_args_fixtures_04_and_05() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base04, log04) = serve(200, F04);
+        env(&base04);
+        let v04 = call(&rt, 86400, 2);
+        assert_eq!(v04["code"], 200);
+        leak_free(&v04);
+        let got04 = log04.lock().unwrap().clone();
+        assert_eq!(got04[0].0, "GET /telemetry/sabretooth/link-health/sessions?window_s=86400&limit=2 HTTP/1.1");
+        let (base05, log05) = serve(200, F05);
+        env(&base05);
+        let v05 = call(&rt, 100, 200);
+        assert_eq!(v05["code"], 200);
+        leak_free(&v05);
+        let got05 = log05.lock().unwrap().clone();
+        assert_eq!(got05[0].0, "GET /telemetry/sabretooth/link-health/sessions?window_s=100&limit=200 HTTP/1.1");
+    }
+
+    #[test]
+    fn status_401_and_403_map_to_unauthorized() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base09, _) = serve(401, F09);
+        env(&base09);
+        let a = call(&rt, 86400, 200);
+        assert_eq!(a["code"], 401);
+        assert_eq!(a["reason"], "unauthorized");
+        assert!(a["body"].is_null());
+        leak_free(&a);
+        assert!(!a.to_string().contains("Missing or invalid"));
+        let (base10, _) = serve(401, F10);
+        env(&base10);
+        let b = call(&rt, 86400, 200);
+        assert_eq!(b["code"], 401);
+        assert_eq!(b["reason"], "unauthorized");
+        leak_free(&b);
+        assert!(!b.to_string().contains("Invalid token"));
+        let (base403, _) = serve(403, r#"{"detail":"Forbidden"}"#);
+        env(&base403);
+        let c = call(&rt, 86400, 200);
+        assert_eq!(c["code"], 401);
+        assert_eq!(c["reason"], "unauthorized");
+        leak_free(&c);
+    }
+
+    #[test]
+    fn status_404_422_500_503_and_other() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base404, _) = serve(404, r#"{"detail":"Not Found"}"#);
+        env(&base404);
+        let n = call(&rt, 86400, 200);
+        assert_eq!(n["code"], 404);
+        assert_eq!(n["reason"], "not_found");
+        leak_free(&n);
+        let (base422, _) = serve(422, r#"{"detail":"query rejected"}"#);
+        env(&base422);
+        let q = call(&rt, 86400, 200);
+        assert_eq!(q["code"], 422);
+        assert_eq!(q["reason"], "invalid_query");
+        leak_free(&q);
+        let (base500, _) = serve(500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#);
+        env(&base500);
+        let f = call(&rt, 86400, 200);
+        assert_eq!(f["code"], 500);
+        assert_eq!(f["reason"], "token_unset");
+        assert_eq!(f["detailKind"], "server_token");
+        leak_free(&f);
+        let (base503, _) = serve(503, r#"{"detail":"hostile-503-must-not-echo"}"#);
+        env(&base503);
+        let w = call(&rt, 86400, 200);
+        assert_eq!(w["code"], 503);
+        assert_eq!(w["reason"], "waiting");
+        leak_free(&w);
+        assert!(!w.to_string().contains("hostile-503-must-not-echo"));
+        let (base502, _) = serve(502, r#"{"detail":"bad gateway"}"#);
+        env(&base502);
+        let o = call(&rt, 86400, 200);
+        assert_eq!(o["code"], 502);
+        assert_eq!(o["reason"], "http_error");
+        leak_free(&o);
+    }
+
+    #[test]
+    fn bad_json_maps_to_bad_json() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(200, "{");
+        env(&base);
+        let bad = call(&rt(), 86400, 200);
+        assert_eq!(bad["code"], 200);
+        assert_eq!(bad["reason"], "bad_json");
+        leak_free(&bad);
+        let _ = Instant::now();
+        let _ = ErrorKind::TimedOut;
+    }
+
+    #[test]
+    fn unreachable_and_timeout_map_cleanly() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        drop(listener);
+        env(&format!("http://{addr}"));
+        let down = call(&rt(), 86400, 200);
+        assert_eq!(down["reason"], "unreachable");
+        leak_free(&down);
+        let mapped_send = link_health_sessions_result(LinkHealthSessionsOutcome::Send { timeout: true });
+        assert_eq!(mapped_send["reason"], "timeout");
+        let mapped_body = link_health_sessions_result(LinkHealthSessionsOutcome::BodyRead { timeout: true });
+        assert_eq!(mapped_body["reason"], "timeout");
+        let base = serve_slow(Duration::from_millis(6500), F03);
+        env(&base);
+        let timed = call(&rt(), 86400, 200);
+        assert_eq!(timed["reason"], "timeout");
+        leak_free(&timed);
+    }
+
+    #[test]
+    fn token_never_leaks_in_envelope() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base, _) = serve(200, F03);
+        env(&base);
+        leak_free(&call(&rt, 86400, 200));
+        let (base401, _) = serve(401, F09);
+        env(&base401);
+        leak_free(&call(&rt, 86400, 200));
+        let (base500, _) = serve(500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#);
+        env(&base500);
+        leak_free(&call(&rt, 86400, 200));
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        leak_free(&call(&rt, 86400, 200));
+        env(&base);
+        leak_free(&call(&rt, 59, 200));
+    }
+
+    #[test]
+    fn command_signature_and_registration() {
+        stop_if_ancestor_env();
+        let src = include_str!("lib.rs");
+        assert!(src.lines().any(|l| l.trim() == "async fn fetch_sabretooth_link_health_sessions(window_s: i64, limit: i64) -> Result<serde_json::Value, String> {"));
+        assert!(src.contains("LINK_HEALTH_SESSIONS_PATH: &str = \"/telemetry/sabretooth/link-health/sessions\""));
+        let gh = src.find("generate_handler!").expect("handler");
+        let block = &src[gh..src[gh..].find(']').unwrap() + gh];
+        let la = block.find("fetch_loadshed_dryrun_active").expect("loadshed active");
+        let ls = block.find("fetch_sabretooth_link_health_sessions").expect("link health sessions");
+        assert!(ls > la, "command registered after fetch_loadshed_dryrun_active");
+        let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
+        assert_eq!(cmds.len(), 46);
+        let cmd = src.find("async fn fetch_sabretooth_link_health_sessions").expect("command");
+        let cmd_body = &src[cmd..src[cmd..].find("mod link_health_sessions_tests").unwrap() + cmd];
+        assert!(cmd_body.contains("token_unset"));
+        assert!(cmd_body.contains(".get("));
+        assert!(!cmd_body.contains(".post("));
+        assert!(!cmd_body.contains(".put("));
+        assert!(!cmd_body.contains(".patch("));
+        assert!(!cmd_body.contains(".delete("));
+        assert!(!cmd_body.contains("/control/"));
+        assert!(!LINK_HEALTH_SESSIONS_PATH.contains('?'));
+        let topic = ["q", "e/"].concat();
+        assert!(!src.contains(&topic));
+        let tok_at = cmd_body.find("token()").expect("token");
+        let win_at = cmd_body.find("link_health_sessions_window_ok").expect("window");
+        assert!(tok_at < win_at, "token presence is checked before the window range");
     }
 }

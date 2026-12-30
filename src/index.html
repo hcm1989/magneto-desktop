@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Magneto — v0.30.0</title>
+    <title>Magneto — v0.31.0</title>
     <style>
       :root { color-scheme: dark; }
       body {
@@ -472,6 +472,17 @@
       #link-health-transitions .lht-badge { font-size: 0.75rem; letter-spacing: 0.04em; color: #e5e7eb; }
       #link-health-transitions .lht-row { color: #e5e7eb; font-variant-numeric: tabular-nums; }
       #link-health-transitions .lht-dim { opacity: 0.6; }
+      #sabretooth-link-sessions { margin: 0 0 0.6rem; font-size: 0.85rem; color: #9ca3af; font-variant-numeric: tabular-nums; border: 1px solid #2a3540; background: #161d24; }
+      #sabretooth-link-sessions summary { cursor: pointer; color: #9ca3af; }
+      #sabretooth-link-sessions[data-kept="1"] { opacity: 0.6; }
+      #sabretooth-link-sessions .ls-body { margin: 0.35rem 0 0; }
+      #sabretooth-link-sessions .ls-dl { margin: 0.25rem 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.75rem; }
+      #sabretooth-link-sessions .ls-k { margin: 0; color: #6b7280; }
+      #sabretooth-link-sessions .ls-v { margin: 0; color: #e5e7eb; }
+      #sabretooth-link-sessions .ls-muted, #sabretooth-link-sessions .ls-foot { margin: 0.25rem 0; font-size: 0.85rem; color: #6b7280; overflow-wrap: anywhere; }
+      #sabretooth-link-sessions .ls-table { border-collapse: collapse; width: 100%; margin: 0.25rem 0; color: #e5e7eb; }
+      #sabretooth-link-sessions .ls-table th, #sabretooth-link-sessions .ls-table td { text-align: left; padding: 0.15rem 0.45rem 0.15rem 0; color: #e5e7eb; font-weight: 400; }
+      #sabretooth-link-sessions .ls-table th { color: #6b7280; }
       #power-continuity-gaps { position: relative; overflow: hidden; min-width: 0; }
       #power-continuity-gaps h2 { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin: 0 0 0.35rem; }
       #power-continuity-gaps .pcg-caption { margin: 0 0 0.65rem; font-size: 0.75rem; line-height: 1.45; color: #9ca3af; }
@@ -542,8 +553,8 @@
   </head>
   <body>
     <main>
-      <h1>Magneto — v0.30.0</h1>
-      <p class="sub">Tauri → FastAPI only (desktop v0.30.0)</p>
+      <h1>Magneto — v0.31.0</h1>
+      <p class="sub">Tauri → FastAPI only (desktop v0.31.0)</p>
 
       
       <div class="mission" id="mission" role="group" aria-label="Mission strip">
@@ -884,6 +895,9 @@
         <div class="lht-body" role="group" aria-label="Sabretooth link transitions: loading"><p class="lht-msg lht-grey">loading…</p></div>
       </section>
 
+      <!-- v1.142: read-only Sabretooth link-health sessions disclosure — own 30 s chain; display only -->
+      <details id="sabretooth-link-sessions" data-link-health-sessions="1"><summary>Sabretooth link sessions · loading…</summary><div class="ls-body"></div></details>
+
       <section>
         <h2>Sabretooth DHT</h2>
         <p id="dht" class="err">loading…</p>
@@ -1124,6 +1138,7 @@
     <script src="dht-continuity.js"></script>
     <script src="power-continuity-gaps.js"></script>
     <script src="link-health-transitions.js"></script>
+    <script src="link-health-sessions.js"></script>
     <script src="errtext.js"></script>
     <script src="continuity.js"></script>
     <script src="power-stats.js"></script>

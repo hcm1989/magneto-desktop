@@ -662,7 +662,7 @@ function rowDLT12(T) {
   ok(sabre >= 0 && iTransitions > sabre && iTransitions < sent, "inside Sabretooth");
   const scripts = [...T.rd("src/index.html").matchAll(/<script src="([^"]+)"><\/script>/g)].map((mm) => mm[1]);
   const i = scripts.indexOf("link-health-transitions.js");
-  ok(i >= 0 && scripts[i + 1] === "errtext.js", "script slot before errtext.js");
+  ok(i >= 0 && scripts[i + 1] === "link-health-sessions.js", "script slot before errtext.js");
   const main = T.rd("src/main.js");
   ok(main.includes('sabreIds = ["status", "dht"]'), "not in sabreIds");
   const raw = T.rd("src/index.html");
@@ -874,14 +874,14 @@ function rowDLT15(T) {
 function rowDLT16(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.30.0", "package");
-  want(conf.version, "0.30.0", "tauri");
-  ok(/version = "0\.30\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.31.0", "package");
+  want(conf.version, "0.31.0", "tauri");
+  ok(/version = "0\.31\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.30.0", "lock");
+  want(m && m[1], "0.31.0", "lock");
   const html = T.rd("src/index.html");
-  ok(html.includes("v0.30.0"), "html version");
+  ok(html.includes("v0.31.0"), "html version");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
 
