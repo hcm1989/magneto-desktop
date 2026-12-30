@@ -4,7 +4,7 @@
  * Rows DLSS1-DLSS22. Plain and TZ=America/Los_Angeles end "21/21 PASS, DLSS22 SKIP".
  * --post-build ends "22/22 PASS". --only=DLSSn runs one row. --root=<dir> runs
  * against another tree. --fail-on-main (needs --root) runs DLSS1, DLSS2, DLSS11,
- * DLSS13, DLSS16 only. --mutants kills M1..M32 on a scratch copy.
+ * DLSS13, DLSS16 only. --mutants kills M1..M33 on a scratch copy.
  * Built-ins only. Loopback only. Fixtures are verbatim magneto-api 242b1cea bodies.
  */
 import crypto from "node:crypto";
@@ -866,9 +866,9 @@ function rowDLSS11(T) {
   ok(iTrans >= 0 && iSlot > iTrans, "after transitions");
   const between = html.slice(iTrans, iSlot);
   want((between.match(/<section/g) || []).length, 1, "zero intervening section tags");
-  ok(html.includes("<title>Magneto \u2014 v0.31.0</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.31.0</h1>"), "h1");
-  ok(html.includes("desktop v0.31.0)"), "subtitle");
+  ok(html.includes("<title>Magneto \u2014 v0.31.1</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.31.1</h1>"), "h1");
+  ok(html.includes("desktop v0.31.1)"), "subtitle");
 }
 
 function rowDLSS12(T) {
@@ -891,7 +891,8 @@ function rowDLSS13(T) {
   const end = main.indexOf("v1.142 link-health-sessions wiring end");
   const block = main.slice(begin, end);
   ok(block.includes('invoke("fetch_sabretooth_link_health_sessions"'), "invoke");
-  ok(block.includes("window_s: 86400") && block.includes("limit: 200"), "bounded defaults");
+  ok(block.includes("windowS: 86400") && block.includes("limit: 200"), "bounded defaults");
+  ok(!block.includes("window_s: 86400"), "invoke rejects snake_case window_s");
   want((block.match(/invoke\(/g) || []).length, 1, "one invoke");
   ok(!block.includes("magneto-refresh") && !block.includes("12000") && !block.includes("12_000"), "never hooked into 12 s tick");
   const html = T.rd("src/index.html");
@@ -961,13 +962,13 @@ async function rowDLSS14(T) {
 function rowDLSS15(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.31.0", "package");
-  want(conf.version, "0.31.0", "tauri");
-  ok(/version = "0\.31\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.31.1", "package");
+  want(conf.version, "0.31.1", "tauri");
+  ok(/version = "0\.31\.1"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.31.0", "lock");
-  ok(T.rd("src/index.html").includes("v0.31.0"), "html version");
+  want(m && m[1], "0.31.1", "lock");
+  ok(T.rd("src/index.html").includes("v0.31.1"), "html version");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
 
@@ -1111,7 +1112,7 @@ function rowDLSS20(T) {
   ok(ci.includes("e2eeea8b8ee4ca5a74a4e409b2d42ce8c5186ebd"), "base pin");
   ok(ci.includes("check-link-health-sessions.mjs --post-build"), "post-build");
   ok(ci.includes("LINK_HEALTH_SESSIONS_BIN"), "bin env");
-  ok(ci.includes("test result: ok. 299 passed; 0 failed"), "299 passed");
+  ok(ci.includes("test result: ok. 301 passed; 0 failed"), "301 passed");
   ok(ci.includes('node "$aged/scripts/check-link-health-sessions.mjs"'), "aged");
 }
 
@@ -1229,6 +1230,7 @@ const KILLERS = {
   M13: ["DLSS5"], M14: ["DLSS5"], M15: ["DLSS5"], M16: ["DLSS7"], M17: ["DLSS7"], M18: ["DLSS8"],
   M19: ["DLSS6"], M20: ["DLSS6"], M21: ["DLSS9"], M22: ["DLSS17"], M23: ["DLSS18"], M24: ["DLSS10"],
   M25: ["DLSS12"], M26: ["DLSS13"], M27: ["DLSS16"], M28: [], M29: [], M30: [], M31: ["DLSS11"], M32: ["DLSS16"],
+  M33: ["DLSS13"],
 };
 
 async function runMutants(root) {
@@ -1271,6 +1273,7 @@ async function runMutants(root) {
       return next;
     }],
     ["M32", "src-tauri/src/lib.rs", (s) => s.replace("            fetch_loadshed_dryrun_active,\n            fetch_sabretooth_link_health_sessions\n", "            fetch_loadshed_dryrun_active\n")],
+    ["M33", "src/main.js", (s) => s.replace("{ windowS: 86400, limit: 200 }", "{ window_s: 86400, limit: 200 }")],
   ];
   let killed = 0;
   for (const [id, rel, mut] of mutants) {
@@ -1364,8 +1367,8 @@ async function runMutants(root) {
     }
     console.log("DUP KILLED by DLSS11");
   }
-  console.log("mutants: " + killed + "/32 killed");
-  return killed === 32;
+  console.log("mutants: " + killed + "/33 killed");
+  return killed === 33;
 }
 
 if (FAIL_ON_MAIN && !ROOT_ARG) { console.log("FAIL-ON-MAIN STOP --fail-on-main requires --root=<absolute pre-slice tree>"); process.exit(1); }

@@ -71,6 +71,10 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## 0.31.1 — Link Sessions invoke key
+
+The Link Sessions card now passes `windowS` to `fetch_sabretooth_link_health_sessions`, matching Tauri's default camelCase IPC argument names. The Rust command parameters and the API query string stay `window_s`. `scripts/check-invoke-args.mjs` compares every Tauri `invoke` argument key in `src/` with the camelCase form of the matching command. Version **0.31.1**. Surface: 46 Tauri commands, 42 shipped `src/*.js` files, 62 check scripts, 301 unfiltered Rust tests.
+
 ## v1.142 — Sabretooth link sessions
 
 Read-only **Sabretooth link sessions** progressive disclosure inside the Sabretooth group, after the link-health transitions card and before Sabretooth DHT. It shows completed online sessions from `GET /telemetry/sabretooth/link-health/sessions` (magneto-api 0.137.0) through the bounded-argument Rust command `fetch_sabretooth_link_health_sessions(window_s, limit)`. The `<details>` block is collapsed by default. The summary line reports completed-session count and last / median / max duration, plus truncated and open-session scent. Expanding it shows window coverage, summary stats, and a newest-first session table. Null values render as `—`. Timestamps use Europe/Lisbon with a `(Lisbon)` label. The view polls on its own 30 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present, validates `window_s` (`60..=86400`) and `limit` (`1..=500`) with zero clamping, and returns `{code, body, reason, detailKind}`. The renderer validates `schema_version === 1` fail-closed and writes values with `textContent` only. Last-known rows stay visible, dimmed, under an error. Version **0.31.0**. Surface: 46 Tauri commands, 42 shipped `src/*.js` files, 61 check scripts, 299 unfiltered Rust tests.

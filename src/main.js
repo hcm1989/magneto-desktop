@@ -2649,7 +2649,7 @@ function startSabretoothLinkSessions() {
   linkHealthSessionsCtrl = LS.createLinkHealthSessionsPoller({
     fetchFn: async () => {
       try {
-        return LS.fromInvoke(await invoke("fetch_sabretooth_link_health_sessions", { window_s: 86400, limit: 200 }), 86400, 200);
+        return LS.fromInvoke(await invoke("fetch_sabretooth_link_health_sessions", { windowS: 86400, limit: 200 }), 86400, 200);
       } catch (e) {
         return LS.fromInvoke(null);
       }

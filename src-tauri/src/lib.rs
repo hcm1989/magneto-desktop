@@ -13723,4 +13723,63 @@ mod link_health_sessions_tests {
         let win_at = cmd_body.find("link_health_sessions_window_ok").expect("window");
         assert!(tok_at < win_at, "token presence is checked before the window range");
     }
+
+    fn ipc_invoke(app: &tauri::App<tauri::test::MockRuntime>, body: serde_json::Value) -> Result<serde_json::Value, serde_json::Value> {
+        let webview = tauri::WebviewWindowBuilder::new(app, "main", Default::default())
+            .build()
+            .expect("webview");
+        tauri::test::get_ipc_response(
+            &webview,
+            tauri::webview::InvokeRequest {
+                cmd: "fetch_sabretooth_link_health_sessions".into(),
+                callback: tauri::ipc::CallbackFn(0),
+                error: tauri::ipc::CallbackFn(1),
+                url: if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" }.parse().unwrap(),
+                body: tauri::ipc::InvokeBody::Json(body),
+                headers: Default::default(),
+                invoke_key: tauri::test::INVOKE_KEY.to_string(),
+            },
+        )
+        .map(|b| b.deserialize::<serde_json::Value>().expect("json"))
+    }
+
+    fn mock_sessions_app() -> tauri::App<tauri::test::MockRuntime> {
+        tauri::test::mock_builder()
+            .invoke_handler(tauri::generate_handler![fetch_sabretooth_link_health_sessions])
+            .build(tauri::generate_context!())
+            .expect("mock app")
+    }
+
+    #[test]
+    fn ipc_camel_case_args_reach_loopback_fake() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F03);
+        env(&base);
+        let app = mock_sessions_app();
+        let got = ipc_invoke(&app, json!({"windowS": 86400, "limit": 200}));
+        let v = got.expect("Ok");
+        assert_eq!(v["code"], 200);
+        leak_free(&v);
+        let seen = log.lock().unwrap().clone();
+        assert_eq!(seen.len(), 1, "camelCase IPC sends one request");
+        assert_eq!(seen[0].0, "GET /telemetry/sabretooth/link-health/sessions?window_s=86400&limit=200 HTTP/1.1");
+        assert!(seen[0].1, "Authorization Bearer present upstream");
+    }
+
+    #[test]
+    fn ipc_snake_case_args_are_rejected_and_send_nothing() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F03);
+        env(&base);
+        let app = mock_sessions_app();
+        let got = ipc_invoke(&app, json!({"window_s": 86400, "limit": 200}));
+        let err = got.expect_err("snake_case window_s must be rejected by IPC");
+        let err_text = err.to_string();
+        assert!(err_text.contains("windowS") || err_text.contains("missing required key"), "IPC reject names the camelCase key, got {err_text}");
+        assert!(!err_text.contains("not allowed"), "reject is argument parsing, not ACL");
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "rejected IPC sends no request");
+    }
 }

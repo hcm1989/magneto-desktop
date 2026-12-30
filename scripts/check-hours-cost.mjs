@@ -966,21 +966,21 @@ function pathToFileUrl(p) {
 function rowDHC16(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.31.0", "package");
-  want(conf.version, "0.31.0", "tauri");
-  ok(/version = "0\.31\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.31.1", "package");
+  want(conf.version, "0.31.1", "tauri");
+  ok(/version = "0\.31\.1"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.31.0", "lock");
+  want(m && m[1], "0.31.1", "lock");
   const html = T.rd("src/index.html");
-  ok(html.includes("v0.31.0"), "html version");
+  ok(html.includes("v0.31.1"), "html version");
   const readme = T.rd("README.md");
-  ok(readme.includes("v1.130") && readme.includes("0.31.0"), "README v1.130");
+  ok(readme.includes("v1.130") && readme.includes("0.31.1"), "README v1.130");
   const js = fs.readdirSync(path.join(T.root, "src")).filter((f) => f.endsWith(".js"));
   want(js.length, 42, "42 src js");
   const checks = fs.readdirSync(path.join(T.root, "scripts")).filter((f) => f.startsWith("check-") && f.endsWith(".mjs"));
-  want(checks.length, 61, "61 check scripts");
-  ok(T.rd(".github/workflows/ci.yml").includes("test result: ok. 299 passed; 0 failed"), "277 passed");
+  want(checks.length, 62, "62 check scripts");
+  ok(T.rd(".github/workflows/ci.yml").includes("test result: ok. 301 passed; 0 failed"), "277 passed");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
 
