@@ -61,6 +61,8 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-mystique-energy-pending.mjs
       - run: node scripts/check-loadshed-dryrun-active.mjs
       - run: TZ=America/Los_Angeles node scripts/check-loadshed-dryrun-active.mjs
+      - run: node scripts/check-link-health-sessions.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-link-health-sessions.mjs
       - run: node scripts/check-bus.mjs
       - run: node scripts/check-energy-polish.mjs
       - run: node scripts/check-dst-offset.mjs
@@ -309,6 +311,27 @@ jobs:
           if ! grep -qE '^DLSA13 FAIL' <<<"$out"; then echo "STOP want DLSA13 FAIL"; exit 1; fi
           if ! grep -qE '^DLSA16 FAIL' <<<"$out"; then echo "STOP want DLSA16 FAIL"; exit 1; fi
           if ! grep -qxF 'check-loadshed-dryrun-active --fail-on-main: 0/5 PASS' <<<"$out"; then echo "STOP want 0/5 PASS"; exit 1; fi
+          if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
+      - name: DLSS1 DLSS2 DLSS11 DLSS13 DLSS16 must fail on e2eeea8b (fail-on-main, v1.142)
+        env:
+          LINK_HEALTH_SESSIONS_BASE: e2eeea8b8ee4ca5a74a4e409b2d42ce8c5186ebd
+        run: |
+          git fetch --depth=1 --no-tags origin "$LINK_HEALTH_SESSIONS_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$LINK_HEALTH_SESSIONS_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$LINK_HEALTH_SESSIONS_BASE"
+          code=0
+          out="$(node scripts/check-link-health-sessions.mjs --fail-on-main --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if [ "$(grep -cE '^DLSS[0-9]+ (PASS|FAIL|SKIP)' <<<"$out")" -ne 5 ]; then echo "STOP want exactly five row lines"; exit 1; fi
+          if ! grep -qE '^DLSS1 FAIL' <<<"$out"; then echo "STOP want DLSS1 FAIL"; exit 1; fi
+          if ! grep -qE '^DLSS2 FAIL' <<<"$out"; then echo "STOP want DLSS2 FAIL"; exit 1; fi
+          if ! grep -qE '^DLSS11 FAIL' <<<"$out"; then echo "STOP want DLSS11 FAIL"; exit 1; fi
+          if ! grep -qE '^DLSS13 FAIL' <<<"$out"; then echo "STOP want DLSS13 FAIL"; exit 1; fi
+          if ! grep -qE '^DLSS16 FAIL' <<<"$out"; then echo "STOP want DLSS16 FAIL"; exit 1; fi
+          if ! grep -qxF 'check-link-health-sessions --fail-on-main: 0/5 PASS' <<<"$out"; then echo "STOP want 0/5 PASS"; exit 1; fi
           if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
       - name: EW25-EW26 must fail on f53233cf (fail-on-main, v1.94)
         env:
@@ -716,12 +739,18 @@ jobs:
           out=$(cargo test --locked loadshed_dryrun_active_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in loadshed_dryrun_active_tests"; exit 1; }
+      - name: cargo test --locked (link-health sessions, v1.142)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked link_health_sessions_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 12 passed; 0 failed' || { echo "FAIL: expected 12 passed in link_health_sessions_tests"; exit 1; }
       - name: cargo test --locked (unfiltered, parallel, v1.18)
         working-directory: src-tauri
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 287 passed; 0 failed' || { echo "FAIL: expected 287 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 299 passed; 0 failed' || { echo "FAIL: expected 299 passed; 0 failed in the unfiltered run"; exit 1; }
       - name: cargo build --locked (app binary for the v1.85 leak scan)
         working-directory: src-tauri
         run: cargo build --locked
@@ -743,6 +772,7 @@ jobs:
       - run: node scripts/check-loadshed-dryrun-table.mjs --post-build
       - run: node scripts/check-mystique-energy-pending.mjs --post-build
       - run: node scripts/check-loadshed-dryrun-active.mjs --post-build
+      - run: node scripts/check-link-health-sessions.mjs --post-build
       - name: check-midnights and check-months-cost on a copy aged 2 h (Windows CopyFileW keeps mtimes, v1.85.1; v1.88 N-69)
         env:
           MIDNIGHTS_DEBUG: '1'
@@ -786,3 +816,5 @@ jobs:
           MYSTIQUE_ENERGY_PENDING_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-mystique-energy-pending.mjs" --post-build
           node "$aged/scripts/check-loadshed-dryrun-active.mjs"
           LOADSHED_DRYRUN_ACTIVE_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-loadshed-dryrun-active.mjs" --post-build
+          node "$aged/scripts/check-link-health-sessions.mjs"
+          LINK_HEALTH_SESSIONS_BIN="$GITHUB_WORKSPACE/src-tauri/target/debug/magneto-desktop" node "$aged/scripts/check-link-health-sessions.mjs" --post-build
