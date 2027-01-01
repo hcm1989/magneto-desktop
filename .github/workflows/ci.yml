@@ -26,7 +26,8 @@ jobs:
             pkg-config build-essential curl wget file \
             libwebkit2gtk-4.1-dev libgtk-3-dev \
             libayatana-appindicator3-dev librsvg2-dev \
-            libssl-dev libxdo-dev python3-pil
+            libssl-dev libxdo-dev python3-pil \
+            fonts-liberation fonts-noto-core
       - name: Icons RGBA in runner workspace only
         run: |
           python3 - <<'PY'
@@ -116,6 +117,28 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-led-mode.mjs
       - run: node scripts/check-link-health-transitions.mjs
       - run: TZ=America/Los_Angeles node scripts/check-link-health-transitions.mjs
+      - name: check-display-layout (Chrome, 16/16)
+        run: |
+          google-chrome --version
+          fc-match "Noto Sans" || true
+          node scripts/check-display-layout.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-display-layout.mjs
+      - run: node scripts/check-display-layout.mjs --mutants
+      - name: check-display-layout --root base 959cd2a1 (expect 5/16 FAIL)
+        env:
+          DISPLAY_LAYOUT_BASE: 959cd2a1b0014708edc4554b8e6fe3d1b38e6e0d
+        run: |
+          git fetch --depth=1 --no-tags origin "$DISPLAY_LAYOUT_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$DISPLAY_LAYOUT_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$DISPLAY_LAYOUT_BASE"
+          code=0
+          out="$(node scripts/check-display-layout.mjs --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if ! grep -qxF 'check-display-layout: 5/16 PASS' <<<"$out"; then echo "STOP want 5/16 PASS"; exit 1; fi
+          if grep -qE ' missing|Cannot find' <<<"$out"; then echo "STOP a row failed on a missing file or module, not on the fix"; exit 1; fi
       - run: node scripts/check-power-continuity-gaps.mjs
       - run: TZ=America/Los_Angeles node scripts/check-power-continuity-gaps.mjs
       - run: node scripts/check-dht-continuity.mjs

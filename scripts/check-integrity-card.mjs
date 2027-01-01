@@ -336,7 +336,7 @@ ok(readme.includes("Version 0.16.0 unchanged (Q-4); the title identifies the bui
 const pkg = JSON.parse(text("package.json"));
 const conf = JSON.parse(text("src-tauri/tauri.conf.json"));
 const cargo = text("src-tauri/Cargo.toml");
-ok(pkg.version === "0.31.1" && conf.version === "0.31.1" && /^version = "0.31.1"$/m.test(cargo), "version stays 0.31.1");
+ok(pkg.version === "0.31.2" && conf.version === "0.31.2" && /^version = "0.31.2"$/m.test(cargo), "version stays 0.31.2");
 
 console.log("check-integrity-card: " + pass + "/" + (pass + fail));
 process.exit(fail ? 1 : 0);

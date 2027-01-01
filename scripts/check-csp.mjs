@@ -114,9 +114,9 @@ try { cap = JSON.parse(rd("src-tauri/capabilities/default.json")); } catch {}
 ok(J(caps) === J(["default.json"]) && J(cap.windows) === J(["main"]) && J(cap.permissions) === J(["core:default"]) && !cap.remote, "K1 one capability: window main, core:default only, no remote URLs");
 
 // ---- S ----
-ok(html.includes("<title>Magneto — v0.31.1</title>") && html.includes("<h1>Magneto — v0.31.1</h1>") && html.includes("desktop v0.31.1)") && confRaw.includes('"title": "Magneto — v0.31.1"'), "S1 titles v1.52");
+ok(html.includes("<title>Magneto — v0.31.2</title>") && html.includes("<h1>Magneto — v0.31.2</h1>") && html.includes("desktop v0.31.2)") && confRaw.includes('"title": "Magneto — v0.31.2"'), "S1 titles v1.52");
 let pkg = {}; try { pkg = JSON.parse(rd("package.json")); } catch {}
-ok(pkg.version === "0.31.1" && conf.version === "0.31.1" && J(Object.keys(pkg.dependencies || {})) === "[]" && J(Object.keys(pkg.devDependencies || {})) === J(["@tauri-apps/cli"]), "S2 package 0.31.1, no new deps");
+ok(pkg.version === "0.31.2" && conf.version === "0.31.2" && J(Object.keys(pkg.dependencies || {})) === "[]" && J(Object.keys(pkg.devDependencies || {})) === J(["@tauri-apps/cli"]), "S2 package 0.31.2, no new deps");
 
 console.log(`check-csp: ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

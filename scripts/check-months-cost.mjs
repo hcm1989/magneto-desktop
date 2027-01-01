@@ -654,9 +654,9 @@ function ciSteps(ciText) {
 async function rowMC14(T) {
   ciSteps(T.rd(".github/workflows/ci.yml"));
   const pkg = JSON.parse(T.rd("package.json"));
-  want(pkg.version, "0.31.1", "package version unchanged");
+  want(pkg.version, "0.31.2", "package version unchanged");
   want(J(pkg.devDependencies) + "|" + J(pkg.dependencies), '{"@tauri-apps/cli":"^2.0.0"}|undefined', "no new dependency");
-  want(JSON.parse(T.rd("src-tauri/tauri.conf.json")).version, "0.31.1", "tauri version unchanged");
+  want(JSON.parse(T.rd("src-tauri/tauri.conf.json")).version, "0.31.2", "tauri version unchanged");
   ok(fs.existsSync(path.join(T.root, "scripts/fake-magneto-api-v188.mjs")) && fs.existsSync(path.join(T.root, "scripts/gen-months-cost-golden.mjs")), "fake and golden generator present");
 }
 
