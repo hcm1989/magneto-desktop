@@ -270,22 +270,22 @@ await group("T7", () => {
   const h4 = render(fn("buildDayBarModel")(null, { message: "days unavailable" }));
   eq(J(visible(h4)), J({ caption: "Last 7 days", max: null, axis: [], isoTop: ["days unavailable"] }), "T7 W4 7 d error shows the toggle (Q2)");
   const html = read("src/index.html");
-  assert(html.includes("<title>Magneto — v0.31.1</title>"), "T7 html <title> v1.52");
-  assert(html.includes("<h1>Magneto — v0.31.1</h1>"), "T7 html <h1> v1.52");
-  assert(html.includes("desktop v0.31.1)"), "T7 sub line desktop v0.31.1");
+  assert(html.includes("<title>Magneto — v0.31.2</title>"), "T7 html <title> v1.52");
+  assert(html.includes("<h1>Magneto — v0.31.2</h1>"), "T7 html <h1> v1.52");
+  assert(html.includes("desktop v0.31.2)"), "T7 sub line desktop v0.31.2");
   const conf = read("src-tauri/tauri.conf.json");
-  assert(conf.includes('"title": "Magneto — v0.31.1"'), "T7 tauri window title v1.52");
+  assert(conf.includes('"title": "Magneto — v0.31.2"'), "T7 tauri window title v1.52");
   assert(/\.days-toggle:focus-visible/.test(html), "T7 .days-toggle focus ring");
   const pkg = JSON.parse(read("package.json") || "{}");
   const cj = JSON.parse(conf || "{}");
-  eq(pkg.version, "0.31.1", "T7 package 0.31.1");
-  eq(cj.version, "0.31.1", "T7 tauri.conf 0.31.1");
-  assert(/(^|\n)\[package\][\s\S]*?\nversion = "0\.31\.1"/.test(read("src-tauri/Cargo.toml")), "T7 Cargo.toml 0.31.1");
+  eq(pkg.version, "0.31.2", "T7 package 0.31.2");
+  eq(cj.version, "0.31.2", "T7 tauri.conf 0.31.2");
+  assert(/(^|\n)\[package\][\s\S]*?\nversion = "0\.31\.2"/.test(read("src-tauri/Cargo.toml")), "T7 Cargo.toml 0.31.2");
   // pinned against main b13518d (no new deps, CSP + capability unchanged)
   eq(sha(J({ d: pkg.dependencies || null, dd: pkg.devDependencies || null })), "0cad88c74d3e2af0947218dc6c87116bda881e58534e09f7e25afaaecb0baf69", "T7 package.json deps unchanged");
   const cdeps = (read("src-tauri/Cargo.toml").match(/\n\[dependencies\][\s\S]*?(?=\n\[|$)/) || [""])[0];
   eq(sha(cdeps), "ccd456b6808d6a937ccaac3c13f3cf67e93021231f401c86a0c2a7c18912fce1", "T7 Cargo.toml [dependencies] unchanged");
-  eq(sha(read("src-tauri/Cargo.lock")), "bb058f906c55558b7bb21cdda84510769275c1d18765750b13730e9d65378298", "T7 Cargo.lock unchanged");
+  eq(sha(read("src-tauri/Cargo.lock")), "635b6fbf6f42d1283b7e8d5e53bb0f5fdf7673df3d73d5cf6996dcc205f32fcd", "T7 Cargo.lock unchanged");
   eq(sha(J((cj.app || {}).security)), "371e6968204be1e0e34a66ab527f1a7f3c4108a69b9e3b7b52122afaf01a61e1", "T7 CSP / security unchanged");
   eq(sha(read("src-tauri/capabilities/default.json")), "c1ba4ac93812a93ff9880baa2eadb805b15d42d284a46b6435b8c62d55028141", "T7 capability unchanged");
   // storage only inside try; no raw-HTML sinks

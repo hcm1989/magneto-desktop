@@ -406,7 +406,7 @@ const FROZEN = {
   "src/integrity-card.js": "eece2353962592c5c178fefc0b24858b8b0385b5ee45c714e854bfabc6aaad85",
   "src/leaves-age.js": "c0f2e5ea4046bca856fdea40c5e69ca86b11e38fc542c8d0e2ce2d08194d6a4a",
   "src/led-mode.js": "4263f3733df9d46438d6f55e6af1b5aa0241cfa7b739694a8846dbec9bd15467",
-  "src/link-health-transitions.js": "08267e443821d3edc804769bfb200ed4abf547f85542c67d024987f19cafd880",
+  "src/link-health-transitions.js": "ee40402f589e309483828e9e6227cbb820efe26bac757d5fe33b9b34fe5f9d18",
   "src/link-health.js": "820b8cb5ad42c57b4334e5de6c578be5ec3ec4029fb437e0cc69eafdf8c647e7",
   "src/loadshed-summary.js": "847353d72d85605967d2eee181e8a55de41e285bf7c272f3647ca1d3287d4034",
   "src/loadshed.js": "c21e2817777f19d78733144bc60b37e9a73d197b491eb49b5c6abbf2d9da58bb",
@@ -966,20 +966,20 @@ function pathToFileUrl(p) {
 function rowDHC16(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.31.1", "package");
-  want(conf.version, "0.31.1", "tauri");
-  ok(/version = "0\.31\.1"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.31.2", "package");
+  want(conf.version, "0.31.2", "tauri");
+  ok(/version = "0\.31\.2"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.31.1", "lock");
+  want(m && m[1], "0.31.2", "lock");
   const html = T.rd("src/index.html");
-  ok(html.includes("v0.31.1"), "html version");
+  ok(html.includes("v0.31.2"), "html version");
   const readme = T.rd("README.md");
-  ok(readme.includes("v1.130") && readme.includes("0.31.1"), "README v1.130");
+  ok(readme.includes("v1.130") && readme.includes("0.31.2"), "README v1.130");
   const js = fs.readdirSync(path.join(T.root, "src")).filter((f) => f.endsWith(".js"));
   want(js.length, 42, "42 src js");
   const checks = fs.readdirSync(path.join(T.root, "scripts")).filter((f) => f.startsWith("check-") && f.endsWith(".mjs"));
-  want(checks.length, 62, "62 check scripts");
+  want(checks.length, 63, "63 check scripts");
   ok(T.rd(".github/workflows/ci.yml").includes("test result: ok. 301 passed; 0 failed"), "277 passed");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }

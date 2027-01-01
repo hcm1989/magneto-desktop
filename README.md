@@ -71,6 +71,10 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.145 — Link transitions and Link Sessions display fixes
+
+Link transitions rows separate their fields with ` · `. The expanded Link Sessions card aligns its body with the summary inset, and narrow cards show each session as a two-column grid without horizontal scrolling. Version **0.31.2**. Surface: 46 Tauri commands, 42 shipped `src/*.js` files, 63 check scripts, 301 unfiltered Rust tests.
+
 ## 0.31.1 — Link Sessions invoke key
 
 The Link Sessions card now passes `windowS` to `fetch_sabretooth_link_health_sessions`, matching Tauri's default camelCase IPC argument names. The Rust command parameters and the API query string stay `window_s`. `scripts/check-invoke-args.mjs` compares every Tauri `invoke` argument key in `src/` with the camelCase form of the matching command. Version **0.31.1**. Surface: 46 Tauri commands, 42 shipped `src/*.js` files, 62 check scripts, 301 unfiltered Rust tests.

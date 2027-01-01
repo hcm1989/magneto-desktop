@@ -116,6 +116,9 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-led-mode.mjs
       - run: node scripts/check-link-health-transitions.mjs
       - run: TZ=America/Los_Angeles node scripts/check-link-health-transitions.mjs
+      - run: node scripts/check-display-layout.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-display-layout.mjs
+      - run: node scripts/check-display-layout.mjs --mutants
       - run: node scripts/check-power-continuity-gaps.mjs
       - run: TZ=America/Los_Angeles node scripts/check-power-continuity-gaps.mjs
       - run: node scripts/check-dht-continuity.mjs

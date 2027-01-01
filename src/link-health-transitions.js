@@ -390,12 +390,20 @@
       row.setAttribute("data-kind", r.kind);
       row.setAttribute("aria-label", r.aria);
       row.appendChild(el(doc, "span", "lht-seq", "#" + r.seq));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
       row.appendChild(el(doc, "span", "lht-stamp", r.stamp));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
       row.appendChild(el(doc, "span", "lht-age", r.age + " ago"));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
       row.appendChild(el(doc, "span", "lht-kind", r.kind));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
       row.appendChild(el(doc, "span", "lht-counted", r.counted ? "counted" : "uncounted"));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
       row.appendChild(el(doc, "span", "lht-trans", r.from_state + " " + ARROW + " " + r.to_state));
-      if (r.apiDown) row.appendChild(el(doc, "span", "lht-apidown", "api_down"));
+      if (r.apiDown) {
+        row.appendChild(el(doc, "span", "lht-sep", SEP));
+        row.appendChild(el(doc, "span", "lht-apidown", "api_down"));
+      }
       wrap.appendChild(row);
     }
     body.appendChild(wrap);
