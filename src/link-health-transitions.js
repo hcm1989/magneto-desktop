@@ -389,21 +389,21 @@
       row.setAttribute("data-seq", String(r.seq));
       row.setAttribute("data-kind", r.kind);
       row.setAttribute("aria-label", r.aria);
-      row.appendChild(el(doc, "span", "lht-seq", "#" + r.seq));
-      row.appendChild(el(doc, "span", "lht-sep", SEP));
-      row.appendChild(el(doc, "span", "lht-stamp", r.stamp));
-      row.appendChild(el(doc, "span", "lht-sep", SEP));
-      row.appendChild(el(doc, "span", "lht-age", r.age + " ago"));
-      row.appendChild(el(doc, "span", "lht-sep", SEP));
-      row.appendChild(el(doc, "span", "lht-kind", r.kind));
-      row.appendChild(el(doc, "span", "lht-sep", SEP));
-      row.appendChild(el(doc, "span", "lht-counted", r.counted ? "counted" : "uncounted"));
-      row.appendChild(el(doc, "span", "lht-sep", SEP));
-      row.appendChild(el(doc, "span", "lht-trans", r.from_state + " " + ARROW + " " + r.to_state));
-      if (r.apiDown) {
-        row.appendChild(el(doc, "span", "lht-sep", SEP));
-        row.appendChild(el(doc, "span", "lht-apidown", "api_down"));
+      var wrote = false;
+      function appendRowField(cls, text) {
+        var t = text == null ? "" : String(text);
+        if (!t) return;
+        if (wrote) row.appendChild(el(doc, "span", "lht-sep", SEP));
+        row.appendChild(el(doc, "span", cls, t));
+        wrote = true;
       }
+      appendRowField("lht-seq", "#" + r.seq);
+      appendRowField("lht-stamp", r.stamp);
+      appendRowField("lht-age", r.age ? r.age + " ago" : "");
+      appendRowField("lht-kind", r.kind);
+      appendRowField("lht-counted", r.counted ? "counted" : "uncounted");
+      appendRowField("lht-trans", (r.from_state || r.to_state) ? (r.from_state + " " + ARROW + " " + r.to_state) : "");
+      if (r.apiDown) appendRowField("lht-apidown", "api_down");
       wrap.appendChild(row);
     }
     body.appendChild(wrap);

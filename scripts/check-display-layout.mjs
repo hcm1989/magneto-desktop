@@ -10,20 +10,38 @@
  *   node scripts/check-display-layout.mjs --shots=DIR [--label=before|after]
  *
  * Rows DDL1..DDL16. Exit 0 only when every row passes.
+ * An explicit --chrome path that does not exist fails; it never falls back.
+ * Chrome is launched with --no-sandbox only when CI or GITHUB_ACTIONS is set.
  */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import net from "node:net";
-import crypto from "node:crypto";
-import { spawn, execFileSync } from "node:child_process";
+import vm from "node:vm";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+function stopIfAncestorEnv(start) {
+  let dir = path.resolve(start || process.cwd());
+  for (;;) {
+    if (fs.existsSync(path.join(dir, ".env"))) {
+      console.log("STOP: ancestor .env present");
+      process.exit(1);
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+}
+stopIfAncestorEnv(process.cwd());
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SELF = fileURLToPath(import.meta.url);
 const args = process.argv.slice(2);
 const opt = (name) => { const a = args.find((x) => x.startsWith("--" + name + "=")); return a ? a.slice(name.length + 3) : null; };
 const ROOT = path.resolve(opt("root") || path.join(HERE, ".."));
+stopIfAncestorEnv(ROOT);
 const WIDTHS = [480, 640, 1024, 1440, 1920, 2560];
 const MIN_GAP = 6;          // px between neighbouring field spans on the same line
 const MIN_PAD_X = 14;       // px from the card's inner border to body text, left and right
@@ -31,12 +49,32 @@ const MIN_PAD_BOTTOM = 12;  // px from body text to the card's inner bottom bord
 const SEP = " \u00b7 ";
 
 function findChrome() {
-  const c = [opt("chrome"), process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"].filter(Boolean);
+  const explicit = opt("chrome");
+  if (explicit) {
+    if (!fs.existsSync(explicit)) {
+      const err = new Error("chrome path does not exist: " + explicit);
+      err.code = "CHROME_MISSING";
+      throw err;
+    }
+    return explicit;
+  }
+  const c = [process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"].filter(Boolean);
   for (const p of c) if (fs.existsSync(p)) return p;
   if (process.platform === "win32") {
     for (const p of ["C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"]) if (fs.existsSync(p)) return p;
   }
   return null;
+}
+function chromeArgs(port, profile) {
+  const flags = ["--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--hide-scrollbars"];
+  // GitHub Actions ubuntu-24.04 can block the Chrome sandbox via AppArmor userns.
+  if (process.env.CI === "true" || process.env.GITHUB_ACTIONS === "true") flags.push("--no-sandbox", "--disable-dev-shm-usage");
+  flags.push("about:blank");
+  return flags;
+}
+function listProfiles() {
+  try { return fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("ddl-chrome-")).map((n) => path.join(os.tmpdir(), n)); }
+  catch { return []; }
 }
 function freePort() {
   return new Promise((res, rej) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => res(p)); }); s.on("error", rej); });
@@ -56,29 +94,40 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function launchChrome(chrome) {
   const port = await freePort();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ddl-chrome-"));
-  const child = spawn(chrome, ["--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
-  const started = Date.now();
-  let version = null;
-  while (Date.now() - started < 20000) {
-    try { version = await (await fetch("http://127.0.0.1:" + port + "/json/version")).json(); break; } catch { await sleep(150); }
+  let child = null;
+  try {
+    child = spawn(chrome, chromeArgs(port, profile), { stdio: "ignore" });
+    const started = Date.now();
+    let version = null;
+    while (Date.now() - started < 20000) {
+      if (child.exitCode !== null) break;
+      try { version = await (await fetch("http://127.0.0.1:" + port + "/json/version")).json(); break; } catch { await sleep(150); }
+    }
+    if (!version) {
+      try { if (child.exitCode === null) child.kill("SIGKILL"); } catch {}
+      throw new Error("chrome did not expose DevTools on port " + port);
+    }
+    const ws = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+    let id = 0; const pending = new Map();
+    ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { const p = pending.get(d.id); pending.delete(d.id); d.error ? p.j(new Error(JSON.stringify(d.error))) : p.r(d.result); } };
+    const send = (method, params = {}, sessionId) => new Promise((r, j) => { const i = ++id; pending.set(i, { r, j }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+    return {
+      send, version: version.Browser, pid: child.pid, profile,
+      async stop() {
+        try { await send("Browser.close"); } catch {}
+        try { ws.close(); } catch {}
+        const t0 = Date.now();
+        while (child.exitCode === null && Date.now() - t0 < 5000) await sleep(100);
+        if (child.exitCode === null) child.kill("SIGKILL");
+        fs.rmSync(profile, { recursive: true, force: true });
+      },
+    };
+  } catch (e) {
+    try { if (child && child.exitCode === null) child.kill("SIGKILL"); } catch {}
+    try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
+    throw e;
   }
-  if (!version) { child.kill("SIGKILL"); throw new Error("chrome did not expose DevTools on port " + port); }
-  const ws = new WebSocket(version.webSocketDebuggerUrl);
-  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
-  let id = 0; const pending = new Map();
-  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && pending.has(d.id)) { const p = pending.get(d.id); pending.delete(d.id); d.error ? p.j(new Error(JSON.stringify(d.error))) : p.r(d.result); } };
-  const send = (method, params = {}, sessionId) => new Promise((r, j) => { const i = ++id; pending.set(i, { r, j }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
-  return {
-    send, version: version.Browser, pid: child.pid, profile,
-    async stop() {
-      try { await send("Browser.close"); } catch {}
-      try { ws.close(); } catch {}
-      const t0 = Date.now();
-      while (child.exitCode === null && Date.now() - t0 < 5000) await sleep(100);
-      if (child.exitCode === null) child.kill("SIGKILL");
-      fs.rmSync(profile, { recursive: true, force: true });
-    },
-  };
 }
 
 function fixtures(root) {
@@ -566,8 +615,8 @@ function previousScroll(s) {
 }
 const IDX = "src/index.html", JS = "src/link-health-transitions.js";
 const MUTANTS = [
-  ["M1", JS, "drop the separator between seq and stamp", (s) => s.replace('      row.appendChild(el(doc, "span", "lht-seq", "#" + r.seq));\n      row.appendChild(el(doc, "span", "lht-sep", SEP));\n', '      row.appendChild(el(doc, "span", "lht-seq", "#" + r.seq));\n'), ["DDL2", "DDL3", "DDL4"]],
-  ["M2", JS, "drop the separator before api_down", (s) => s.replace('        row.appendChild(el(doc, "span", "lht-sep", SEP));\n        row.appendChild(el(doc, "span", "lht-apidown", "api_down"));', '        row.appendChild(el(doc, "span", "lht-apidown", "api_down"));'), ["DDL2", "DDL3", "DDL4"]],
+  ["M1", JS, "drop the separator between seq and stamp", (s) => s.replace('      appendRowField("lht-seq", "#" + r.seq);\n      appendRowField("lht-stamp", r.stamp);', '      appendRowField("lht-seq", "#" + r.seq);\n      row.appendChild(el(doc, "span", "lht-stamp", r.stamp)); wrote = true;'), ["DDL2", "DDL3", "DDL4"]],
+  ["M2", JS, "drop the separator before api_down", (s) => s.replace('      if (r.apiDown) appendRowField("lht-apidown", "api_down");', '      if (r.apiDown) row.appendChild(el(doc, "span", "lht-apidown", "api_down"));'), ["DDL2", "DDL3", "DDL4"]],
   ["M3", JS, "separators are empty strings", (s) => s.replaceAll('el(doc, "span", "lht-sep", SEP)', 'el(doc, "span", "lht-sep", "")'), ["DDL2", "DDL3", "DDL4"]],
   ["M4", JS, "separator is U+200B zero-width space (invisible)", (s) => s.replaceAll('el(doc, "span", "lht-sep", SEP)', 'el(doc, "span", "lht-sep", "\\u200b")'), ["DDL2", "DDL3", "DDL4"]],
   ["M5", IDX, "sessions body loses its padding", (s) => s.replace(BODY_OLD, P + " .ls-body { margin: 0.35rem 0 0; }"), ["DDL6", "DDL7", "DDL8"]],
@@ -577,17 +626,182 @@ const MUTANTS = [
   ["M9", IDX, "sessions body loses left padding only", (s) => s.replace(PAD, "padding: 0 0.9rem 1.1rem 0;"), ["DDL6"]],
   ["M10", IDX, "narrow-card stacking of the sessions dl removed", (s) => s.replace("        " + P + " .ls-dl { grid-template-columns: minmax(0, 1fr); }\n", ""), ["DDL7"]],
   ["M11", IDX, "padding moved to an inline style attribute on the details", (s) => s.replace(BODY_OLD, P + " .ls-body { margin: 0.35rem 0 0; }").replace('<details id="sabretooth-link-sessions" data-link-health-sessions="1">', '<details id="sabretooth-link-sessions" data-link-health-sessions="1" style="padding:0 14.4px 17.6px">'), ["DDL9"]],
-  ["M12", { [JS]: (s) => s.replaceAll('row.appendChild(el(doc, "span", "lht-sep", SEP));', ""), [IDX]: (s) => s.replace("#link-health-transitions .lht-row { color: #e5e7eb;", "#link-health-transitions .lht-row > span + span { margin-left: 0.75rem; }\n      #link-health-transitions .lht-row { color: #e5e7eb;") }, "separator only as CSS margin on spans (visual gap, no text separator)", null, ["DDL2", "DDL3", "DDL14", "DDL15"], ["DDL4"]],
+  ["M12", { [JS]: (s) => s.replace('        if (wrote) row.appendChild(el(doc, "span", "lht-sep", SEP));\n', ""), [IDX]: (s) => s.replace("#link-health-transitions .lht-row { color: #e5e7eb;", "#link-health-transitions .lht-row > span + span { margin-left: 0.75rem; }\n      #link-health-transitions .lht-row { color: #e5e7eb;") }, "separator only as CSS margin on spans (visual gap, no text separator)", null, ["DDL2", "DDL3", "DDL14", "DDL15"], ["DDL4"]],
   ["M13", IDX, "sessions table uses fixed layout with spilled text at every width", (s) => removeBlock(s).replace(TABLE, TABLE + " table-layout: fixed;"), ["DDL10"]],
   ["M14", IDX, "padding only: 0.9rem body padding, no stacking", (s) => removeBlock(s), ["DDL11", "DDL13"]],
   ["M15", IDX, "stacked sessions table hides its header row", (s) => s.replace(P + " .ls-table, " + P + " .ls-table thead, " + P + " .ls-table tbody { display: block; }", P + " .ls-table, " + P + " .ls-table tbody { display: block; } " + P + " .ls-table thead { display: none; }"), ["DDL11", "DDL16"]],
   ["M16", IDX, "empty state note is pulled to the left border", (s) => s.replace("      " + P + " .ls-table th { color: #6b7280; }", "      " + P + " .ls-muted { margin-left: -0.9rem; } " + P + " .ls-table th { color: #6b7280; }"), ["DDL12"]],
   ["M17", IDX, "stacking applies only below 17rem, so medium cards keep the five-column table", (s) => s.replace(CQ_START, "      @container (max-width: 17.4rem) {"), ["DDL13"], ["DDL11"]],
   ["M18", IDX, "sessions table removed from the accessibility tree on narrow cards", (s) => s.replace("        " + P + " .ls-dl { grid-template-columns: minmax(0, 1fr); }", "        " + P + " .ls-dl { grid-template-columns: minmax(0, 1fr); } " + P + " .ls-table { visibility: hidden; }"), ["DDL16"]],
+  ["M19", JS, "restore unconditional separators around empty fields", (s) => s.replace(
+    `      var wrote = false;
+      function appendRowField(cls, text) {
+        var t = text == null ? "" : String(text);
+        if (!t) return;
+        if (wrote) row.appendChild(el(doc, "span", "lht-sep", SEP));
+        row.appendChild(el(doc, "span", cls, t));
+        wrote = true;
+      }
+      appendRowField("lht-seq", "#" + r.seq);
+      appendRowField("lht-stamp", r.stamp);
+      appendRowField("lht-age", r.age ? r.age + " ago" : "");
+      appendRowField("lht-kind", r.kind);
+      appendRowField("lht-counted", r.counted ? "counted" : "uncounted");
+      appendRowField("lht-trans", (r.from_state || r.to_state) ? (r.from_state + " " + ARROW + " " + r.to_state) : "");
+      if (r.apiDown) appendRowField("lht-apidown", "api_down");`,
+    `      row.appendChild(el(doc, "span", "lht-seq", "#" + r.seq));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
+      row.appendChild(el(doc, "span", "lht-stamp", r.stamp));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
+      row.appendChild(el(doc, "span", "lht-age", r.age + " ago"));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
+      row.appendChild(el(doc, "span", "lht-kind", r.kind));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
+      row.appendChild(el(doc, "span", "lht-counted", r.counted ? "counted" : "uncounted"));
+      row.appendChild(el(doc, "span", "lht-sep", SEP));
+      row.appendChild(el(doc, "span", "lht-trans", r.from_state + " " + ARROW + " " + r.to_state));
+      if (r.apiDown) {
+        row.appendChild(el(doc, "span", "lht-sep", SEP));
+        row.appendChild(el(doc, "span", "lht-apidown", "api_down"));
+      }`
+  ), ["N3"]],
+  ["M20", "scripts/check-display-layout.mjs", "explicit missing --chrome falls back to CHROME or system Chrome", (s) => s.replace(
+    `  const explicit = opt("chrome");
+  if (explicit) {
+    if (!fs.existsSync(explicit)) {
+      const err = new Error("chrome path does not exist: " + explicit);
+      err.code = "CHROME_MISSING";
+      throw err;
+    }
+    return explicit;
+  }
+  const c = [process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"].filter(Boolean);`,
+    `  const c = [opt("chrome"), process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"].filter(Boolean);`
+  ), ["N1"]],
 ];
 
 function copyTree(src, dst) {
   fs.cpSync(src, dst, { recursive: true, filter: (p) => !/\/(node_modules|\.git|target)(\/|$)/.test(p) && !p.startsWith(path.join(src, "docs")) });
+}
+
+function fakeEl(tag) {
+  const node = {
+    tag, children: [], attrs: {}, className: "", textContent: "",
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    appendChild(c) { this.children.push(c); return c; },
+    removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); return c; },
+    replaceChildren(...nodes) { this.children = nodes.slice(); this.textContent = ""; },
+    querySelector(sel) { const all = this.querySelectorAll(sel); return all.length ? all[0] : null; },
+    querySelectorAll(sel) {
+      const out = [];
+      const walk = (n) => {
+        if (n !== node) {
+          if (sel === "[role='group']" && n.attrs.role === "group") out.push(n);
+          else if (sel.startsWith(".") && (" " + (n.className || "") + " ").includes(" " + sel.slice(1) + " ")) out.push(n);
+          else if (sel === n.tag) out.push(n);
+        }
+        for (const c of n.children || []) walk(c);
+      };
+      walk(node);
+      return out;
+    },
+  };
+  return node;
+}
+function walkRowText(n, acc) {
+  if (n.className && String(n.className).split(/\s+/).includes("lht-row")) acc.push(n);
+  for (const c of n.children || []) walkRowText(c, acc);
+  return acc;
+}
+function concatRow(row) {
+  let s = "";
+  const walk = (n) => {
+    if (n.textContent) s += n.textContent;
+    for (const c of n.children || []) walk(c);
+  };
+  walk(row);
+  return s;
+}
+function loadTransitions(root) {
+  const src = fs.readFileSync(path.join(root, JS), "utf8");
+  const c = { console, Intl, Date, Number, Math, JSON, Object, Array, String, Error, Promise, Map, setTimeout, clearTimeout, performance: { now: () => 0 } };
+  c.globalThis = c; c.window = c;
+  c.document = { hidden: false, readyState: "complete", createElement: (tag) => { const n = fakeEl(tag); n.ownerDocument = c.document; return n; }, addEventListener() {}, removeEventListener() {} };
+  vm.createContext(c);
+  vm.runInContext(src, c, { filename: "link-health-transitions.js" });
+  if (!c.LinkHealthTransitions) throw new Error("window.LinkHealthTransitions absent");
+  return c.LinkHealthTransitions;
+}
+function renderDirect(mod, row) {
+  const host = fakeEl("section");
+  host.ownerDocument = { createElement: (tag) => { const n = fakeEl(tag); n.ownerDocument = host.ownerDocument; return n; } };
+  const body = fakeEl("div"); body.className = "lht-body"; body.setAttribute("role", "group"); host.appendChild(body);
+  const card = {
+    stateKey: "online", aria: "x", windows: [], limits: [], badges: [], summary: "", rows: [row],
+  };
+  mod.renderTransitionsCard(host, card);
+  const rows = walkRowText(host, []);
+  return rows[0] ? concatRow(rows[0]) : "";
+}
+function separatorProblems(text) {
+  const problems = [];
+  if (text.startsWith(SEP) || text.startsWith("·") || text.startsWith(" ·")) problems.push("leading separator in " + JSON.stringify(text));
+  if (text.endsWith(SEP) || text.endsWith("·") || text.endsWith("· ")) problems.push("trailing separator in " + JSON.stringify(text));
+  if (text.includes(SEP + SEP) || text.includes(" ·  · ") || /(?: · ){2,}/.test(text) || /·\s*·/.test(text)) problems.push("adjacent separators in " + JSON.stringify(text));
+  return problems;
+}
+function checkEmptySeparators(root) {
+  const fails = [];
+  const mod = loadTransitions(root);
+  const empty = renderDirect(mod, { seq: 1, stamp: "", age: "", kind: "", counted: false, from_state: "", to_state: "", apiDown: false, aria: "empty" });
+  for (const p of separatorProblems(empty)) fails.push("empty fields: " + p);
+  if (empty.includes(SEP + SEP)) fails.push("empty fields: adjacent separators in " + JSON.stringify(empty));
+  const normal = renderDirect(mod, { seq: 5, stamp: "23/12/2026, 23:59:55 (Lisbon)", age: "5 s", kind: "baseline_offline", counted: false, from_state: "unknown", to_state: "offline", apiDown: false, aria: "n" });
+  const want = "#5" + SEP + "23/12/2026, 23:59:55 (Lisbon)" + SEP + "5 s ago" + SEP + "baseline_offline" + SEP + "uncounted" + SEP + "unknown → offline";
+  if (normal !== want) fails.push("normal row: got " + JSON.stringify(normal) + " want " + JSON.stringify(want));
+  const down = renderDirect(mod, { seq: 4, stamp: "23/12/2026, 23:59:50 (Lisbon)", age: "10 s", kind: "api_up", counted: false, from_state: "unknown", to_state: "unknown", apiDown: true, aria: "d" });
+  const wantDown = "#4" + SEP + "23/12/2026, 23:59:50 (Lisbon)" + SEP + "10 s ago" + SEP + "api_up" + SEP + "uncounted" + SEP + "unknown → unknown" + SEP + "api_down";
+  if (down !== wantDown) fails.push("api_down row: got " + JSON.stringify(down) + " want " + JSON.stringify(wantDown));
+  return { empty, normal, down, fails };
+}
+function runSelf(script, extra) {
+  return spawnSync(process.execPath, [script, ...extra], { encoding: "utf8", env: { ...process.env } });
+}
+function checkMissingChrome(script) {
+  const missing = path.join(os.tmpdir(), "ddl-missing-chrome-" + process.pid);
+  try { fs.unlinkSync(missing); } catch {}
+  const r = runSelf(script, ["--chrome=" + missing, "--probe-chrome"]);
+  const out = (r.stdout || "") + (r.stderr || "");
+  const fails = [];
+  if (r.status === 0) fails.push("missing --chrome exited 0");
+  if (!/chrome path does not exist/.test(out)) fails.push("missing --chrome message absent: " + JSON.stringify(out.slice(0, 240)));
+  if (/Chrome\/|Chromium\//.test(out) && r.status === 0) fails.push("missing --chrome fell back to a real browser");
+  return { fails, out, status: r.status };
+}
+async function checkLaunchCleanup(script) {
+  const before = new Set(listProfiles());
+  const r = runSelf(script, ["--chrome=/bin/false", "--probe-launch"]);
+  const after = listProfiles().filter((p) => !before.has(p));
+  const fails = [];
+  if (r.status === 0) fails.push("--chrome=/bin/false exited 0");
+  if (after.length) fails.push("profile dir left after failed launch: " + after.join(", "));
+  return { fails, status: r.status, leftover: after, out: (r.stdout || "") + (r.stderr || "") };
+}
+async function runNits(script, root) {
+  const n1 = checkMissingChrome(script);
+  const n2 = await checkLaunchCleanup(script);
+  const n3 = checkEmptySeparators(root);
+  const report = [];
+  if (n1.fails.length) report.push("N1 FAIL " + n1.fails.join("; "));
+  else report.push("N1 PASS explicit missing --chrome fails without fallback");
+  if (n2.fails.length) report.push("N2 FAIL " + n2.fails.join("; "));
+  else report.push("N2 PASS launchChrome removes its profile when Chrome fails to start");
+  if (n3.fails.length) report.push("N3 FAIL " + n3.fails.join("; "));
+  else report.push("N3 PASS empty fields emit no adjacent, leading or trailing separators; normal row stays separated");
+  for (const line of report) console.log(line);
+  if (!n3.fails.length) console.log("    empty render " + JSON.stringify(n3.empty) + "; normal " + JSON.stringify(n3.normal));
+  return n1.fails.length + n2.fails.length + n3.fails.length;
 }
 
 async function mutants() {
@@ -608,6 +822,22 @@ async function mutants() {
         fs.writeFileSync(p, after);
       }
       if (!applied) { console.log(id + " NOT APPLIED " + desc); continue; }
+      if (want.includes("N1") || want.includes("N3")) {
+        const failed = [];
+        if (want.includes("N1")) {
+          const n1 = checkMissingChrome(path.join(dir, "scripts/check-display-layout.mjs"));
+          if (n1.fails.length) failed.push("N1");
+        }
+        if (want.includes("N3")) {
+          const n3 = checkEmptySeparators(dir);
+          if (n3.fails.length) failed.push("N3");
+        }
+        const intended = want.every((k) => failed.includes(k));
+        const ok = failed.length > 0 && intended;
+        if (ok) killed++;
+        console.log(id + (ok ? " KILLED" : " SURVIVED") + " " + desc + " | failed: " + (failed.join(",") || "none") + " | intended: " + want.join(","));
+        continue;
+      }
       const { results } = await runCheck(dir);
       const rows = judge(results);
       const failed = Object.keys(NAMES).filter((k) => rows[k].length);
@@ -624,8 +854,23 @@ async function mutants() {
   return killed === list.length ? 0 : 1;
 }
 
-try {
+const IS_MAIN = process.argv[1] && path.resolve(process.argv[1]) === SELF;
+if (IS_MAIN) try {
+  if (args.includes("--probe-chrome")) {
+    const chrome = findChrome();
+    if (!chrome) throw new Error("no Chrome/Chromium found (set CHROME)");
+    console.log("chrome " + chrome);
+    process.exit(0);
+  }
+  if (args.includes("--probe-launch")) {
+    const chrome = findChrome();
+    if (!chrome) throw new Error("no Chrome/Chromium found (set CHROME)");
+    const b = await launchChrome(chrome);
+    await b.stop();
+    process.exit(0);
+  }
   if (args.includes("--mutants")) process.exit(await mutants());
+  const nitFails = opt("root") ? 0 : await runNits(SELF, ROOT);
   const { results, browser } = await runCheck(ROOT, opt("shots"), opt("label"));
   console.log("check-display-layout: root " + ROOT + ", browser " + browser + ", widths " + WIDTHS.join(","));
   const rows = judge(results);
@@ -633,7 +878,7 @@ try {
   if (opt("json")) fs.writeFileSync(opt("json"), JSON.stringify(results, null, 1));
   const total = Object.keys(NAMES).length;
   console.log("check-display-layout: " + pass + "/" + total + " PASS");
-  process.exit(pass === total ? 0 : 1);
+  process.exit(pass === total && nitFails === 0 ? 0 : 1);
 } catch (e) {
   console.log("check-display-layout: ERROR " + (e && e.stack || e));
   process.exit(2);
