@@ -71,6 +71,13 @@ npm run dev
 
 Release: `npm run build` (NSIS target). **Bots do not install on Windows.**
 
+## v1.146 — Load-shed dry-run trigger disclosure
+
+Read-only **Load-shed trigger** progressive disclosure directly after the Load-Shed Dry-Run Active card and before the Sentinel grid. It shows `GET /loadshed/dryrun/trigger` (magneto-api 0.138.0) through the zero-argument Rust command `fetch_loadshed_dryrun_trigger`. The `<details>` block is collapsed by default. Closed-gate Warn hold and Clear hold rows say holds are reset on every 5 s check while the gate is closed. Boot hold rows say holds are not evaluated until the first check. Errors keep the last data, dimmed. A 404 with no prior data says the trigger progress needs magneto-api 0.138.0. Version **0.32.0**. Surface: 47 Tauri commands, 43 shipped `src/*.js` files, 64 check scripts, 318 unfiltered Rust tests.
+
+- `scripts/check-loadshed-dryrun-trigger.mjs` (LDT1–LDT16, LDT19–LDT23) runs in CI plain and under `TZ=America/Los_Angeles`, as `--mutants`, and as a `--root` base run against `e8746fcd` that must fail.
+- Windows prove stays post-merge. No screenshots are committed.
+
 ## v1.145 — Link transitions and Link Sessions display fixes
 
 Link transitions rows separate their fields with ` · `. The expanded Link Sessions card aligns its body with the summary inset, and narrow cards show each session as a two-column grid without horizontal scrolling. Version **0.31.2**. Surface: 46 Tauri commands, 42 shipped `src/*.js` files, 63 check scripts, 301 unfiltered Rust tests.
@@ -89,6 +96,8 @@ Read-only **Sabretooth link sessions** progressive disclosure inside the Sabreto
 - Windows prove stays post-merge. No screenshots are committed.
 
 ## v1.139 — Load-shed dry-run active
+
+Read-only **Load-shed trigger (dry run, no relay moves)** disclosure immediately after the Load-Shed Dry-Run Active disclosure and above the Sentinel card grid. Collapsed by default. It shows GET /loadshed/dryrun/trigger through the zero-argument Rust command `fetch_loadshed_dryrun_trigger`, on its own 10 s chain paused while the window is hidden. Under a closed gate the Warn hold and Clear hold rows read `no hold progress · holds are reset on every 5 s check while this gate is closed`; under boot they read `no hold progress · holds are not evaluated until the first check`. The open body is padded, and each row separates its label and value with ` · `.
 
 Read-only **Load-shed active (dry run)** progressive disclosure immediately after the Load-Shed Dry-Run Table disclosure and above the Sentinel card grid. It shows the current would-shed set from `GET /loadshed/dryrun/active` (magneto-api 0.136.0) through the zero-argument Rust command `fetch_loadshed_dryrun_active`. The `<details>` block is collapsed by default. The summary line reports the active count, next restore K, restore blockers, min-on blocked count, held reason, and gate. Expanding it shows dwell, min-off, and min-on rows. Null values render as `—`. The view polls on its own 60 s chain, paused while the window is hidden. Rust checks that `MAGNETO_API_TOKEN` is present and returns `{code, body, reason, detailKind}`. The renderer validates `schema_version === 1` fail-closed and writes values with `textContent` only. Last-known rows stay visible, dimmed, under an error. The view never sheds, restores, or commands a relay. Version **0.30.0**. Surface: 45 Tauri commands, 41 shipped `src/*.js` files, 60 check scripts, 287 unfiltered Rust tests.
 

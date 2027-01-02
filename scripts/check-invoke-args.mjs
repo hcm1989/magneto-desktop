@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CI (0.31.2): every Tauri invoke argument key in src/ must match the camelCase
+ * CI (0.32.0): every Tauri invoke argument key in src/ must match the camelCase
  * form of the matching Rust command parameter. Default #[tauri::command] uses
  * heck::ToLowerCamelCase, as tauri-macros 2.7.1 does in command/wrapper.rs.
  * Built-ins only. --root=<dir> reads another tree. --mutants kills M1..M12.

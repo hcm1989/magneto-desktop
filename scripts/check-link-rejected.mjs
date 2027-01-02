@@ -24,9 +24,9 @@ const UNAUTH = "unauthorized (check MAGNETO_API_TOKEN)";
 const BASE_COMMIT = "53692e1ed8682717995a0fac10ba912678cfd0b5";
 const BASE_PINS = { "src/link-health.js": "a2bb6acea54ead8cc9ea086ecb0e23e2a1b583f9be1a6ddaf38fb08b7d6edf3a" };
 const GUARD_PINS = {
-  "src-tauri/src/lib.rs": "a989331f490b217c93e957e378cdaa1a9bfc0ff31e3c67af3a8f12e85d714c82",
-  "src/main.js": "b216c5843df03baf51a27e548f9e8ecf24845d87222f572804a5d997f2cf47e0",
-  "src/index.html": "8ce45bfb107de856e0868d968db0f02c611b8fad44f38c8d9e384122baa442fd",
+  "src-tauri/src/lib.rs": "784cb704f97729518eab705af465515c2cdac6281eb37ddc78668e14c40c6670",
+  "src/main.js": "d9571ec1536f1ead9c8a3a93b72232e3c293cebf6594304913b009f7842fdcaf",
+  "src/index.html": "6b320228cac5388212ec37c39e4f84c81bc765835085e94147d70c4394799af5",
   "src/errtext.js": "6118f15b93f767c36bab89a6928eb3aa06d2aebbcadb6e957d05df02a32c7d62",
 };
 const GIT = ["-c", "core.autocrlf=false", "-c", "core.eol=lf", "-c", "core.fsmonitor=false", "--no-optional-locks"];
@@ -92,7 +92,7 @@ function rows(L) {
       kept.length === 1 && kept[0].textContent === LINE2 && none.length === 0 && log.length === 0 &&
       (outside.match(/data-link-rejected/g) || []).length === 1 && !/innerHTML|insertAdjacentHTML|outerHTML/.test(outside); });
   t("LR8", () => Object.entries(GUARD_PINS).every(([p, h]) => { const b = rdB(p); return b !== null && sha(b) === h; }) &&
-    L.LINK_HEALTH_POLL_MS === 30000 && L.KEEP_FAILS === 3 && tryRun(() => JSON.parse(rd("package.json")).version) === "0.31.2");
+    L.LINK_HEALTH_POLL_MS === 30000 && L.KEEP_FAILS === 3 && tryRun(() => JSON.parse(rd("package.json")).version) === "0.32.0");
   return R;
 }
 

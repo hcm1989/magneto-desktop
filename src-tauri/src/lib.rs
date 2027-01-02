@@ -2989,7 +2989,8 @@ pub fn run() {
             fetch_loadshed_dryrun_table,
             fetch_mystique_energy_pending,
             fetch_loadshed_dryrun_active,
-            fetch_sabretooth_link_health_sessions
+            fetch_sabretooth_link_health_sessions,
+            fetch_loadshed_dryrun_trigger
         ])
         .run(tauri::generate_context!())
         .expect("error while running Magneto Desktop");
@@ -12654,7 +12655,7 @@ mod loadshed_dryrun_table_tests {
         let lt = block.find("fetch_loadshed_dryrun_table").expect("loadshed table");
         assert!(lt > hc, "command registered after fetch_mystique_energy_hours_cost");
         let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
-        assert_eq!(cmds.len(), 46);
+        assert_eq!(cmds.len(), 47);
         let cmd = src.find("async fn fetch_loadshed_dryrun_table()").expect("command");
         let cmd_body = &src[cmd..src[cmd..].find("mod loadshed_dryrun_table_tests").unwrap() + cmd];
         assert!(cmd_body.contains("token_unset"));
@@ -12961,7 +12962,7 @@ mod mystique_energy_pending_tests {
         let mp = block.find("fetch_mystique_energy_pending").expect("mystique pending");
         assert!(mp > lt, "command registered after fetch_loadshed_dryrun_table");
         let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
-        assert_eq!(cmds.len(), 46);
+        assert_eq!(cmds.len(), 47);
         let cmd = src.find("async fn fetch_mystique_energy_pending()").expect("command");
         let cmd_body = &src[cmd..src[cmd..].find("mod mystique_energy_pending_tests").unwrap() + cmd];
         assert!(cmd_body.contains("token_unset"));
@@ -13268,7 +13269,7 @@ mod loadshed_dryrun_active_tests {
         let la = block.find("fetch_loadshed_dryrun_active").expect("loadshed active");
         assert!(la > mp, "command registered after fetch_mystique_energy_pending");
         let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
-        assert_eq!(cmds.len(), 46);
+        assert_eq!(cmds.len(), 47);
         let cmd = src.find("async fn fetch_loadshed_dryrun_active()").expect("command");
         let cmd_body = &src[cmd..src[cmd..].find("mod loadshed_dryrun_active_tests").unwrap() + cmd];
         assert!(cmd_body.contains("token_unset"));
@@ -13706,7 +13707,7 @@ mod link_health_sessions_tests {
         let ls = block.find("fetch_sabretooth_link_health_sessions").expect("link health sessions");
         assert!(ls > la, "command registered after fetch_loadshed_dryrun_active");
         let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
-        assert_eq!(cmds.len(), 46);
+        assert_eq!(cmds.len(), 47);
         let cmd = src.find("async fn fetch_sabretooth_link_health_sessions").expect("command");
         let cmd_body = &src[cmd..src[cmd..].find("mod link_health_sessions_tests").unwrap() + cmd];
         assert!(cmd_body.contains("token_unset"));
@@ -13781,5 +13782,617 @@ mod link_health_sessions_tests {
         assert!(!err_text.contains("not allowed"), "reject is argument parsing, not ACL");
         std::thread::sleep(Duration::from_millis(80));
         assert_eq!(log.lock().unwrap().len(), 0, "rejected IPC sends no request");
+    }
+}
+
+// v1.146: GET /loadshed/dryrun/trigger (magneto-api 0.138.0).
+// Zero arguments. Closed camelCase {code, body, reason, detailKind} envelope.
+// Rust is transport + status mapper; the JSON body is passed through. Strict
+// schema validation lives in src/loadshed-dryrun-trigger.js. token() is checked first.
+// GET only. Never echoes raw upstream detail.
+const LOADSHED_DRYRUN_TRIGGER_PATH: &str = "/loadshed/dryrun/trigger";
+
+fn loadshed_trigger_pack(
+    code: Option<u16>,
+    body: Option<serde_json::Value>,
+    reason: Option<&str>,
+    detail_kind: Option<&str>,
+) -> serde_json::Value {
+    serde_json::json!({ "code": code, "body": body, "reason": reason, "detailKind": detail_kind })
+}
+
+enum LoadshedTriggerOutcome {
+    ClientBuild,
+    Send { timeout: bool },
+    Status(u16),
+    BodyRead { timeout: bool },
+    Json(serde_json::Value),
+}
+
+fn loadshed_trigger_result(outcome: LoadshedTriggerOutcome) -> serde_json::Value {
+    match outcome {
+        LoadshedTriggerOutcome::ClientBuild => loadshed_trigger_pack(None, None, Some("unreachable"), None),
+        LoadshedTriggerOutcome::Send { timeout: true } => loadshed_trigger_pack(None, None, Some("timeout"), None),
+        LoadshedTriggerOutcome::Send { timeout: false } => loadshed_trigger_pack(None, None, Some("unreachable"), None),
+        LoadshedTriggerOutcome::Status(401) => loadshed_trigger_pack(Some(401), None, Some("unauthorized"), None),
+        LoadshedTriggerOutcome::Status(403) => loadshed_trigger_pack(Some(401), None, Some("unauthorized"), None),
+        LoadshedTriggerOutcome::Status(404) => loadshed_trigger_pack(Some(404), None, Some("not_found"), None),
+        LoadshedTriggerOutcome::Status(500) => loadshed_trigger_pack(Some(500), None, Some("token_unset"), Some("server_token")),
+        LoadshedTriggerOutcome::Status(503) => loadshed_trigger_pack(Some(503), None, Some("waiting"), None),
+        LoadshedTriggerOutcome::Status(code) => loadshed_trigger_pack(Some(code), None, Some("http_error"), None),
+        LoadshedTriggerOutcome::BodyRead { timeout: true } => loadshed_trigger_pack(None, None, Some("timeout"), None),
+        LoadshedTriggerOutcome::BodyRead { timeout: false } => loadshed_trigger_pack(Some(200), None, Some("bad_json"), None),
+        LoadshedTriggerOutcome::Json(body) => loadshed_trigger_pack(Some(200), Some(body), None, None),
+    }
+}
+
+#[tauri::command]
+async fn fetch_loadshed_dryrun_trigger() -> Result<serde_json::Value, String> {
+    load_env();
+    let Ok(tok) = token() else {
+        return Ok(loadshed_trigger_pack(None, None, Some("token_unset"), None));
+    };
+    let Ok(client) = http() else {
+        return Ok(loadshed_trigger_result(LoadshedTriggerOutcome::ClientBuild));
+    };
+    let Ok(auth) = weeks_bearer(&tok) else {
+        return Ok(loadshed_trigger_result(LoadshedTriggerOutcome::ClientBuild));
+    };
+    let res = match client
+        .get(base_url() + LOADSHED_DRYRUN_TRIGGER_PATH)
+        .header(reqwest::header::AUTHORIZATION, auth)
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return Ok(loadshed_trigger_result(LoadshedTriggerOutcome::Send { timeout: e.is_timeout() })),
+    };
+    let code = res.status().as_u16();
+    if code != 200 {
+        return Ok(loadshed_trigger_result(LoadshedTriggerOutcome::Status(code)));
+    }
+    match res.json::<serde_json::Value>().await {
+        Ok(body) => Ok(loadshed_trigger_result(LoadshedTriggerOutcome::Json(body))),
+        Err(e) => Ok(loadshed_trigger_result(LoadshedTriggerOutcome::BodyRead { timeout: e.is_timeout() })),
+    }
+}
+
+#[cfg(test)]
+mod loadshed_dryrun_trigger_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{ErrorKind, Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const TOKEN: &str = "t-loadshed-trigger";
+    const F_OK: &str = include_str!("../../scripts/fixtures/loadshed-dryrun-trigger-bodies/03_warn_run_in_progress.json");
+    const F_401: &str = include_str!("../../scripts/fixtures/loadshed-dryrun-trigger-bodies/09_unauthorized_missing_header.json");
+
+    fn stop_if_ancestor_env() {
+        let mut dir = std::env::current_dir().expect("cwd");
+        loop {
+            if dir.join(".env").exists() {
+                panic!("STOP: ancestor .env present");
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    fn rt() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap()
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn call(rt: &tokio::runtime::Runtime) -> serde_json::Value {
+        rt.block_on(async { fetch_loadshed_dryrun_trigger().await.expect("Ok") })
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<(String, bool)>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req.lines().any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push((line, auth));
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn leak_free(v: &serde_json::Value) {
+        let text = v.to_string();
+        for leaked in [TOKEN, "Bearer", "http://", "Missing or invalid", "Invalid token", "Not Found", "not configured"] {
+            assert!(!text.contains(leaked), "{leaked}");
+        }
+        assert!(v.get("code").is_some() && v.get("body").is_some() && v.get("reason").is_some() && v.get("detailKind").is_some());
+        assert_eq!(v.as_object().map(|o| o.len()), Some(4));
+    }
+
+    #[test]
+    fn path_is_fixed_get_no_query() {
+        stop_if_ancestor_env();
+        assert_eq!(LOADSHED_DRYRUN_TRIGGER_PATH, "/loadshed/dryrun/trigger");
+        assert!(!LOADSHED_DRYRUN_TRIGGER_PATH.contains('?'));
+    }
+
+    #[test]
+    fn envelope_keys_closed_camel_case() {
+        stop_if_ancestor_env();
+        let v = loadshed_trigger_pack(Some(200), Some(json!({"ok": true})), None, None);
+        assert_eq!(v.as_object().map(|o| o.len()), Some(4));
+        assert!(v.get("code").is_some() && v.get("body").is_some() && v.get("reason").is_some() && v.get("detailKind").is_some());
+        assert!(v.get("detail_kind").is_none());
+    }
+
+    #[test]
+    fn outcome_maps_401_403_404_500_503_other() {
+        stop_if_ancestor_env();
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::Status(401)), json!({"code": 401, "body": null, "reason": "unauthorized", "detailKind": null}));
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::Status(403)), json!({"code": 401, "body": null, "reason": "unauthorized", "detailKind": null}));
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::Status(404)), json!({"code": 404, "body": null, "reason": "not_found", "detailKind": null}));
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::Status(500)), json!({"code": 500, "body": null, "reason": "token_unset", "detailKind": "server_token"}));
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::Status(503)), json!({"code": 503, "body": null, "reason": "waiting", "detailKind": null}));
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::Status(418)), json!({"code": 418, "body": null, "reason": "http_error", "detailKind": null}));
+    }
+
+    #[test]
+    fn outcome_maps_timeout_unreachable_bad_json_ok() {
+        stop_if_ancestor_env();
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::ClientBuild)["reason"], "unreachable");
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::Send { timeout: true })["reason"], "timeout");
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::Send { timeout: false })["reason"], "unreachable");
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::BodyRead { timeout: true })["reason"], "timeout");
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::BodyRead { timeout: false }), json!({"code": 200, "body": null, "reason": "bad_json", "detailKind": null}));
+        let body = json!({"active_n": 3});
+        assert_eq!(loadshed_trigger_result(LoadshedTriggerOutcome::Json(body.clone())), json!({"code": 200, "body": body, "reason": null, "detailKind": null}));
+    }
+
+    #[test]
+    fn command_returns_token_unset_when_empty_no_network() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F_OK);
+        std::env::set_var("MAGNETO_API_BASE_URL", &base);
+        std::env::set_var("MAGNETO_API_TOKEN", "");
+        let v = call(&rt());
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "token_unset", "detailKind": null}));
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "unset token sends no request");
+        leak_free(&v);
+    }
+
+    #[test]
+    fn loopback_200_warn_run_passes_through_body() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F_OK);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 200);
+        assert!(v["reason"].is_null());
+        let parsed: serde_json::Value = serde_json::from_str(F_OK).unwrap();
+        assert_eq!(v["body"], parsed);
+        leak_free(&v);
+        let got = log.lock().unwrap().clone();
+        assert_eq!(got[0].0, "GET /loadshed/dryrun/trigger HTTP/1.1");
+        assert!(got[0].1, "Authorization Bearer present upstream");
+    }
+
+    #[test]
+    fn loopback_401_maps_unauthorized_no_raw_detail() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(401, F_401);
+        env(&base);
+        let v = call(&rt());
+        assert_eq!(v["code"], 401);
+        assert_eq!(v["reason"], "unauthorized");
+        assert!(v["body"].is_null());
+        leak_free(&v);
+        assert!(!v.to_string().contains("Missing or invalid"));
+    }
+
+    #[test]
+    fn loopback_404_500_503_map_without_leaking_body() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let rt = rt();
+        let (base404, _) = serve(404, r#"{"detail":"Not Found"}"#);
+        env(&base404);
+        let n = call(&rt);
+        assert_eq!(n["code"], 404);
+        assert_eq!(n["reason"], "not_found");
+        leak_free(&n);
+        let (base500, _) = serve(500, r#"{"detail":"MAGNETO_API_TOKEN is not configured"}"#);
+        env(&base500);
+        let f = call(&rt);
+        assert_eq!(f["code"], 500);
+        assert_eq!(f["reason"], "token_unset");
+        assert_eq!(f["detailKind"], "server_token");
+        leak_free(&f);
+        let (base503, _) = serve(503, r#"{"detail":"hostile-503-must-not-echo"}"#);
+        env(&base503);
+        let w = call(&rt);
+        assert_eq!(w["code"], 503);
+        assert_eq!(w["reason"], "waiting");
+        leak_free(&w);
+        assert!(!w.to_string().contains("hostile-503-must-not-echo"));
+    }
+
+    #[test]
+    fn loopback_bad_json_maps_bad_json() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, _) = serve(200, "{");
+        env(&base);
+        let bad = call(&rt());
+        assert_eq!(bad["code"], 200);
+        assert_eq!(bad["reason"], "bad_json");
+        leak_free(&bad);
+        let _ = Instant::now();
+        let _ = ErrorKind::TimedOut;
+    }
+
+    #[test]
+    fn source_contract_zero_args_get_only_registered_no_qe() {
+        stop_if_ancestor_env();
+        let src = include_str!("lib.rs");
+        assert!(src.lines().any(|l| l.trim() == "async fn fetch_loadshed_dryrun_trigger() -> Result<serde_json::Value, String> {"));
+        assert!(src.contains("LOADSHED_DRYRUN_TRIGGER_PATH: &str = \"/loadshed/dryrun/trigger\""));
+        let gh = src.find("generate_handler!").expect("handler");
+        let block = &src[gh..src[gh..].find(']').unwrap() + gh];
+        let ls = block.find("fetch_sabretooth_link_health_sessions").expect("link health sessions");
+        let lt = block.find("fetch_loadshed_dryrun_trigger").expect("loadshed trigger");
+        assert!(lt > ls, "command registered after fetch_sabretooth_link_health_sessions");
+        let cmds: Vec<_> = block.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|s| s.starts_with("fetch_")).collect();
+        assert_eq!(cmds.len(), 47);
+        let cmd = src.find("async fn fetch_loadshed_dryrun_trigger()").expect("command");
+        let cmd_body = &src[cmd..src[cmd..].find("mod loadshed_dryrun_trigger_tests").unwrap() + cmd];
+        assert!(cmd_body.contains("token_unset"));
+        assert!(cmd_body.contains(".get("));
+        assert!(!cmd_body.contains(".post("));
+        assert!(!cmd_body.contains(".put("));
+        assert!(!cmd_body.contains(".patch("));
+        assert!(!cmd_body.contains(".delete("));
+        assert!(!cmd_body.contains("/control/"));
+        assert!(!LOADSHED_DRYRUN_TRIGGER_PATH.contains('?'));
+        let topic = ["q", "e/"].concat();
+        assert!(!src.contains(&topic));
+    }
+}
+
+// v1.146 revision: real IPC chain. The page payload is extracted from src/main.js,
+// sent through tauri::test::get_ipc_response into the registered command, and the
+// command talks to a 127.0.0.1 fake. Nothing here is hand-typed from the page.
+#[cfg(test)]
+mod loadshed_dryrun_trigger_ipc_tests {
+    use super::*;
+    use serde_json::json;
+    use std::io::{Read, Write};
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    const TOKEN: &str = "t-loadshed-trigger-ipc";
+    const F_OK: &str = include_str!("../../scripts/fixtures/loadshed-dryrun-trigger-bodies/03_warn_run_in_progress.json");
+    const PAGE: &str = include_str!("../../src/main.js");
+
+    fn stop_if_ancestor_env() {
+        let mut dir = std::env::current_dir().expect("cwd");
+        loop {
+            if dir.join(".env").exists() {
+                panic!("STOP: ancestor .env present");
+            }
+            if !dir.pop() {
+                break;
+            }
+        }
+    }
+
+    /// Every `invoke(` call in the page whose command string mentions "trigger",
+    /// case-insensitively. Returns (command, text between the command and the closing paren).
+    fn page_trigger_invokes() -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        let mut from = 0;
+        while let Some(rel) = PAGE[from..].find("invoke(") {
+            let at = from + rel + "invoke(".len();
+            from = at;
+            let rest = PAGE[at..].trim_start();
+            let Some(q) = rest.chars().next() else { continue };
+            if q != '"' && q != '\'' {
+                continue;
+            }
+            let body = &rest[1..];
+            let Some(end) = body.find(q) else { continue };
+            let cmd = &body[..end];
+            if !cmd.to_ascii_lowercase().contains("trigger") {
+                continue;
+            }
+            let after = &body[end + 1..];
+            let close = after.find(')').expect("invoke call closes");
+            out.push((cmd.to_string(), after[..close].to_string()));
+        }
+        out
+    }
+
+    /// The command name and IPC body the page really sends. Tauri 2.12.1 core.js
+    /// declares `function (cmd, payload = {}, options)`, so a call with no second
+    /// argument sends the empty object {}.
+    fn page_call() -> (String, serde_json::Value) {
+        let calls = page_trigger_invokes();
+        assert_eq!(calls.len(), 1, "page trigger invoke count");
+        let (cmd, tail) = calls[0].clone();
+        let tail = tail.trim();
+        let payload = if tail.is_empty() {
+            json!({})
+        } else {
+            let arg = tail.strip_prefix(',').expect("second invoke argument starts with a comma").trim();
+            serde_json::from_str(arg).expect("second invoke argument is a JSON object literal")
+        };
+        (cmd, payload)
+    }
+
+    #[derive(Clone, Debug)]
+    struct Seen {
+        line: String,
+        auth: bool,
+    }
+
+    fn read_head(s: &mut std::net::TcpStream) -> String {
+        let mut buf = Vec::new();
+        let mut b = [0u8; 2048];
+        let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            match s.read(&mut b) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&b[..n]),
+            }
+        }
+        String::from_utf8_lossy(&buf).to_string()
+    }
+
+    fn serve(code: u16, body: &str) -> (String, Arc<Mutex<Vec<Seen>>>) {
+        let body = body.to_string();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req
+                    .lines()
+                    .any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push(Seen { line, auth });
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    /// Network down: accept the connection and close it before any HTTP response.
+    /// The port stays bound, so no other listener can take it (unlike bind-and-drop).
+    fn serve_close() -> (String, Arc<Mutex<Vec<Seen>>>) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let lg = log.clone();
+        std::thread::spawn(move || {
+            for s in l.incoming() {
+                let Ok(mut s) = s else { continue };
+                let req = read_head(&mut s);
+                let line = req.lines().next().unwrap_or("").to_string();
+                let auth = req
+                    .lines()
+                    .any(|h| h.to_ascii_lowercase() == format!("authorization: bearer {TOKEN}"));
+                lg.lock().unwrap().push(Seen { line, auth });
+                drop(s);
+            }
+        });
+        (format!("http://{addr}"), log)
+    }
+
+    fn env(base: &str) {
+        std::env::set_var("MAGNETO_API_BASE_URL", base);
+        std::env::set_var("MAGNETO_API_TOKEN", TOKEN);
+    }
+
+    fn mock_app() -> tauri::App<tauri::test::MockRuntime> {
+        tauri::test::mock_builder()
+            .invoke_handler(tauri::generate_handler![fetch_loadshed_dryrun_trigger])
+            .build(tauri::generate_context!())
+            .expect("mock app")
+    }
+
+    fn ipc(
+        webview: &tauri::WebviewWindow<tauri::test::MockRuntime>,
+        cmd: &str,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value, serde_json::Value> {
+        tauri::test::get_ipc_response(
+            webview,
+            tauri::webview::InvokeRequest {
+                cmd: cmd.into(),
+                callback: tauri::ipc::CallbackFn(0),
+                error: tauri::ipc::CallbackFn(1),
+                url: if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" }.parse().unwrap(),
+                body: tauri::ipc::InvokeBody::Json(body),
+                headers: Default::default(),
+                invoke_key: tauri::test::INVOKE_KEY.to_string(),
+            },
+        )
+        .map(|b| b.deserialize::<serde_json::Value>().expect("json"))
+    }
+
+    fn assert_request(log: &Arc<Mutex<Vec<Seen>>>) {
+        let seen = log.lock().unwrap().clone();
+        assert_eq!(seen.len(), 1, "exactly one upstream request, got {seen:?}");
+        assert_eq!(seen[0].line, "GET /loadshed/dryrun/trigger HTTP/1.1", "method, exact path, no query");
+        assert!(!seen[0].line.contains('?'), "no query string");
+        assert!(seen[0].auth, "Authorization: Bearer <dummy token> present");
+    }
+
+    fn leak_free(v: &serde_json::Value) {
+        let text = v.to_string();
+        for leaked in [TOKEN, "Bearer", "http://", "Missing or invalid", "Invalid token", "Not Found", "hostile"] {
+            assert!(!text.contains(leaked), "{leaked}");
+        }
+        assert_eq!(v.as_object().map(|o| o.len()), Some(4));
+    }
+
+    fn page_invoke_status(code: u16, body: &str) -> serde_json::Value {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(code, body);
+        env(&base);
+        let (cmd, payload) = page_call();
+        assert_eq!(cmd, "fetch_loadshed_dryrun_trigger", "page command name");
+        assert_eq!(payload, json!({}), "page sends no argument object");
+        let app = mock_app();
+        let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default()).build().expect("webview");
+        let v = ipc(&webview, &cmd, payload).expect("IPC Ok");
+        assert_request(&log);
+        leak_free(&v);
+        v
+    }
+
+    #[test]
+    fn ipc_page_payload_is_extracted_from_main_js() {
+        stop_if_ancestor_env();
+        let (cmd, payload) = page_call();
+        assert_eq!(cmd, "fetch_loadshed_dryrun_trigger");
+        assert_eq!(payload, json!({}));
+        let core = tauri_core_js();
+        assert!(
+            core.contains("function (cmd, payload = {}, options)"),
+            "tauri default payload is the empty object"
+        );
+    }
+
+    /// Locate tauri 2.12.1 `scripts/core.js` from CARGO_HOME, HOME, or USERPROFILE.
+    /// Missing file is a test failure, never a skip.
+    fn tauri_core_js() -> String {
+        let mut homes: Vec<std::path::PathBuf> = Vec::new();
+        if let Some(h) = std::env::var_os("CARGO_HOME") {
+            homes.push(std::path::PathBuf::from(h));
+        }
+        if let Some(h) = std::env::var_os("HOME") {
+            homes.push(std::path::PathBuf::from(h).join(".cargo"));
+        }
+        if let Some(h) = std::env::var_os("USERPROFILE") {
+            homes.push(std::path::PathBuf::from(h).join(".cargo"));
+        }
+        for home in &homes {
+            let src = home.join("registry").join("src");
+            let Ok(indexes) = std::fs::read_dir(&src) else { continue };
+            for index in indexes.flatten() {
+                let candidate = index.path().join("tauri-2.12.1").join("scripts").join("core.js");
+                if candidate.is_file() {
+                    return std::fs::read_to_string(&candidate).unwrap_or_else(|e| {
+                        panic!("read {}: {e}", candidate.display());
+                    });
+                }
+            }
+        }
+        panic!(
+            "tauri 2.12.1 scripts/core.js not found under CARGO_HOME/registry/src (searched {:?})",
+            homes
+        );
+    }
+
+    #[test]
+    fn ipc_200_passes_body_through() {
+        let v = page_invoke_status(200, F_OK);
+        let parsed: serde_json::Value = serde_json::from_str(F_OK).unwrap();
+        assert_eq!(v, json!({"code": 200, "body": parsed, "reason": null, "detailKind": null}));
+    }
+
+    #[test]
+    fn ipc_401_maps_unauthorized() {
+        let v = page_invoke_status(401, r#"{"detail":"Missing or invalid Authorization header"}"#);
+        assert_eq!(v, json!({"code": 401, "body": null, "reason": "unauthorized", "detailKind": null}));
+    }
+
+    #[test]
+    fn ipc_404_maps_not_found() {
+        let v = page_invoke_status(404, r#"{"detail":"Not Found"}"#);
+        assert_eq!(v, json!({"code": 404, "body": null, "reason": "not_found", "detailKind": null}));
+    }
+
+    #[test]
+    fn ipc_503_maps_waiting() {
+        let v = page_invoke_status(503, r#"{"detail":"hostile-503"}"#);
+        assert_eq!(v, json!({"code": 503, "body": null, "reason": "waiting", "detailKind": null}));
+    }
+
+    #[test]
+    fn ipc_network_down_maps_unreachable() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve_close();
+        env(&base);
+        let (cmd, payload) = page_call();
+        let app = mock_app();
+        let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default()).build().expect("webview");
+        let v = ipc(&webview, &cmd, payload).expect("IPC Ok");
+        assert_eq!(v, json!({"code": null, "body": null, "reason": "unreachable", "detailKind": null}));
+        leak_free(&v);
+        let seen = log.lock().unwrap().clone();
+        assert_eq!(seen.len(), 1, "the command did try the loopback fake");
+        assert_eq!(seen[0].line, "GET /loadshed/dryrun/trigger HTTP/1.1");
+        assert!(seen[0].auth);
+    }
+
+    #[test]
+    fn ipc_wrong_command_name_or_case_is_rejected_and_sends_nothing() {
+        stop_if_ancestor_env();
+        let _g = env_lock();
+        let (base, log) = serve(200, F_OK);
+        env(&base);
+        let (_, payload) = page_call();
+        let app = mock_app();
+        let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default()).build().expect("webview");
+        for bad in ["fetch_loadshed_dryrun_Trigger", "fetchLoadshedDryrunTrigger", "fetch_loadshed_dryrun_triggers"] {
+            let got = ipc(&webview, bad, payload.clone());
+            assert!(got.is_err(), "{bad} must not resolve");
+        }
+        std::thread::sleep(Duration::from_millis(80));
+        assert_eq!(log.lock().unwrap().len(), 0, "unknown command sends no request");
     }
 }

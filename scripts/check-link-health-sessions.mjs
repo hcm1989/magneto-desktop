@@ -866,9 +866,9 @@ function rowDLSS11(T) {
   ok(iTrans >= 0 && iSlot > iTrans, "after transitions");
   const between = html.slice(iTrans, iSlot);
   want((between.match(/<section/g) || []).length, 1, "zero intervening section tags");
-  ok(html.includes("<title>Magneto \u2014 v0.31.2</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.31.2</h1>"), "h1");
-  ok(html.includes("desktop v0.31.2)"), "subtitle");
+  ok(html.includes("<title>Magneto \u2014 v0.32.0</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.32.0</h1>"), "h1");
+  ok(html.includes("desktop v0.32.0)"), "subtitle");
 }
 
 function rowDLSS12(T) {
@@ -962,13 +962,13 @@ async function rowDLSS14(T) {
 function rowDLSS15(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.31.2", "package");
-  want(conf.version, "0.31.2", "tauri");
-  ok(/version = "0\.31\.2"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.32.0", "package");
+  want(conf.version, "0.32.0", "tauri");
+  ok(/version = "0\.32\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.31.2", "lock");
-  ok(T.rd("src/index.html").includes("v0.31.2"), "html version");
+  want(m && m[1], "0.32.0", "lock");
+  ok(T.rd("src/index.html").includes("v0.32.0"), "html version");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
 
@@ -986,7 +986,7 @@ function rowDLSS16(T) {
   const gh = lib.slice(lib.indexOf("generate_handler!"), lib.indexOf("]", lib.indexOf("generate_handler!")));
   if (!gh.includes("fetch_sabretooth_link_health_sessions")) throw new Error("DLSS16 command not registered");
   const cmds = [...gh.matchAll(/fetch_[a-z0-9_]+/g)].map((mm) => mm[0]);
-  want(cmds.length, 46, "46 commands");
+  want(cmds.length, 47, "47 commands");
   ok(!lib.includes(TOPIC_PREFIX), "no topic in rust");
   const tests = lib.slice(lib.indexOf("mod link_health_sessions_tests"));
   ok(tests.includes('set_var("MAGNETO_API_TOKEN", "")'), "token unset uses empty string");
@@ -1112,7 +1112,7 @@ function rowDLSS20(T) {
   ok(ci.includes("e2eeea8b8ee4ca5a74a4e409b2d42ce8c5186ebd"), "base pin");
   ok(ci.includes("check-link-health-sessions.mjs --post-build"), "post-build");
   ok(ci.includes("LINK_HEALTH_SESSIONS_BIN"), "bin env");
-  ok(ci.includes("test result: ok. 301 passed; 0 failed"), "301 passed");
+  ok(ci.includes("test result: ok. 318 passed; 0 failed"), "318 passed");
   ok(ci.includes('node "$aged/scripts/check-link-health-sessions.mjs"'), "aged");
 }
 
