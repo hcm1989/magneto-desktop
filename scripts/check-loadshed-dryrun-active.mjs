@@ -89,6 +89,8 @@ const SLOT_LINES = [
   '      <details id="sentinel-loadshed-table" data-sentinel-loadshed-table="1" data-dryrun="1"><summary>Load-shed table (dry run) \u2026</summary><div class="lt-body"></div></details>',
   "      <!-- v1.139: read-only load-shed DRY-RUN active would-shed disclosure \u2014 own 60 s chain; display only -->",
   '      <details id="sentinel-loadshed-active" data-sentinel-loadshed-active="1" data-dryrun="1"><summary>Load-shed active (dry run) \u2026</summary><div class="la-body"></div></details>',
+  "      <!-- v1.146: read-only load-shed DRY-RUN trigger progress disclosure \u2014 own 10 s chain; display only -->",
+  '      <details id="sentinel-loadshed-trigger" data-sentinel-loadshed-trigger="1" data-dryrun="1"><summary>Load-shed trigger (dry run, no relay moves) \u2026</summary><div class="lg-body"></div></details>',
   '      <div class="mg-grid">',
 ];
 const FROZEN = {
@@ -890,17 +892,17 @@ function rowDLSA11(T) {
   const lines = html.split("\n");
   let hits = 0;
   for (let i = 0; i < lines.length - 3; i++) {
-    if (lines[i] === SLOT_LINES[0] && lines[i + 1] === SLOT_LINES[1] && lines[i + 2] === SLOT_LINES[2] && lines[i + 3] === SLOT_LINES[3]) hits += 1;
+    if (lines[i] === SLOT_LINES[0] && lines[i + 1] === SLOT_LINES[1] && lines[i + 2] === SLOT_LINES[2] && lines[i + 3] === SLOT_LINES[3] && lines[i + 4] === SLOT_LINES[4] && lines[i + 5] === SLOT_LINES[5]) hits += 1;
   }
-  want(hits, 1, "literal four-line Slot A block");
-  const strict = /<details id="sentinel-loadshed-table"[^>]*>(?:(?!<\/details>)[\s\S])*?<\/details>\s*<!--(?:(?!-->)[\s\S])*?-->\s*<details id="sentinel-loadshed-active"[^>]*>(?:(?!<\/details>)[\s\S])*?<\/details>\s*<div class="mg-grid">/;
+  want(hits, 1, "literal six-line Slot A block (active, then the v1.146 trigger card, then mg-grid)");
+  const strict = /<details id="sentinel-loadshed-table"[^>]*>(?:(?!<\/details>)[\s\S])*?<\/details>\s*<!--(?:(?!-->)[\s\S])*?-->\s*<details id="sentinel-loadshed-active"[^>]*>(?:(?!<\/details>)[\s\S])*?<\/details>\s*<!--(?:(?!-->)[\s\S])*?-->\s*<details id="sentinel-loadshed-trigger"[^>]*>(?:(?!<\/details>)[\s\S])*?<\/details>\s*<div class="mg-grid">/;
   ok(strict.test(html), "strict Slot A match");
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((mm) => mm[1]);
   want(scripts.filter((s) => s === "loadshed-dryrun-active.js").length, 1, "script once");
-  ok(scripts.indexOf("loadshed-dryrun-active.js") + 1 === scripts.indexOf("mystique-energy-pending.js"), "script before mystique-energy-pending.js");
-  ok(html.includes("<title>Magneto \u2014 v0.31.2</title>"), "title");
-  ok(html.includes("<h1>Magneto \u2014 v0.31.2</h1>"), "h1");
-  ok(html.includes("desktop v0.31.2)"), "subtitle");
+  ok(scripts.indexOf("loadshed-dryrun-active.js") + 1 === scripts.indexOf("loadshed-dryrun-trigger.js") && scripts.indexOf("loadshed-dryrun-trigger.js") + 1 === scripts.indexOf("mystique-energy-pending.js"), "script before loadshed-dryrun-trigger.js before mystique-energy-pending.js");
+  ok(html.includes("<title>Magneto \u2014 v0.32.0</title>"), "title");
+  ok(html.includes("<h1>Magneto \u2014 v0.32.0</h1>"), "h1");
+  ok(html.includes("desktop v0.32.0)"), "subtitle");
 }
 
 function rowDLSA12(T) {
@@ -925,12 +927,12 @@ function rowDLSA13(T) {
 function rowDLSA14(T) {
   const pkg = JSON.parse(T.rd("package.json"));
   const conf = JSON.parse(T.rd("src-tauri/tauri.conf.json"));
-  want(pkg.version, "0.31.2", "package");
-  want(conf.version, "0.31.2", "tauri");
-  ok(/version = "0\.31\.2"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
+  want(pkg.version, "0.32.0", "package");
+  want(conf.version, "0.32.0", "tauri");
+  ok(/version = "0\.32\.0"/.test(T.rd("src-tauri/Cargo.toml")), "cargo");
   const lock = T.rd("src-tauri/Cargo.lock");
   const m = /\n\[\[package\]\]\nname = "magneto-desktop"\nversion = "([^"]*)"\n/.exec(lock);
-  want(m && m[1], "0.31.2", "lock");
+  want(m && m[1], "0.32.0", "lock");
   ok(!pkg.dependencies && Object.keys(pkg.devDependencies || {}).join() === "@tauri-apps/cli", "no new deps");
 }
 
@@ -1003,7 +1005,7 @@ function rowDLSA16(T) {
   const gh = lib.slice(lib.indexOf("generate_handler!"), lib.indexOf("]", lib.indexOf("generate_handler!")));
   if (!gh.includes("fetch_loadshed_dryrun_active")) throw new Error("DLSA16 command not registered");
   const cmds = [...gh.matchAll(/fetch_[a-z0-9_]+/g)].map((mm) => mm[0]);
-  want(cmds.length, 46, "46 commands");
+  want(cmds.length, 47, "47 commands");
   ok(!lib.includes(TOPIC_PREFIX), "no topic in rust");
 }
 
@@ -1124,7 +1126,7 @@ function rowDLSA20(T) {
   ok(ci.includes("dbe033c6a4fa0be15376e6d945300ccea7156e60"), "base pin");
   ok(ci.includes("check-loadshed-dryrun-active.mjs --post-build"), "post-build");
   ok(ci.includes("LOADSHED_DRYRUN_ACTIVE_BIN"), "bin env");
-  ok(ci.includes("test result: ok. 301 passed; 0 failed"), "301 passed");
+  ok(ci.includes("test result: ok. 318 passed; 0 failed"), "318 passed");
   ok(ci.includes('node "$aged/scripts/check-loadshed-dryrun-active.mjs"'), "aged");
 }
 

@@ -62,6 +62,23 @@ jobs:
       - run: TZ=America/Los_Angeles node scripts/check-mystique-energy-pending.mjs
       - run: node scripts/check-loadshed-dryrun-active.mjs
       - run: TZ=America/Los_Angeles node scripts/check-loadshed-dryrun-active.mjs
+      - run: node scripts/check-loadshed-dryrun-trigger.mjs
+      - run: TZ=America/Los_Angeles node scripts/check-loadshed-dryrun-trigger.mjs
+      - run: node scripts/check-loadshed-dryrun-trigger.mjs --mutants
+      - name: check-loadshed-dryrun-trigger --root base e8746fcd (expect 0/21 FAIL)
+        env:
+          LOADSHED_DRYRUN_TRIGGER_BASE: e8746fcdf157387d7d3fe40d20f46c59f60cc852
+        run: |
+          git fetch --depth=1 --no-tags origin "$LOADSHED_DRYRUN_TRIGGER_BASE"
+          dir="$(mktemp -d)"
+          git worktree add --detach "$dir" "$LOADSHED_DRYRUN_TRIGGER_BASE"
+          test "$(git -C "$dir" rev-parse HEAD)" = "$LOADSHED_DRYRUN_TRIGGER_BASE"
+          code=0
+          out="$(node scripts/check-loadshed-dryrun-trigger.mjs --root="$dir" 2>&1)" || code=$?
+          printf '%s\n' "$out"
+          git worktree remove --force "$dir"
+          if [ "$code" -ne 1 ]; then echo "STOP exit $code, want 1"; exit 1; fi
+          if ! grep -qE '^check-loadshed-dryrun-trigger: 0/21 PASS' <<<"$out"; then echo "STOP want 0/21 PASS"; exit 1; fi
       - run: node scripts/check-link-health-sessions.mjs
       - run: TZ=America/Los_Angeles node scripts/check-link-health-sessions.mjs
       - run: node scripts/check-invoke-args.mjs
@@ -763,6 +780,19 @@ jobs:
           out=$(cargo test --locked loadshed_dryrun_active_tests -- --test-threads=1 2>&1)
           echo "$out"
           echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in loadshed_dryrun_active_tests"; exit 1; }
+      - name: cargo test --locked (loadshed dry-run trigger, v1.146)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked loadshed_dryrun_trigger_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 10 passed; 0 failed' || { echo "FAIL: expected 10 passed in loadshed_dryrun_trigger_tests"; exit 1; }
+      - name: cargo test --locked (loadshed dry-run trigger IPC mock runtime, v1.146)
+        working-directory: src-tauri
+        run: |
+          out=$(cargo test --locked loadshed_dryrun_trigger_ipc_tests -- --test-threads=1 2>&1)
+          echo "$out"
+          echo "$out" | grep -q 'test result: ok. 7 passed; 0 failed' || { echo "FAIL: expected 7 passed in loadshed_dryrun_trigger_ipc_tests"; exit 1; }
+          echo "$out" | grep -q 'test loadshed_dryrun_trigger_ipc_tests::ipc_page_payload_is_extracted_from_main_js ... ok' || { echo "FAIL: ipc_page_payload_is_extracted_from_main_js did not run and pass"; exit 1; }
       - name: cargo test --locked (link-health sessions, v1.142)
         working-directory: src-tauri
         run: |
@@ -774,7 +804,7 @@ jobs:
         run: |
           out=$(cargo test --locked 2>&1) || { echo "$out"; echo "FAIL: unfiltered cargo test"; exit 1; }
           echo "$out"
-          echo "$out" | grep -q 'test result: ok. 301 passed; 0 failed' || { echo "FAIL: expected 301 passed; 0 failed in the unfiltered run"; exit 1; }
+          echo "$out" | grep -q 'test result: ok. 318 passed; 0 failed' || { echo "FAIL: expected 318 passed; 0 failed in the unfiltered run"; exit 1; }
       - name: cargo build --locked (app binary for the v1.85 leak scan)
         working-directory: src-tauri
         run: cargo build --locked

@@ -152,9 +152,9 @@ eq(DB.DAYS_POLL_MS, 300000, "DAYS_POLL_MS unchanged");
 
 // ---------- titles / package ----------
 const html = read("src/index.html");
-assert(html.includes("<title>Magneto — v0.31.2</title>") && html.includes("<h1>Magneto — v0.31.2</h1>") && html.includes("desktop v0.31.2"), "html titles v1.52");
-assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v0.31.2"'), "tauri title v1.52");
-eq(JSON.parse(read("package.json")).version, "0.31.2", "package unchanged");
+assert(html.includes("<title>Magneto — v0.32.0</title>") && html.includes("<h1>Magneto — v0.32.0</h1>") && html.includes("desktop v0.32.0"), "html titles v1.52");
+assert(read("src-tauri/tauri.conf.json").includes('"title": "Magneto — v0.32.0"'), "tauri title v1.52");
+eq(JSON.parse(read("package.json")).version, "0.32.0", "package unchanged");
 
 if (fails.length) {
   for (const f of fails) console.error("FAIL", f);

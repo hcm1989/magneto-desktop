@@ -2639,6 +2639,30 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 else startSentinelLoadshedActive();
 // v1.139 loadshed-dryrun-active wiring end
 
+// v1.146 loadshed-dryrun-trigger wiring begin
+let loadshedTriggerCtrl = null;
+function startSentinelLoadshedTrigger() {
+  const host = document.getElementById("sentinel-loadshed-trigger");
+  if (!host || host.id !== "sentinel-loadshed-trigger" || !window.LoadshedDryrunTrigger || loadshedTriggerCtrl) return;
+  const LG = window.LoadshedDryrunTrigger;
+  LG.renderLoadshedDryrunTrigger(host, LG.buildLoadshedDryrunTriggerView(LG.createLoadshedDryrunTriggerState()));
+  loadshedTriggerCtrl = LG.createLoadshedDryrunTriggerController({
+    fetchFn: async () => {
+      try {
+        return LG.fromInvoke(await invoke("fetch_loadshed_dryrun_trigger"));
+      } catch (e) {
+        return LG.fromInvoke(null);
+      }
+    },
+    onView: (view) => LG.renderLoadshedDryrunTrigger(host, view),
+    doc: document,
+  });
+  loadshedTriggerCtrl.start();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startSentinelLoadshedTrigger);
+else startSentinelLoadshedTrigger();
+// v1.146 loadshed-dryrun-trigger wiring end
+
 // v1.142 link-health-sessions wiring begin
 let linkHealthSessionsCtrl = null;
 function startSabretoothLinkSessions() {

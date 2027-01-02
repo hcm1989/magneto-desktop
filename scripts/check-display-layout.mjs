@@ -76,6 +76,62 @@ function listProfiles() {
   try { return fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("ddl-chrome-")).map((n) => path.join(os.tmpdir(), n)); }
   catch { return []; }
 }
+const LIVE_CHROME = [];
+function childPids(pid) {
+  const out = [];
+  let names;
+  try { names = fs.readdirSync("/proc"); } catch { return out; }
+  for (const name of names) {
+    if (!/^\d+$/.test(name)) continue;
+    try {
+      const stat = fs.readFileSync("/proc/" + name + "/stat", "utf8");
+      const rest = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+      if (Number(rest[1]) === pid) out.push(Number(name));
+    } catch {}
+  }
+  return out;
+}
+function killPidTree(pid) {
+  if (!pid) return;
+  for (const kid of childPids(pid)) killPidTree(kid);
+  try { process.kill(pid, "SIGKILL"); } catch {}
+}
+function killProfileProcesses(profile) {
+  if (!profile) return;
+  let names;
+  try { names = fs.readdirSync("/proc"); } catch { return; }
+  for (const name of names) {
+    if (!/^\d+$/.test(name)) continue;
+    try {
+      const cmd = fs.readFileSync("/proc/" + name + "/cmdline", "utf8");
+      if (cmd.includes(profile)) {
+        try { process.kill(Number(name), "SIGKILL"); } catch {}
+      }
+    } catch {}
+  }
+}
+function reapLiveChrome() {
+  while (LIVE_CHROME.length) {
+    const rec = LIVE_CHROME.pop();
+    if (process.platform !== "win32" && rec.pid) {
+      try { process.kill(-rec.pid, "SIGKILL"); } catch {}
+    }
+    killPidTree(rec.pid);
+    killProfileProcesses(rec.profile);
+    try { fs.rmSync(rec.profile, { recursive: true, force: true }); } catch {}
+  }
+}
+function installChromeReaper() {
+  if (installChromeReaper.done) return;
+  installChromeReaper.done = true;
+  process.on("exit", reapLiveChrome);
+  for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+    process.on(sig, () => { reapLiveChrome(); process.exit(sig === "SIGINT" ? 130 : 143); });
+  }
+  process.on("uncaughtException", (err) => { reapLiveChrome(); console.error(err); process.exit(1); });
+  process.on("unhandledRejection", (err) => { reapLiveChrome(); console.error(err); process.exit(1); });
+}
+installChromeReaper();
 function freePort() {
   return new Promise((res, rej) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => res(p)); }); s.on("error", rej); });
 }
@@ -96,7 +152,8 @@ async function launchChrome(chrome) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ddl-chrome-"));
   let child = null;
   try {
-    child = spawn(chrome, chromeArgs(port, profile), { stdio: "ignore" });
+    child = spawn(chrome, chromeArgs(port, profile), { stdio: "ignore", detached: process.platform !== "win32" });
+    LIVE_CHROME.push({ pid: child.pid, profile, child });
     const started = Date.now();
     let version = null;
     while (Date.now() - started < 20000) {
@@ -120,12 +177,22 @@ async function launchChrome(chrome) {
         const t0 = Date.now();
         while (child.exitCode === null && Date.now() - t0 < 5000) await sleep(100);
         if (child.exitCode === null) child.kill("SIGKILL");
+        if (process.platform !== "win32" && child.pid) { try { process.kill(-child.pid, "SIGKILL"); } catch {} }
+        killPidTree(child.pid);
+        killProfileProcesses(profile);
         fs.rmSync(profile, { recursive: true, force: true });
+        const i = LIVE_CHROME.findIndex((r) => r.profile === profile);
+        if (i >= 0) LIVE_CHROME.splice(i, 1);
       },
     };
   } catch (e) {
     try { if (child && child.exitCode === null) child.kill("SIGKILL"); } catch {}
+    try { if (child && process.platform !== "win32" && child.pid) process.kill(-child.pid, "SIGKILL"); } catch {}
+    try { if (child) killPidTree(child.pid); } catch {}
+    try { killProfileProcesses(profile); } catch {}
     try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
+    const i = LIVE_CHROME.findIndex((r) => r.profile === profile);
+    if (i >= 0) LIVE_CHROME.splice(i, 1);
     throw e;
   }
 }
